@@ -21,6 +21,8 @@ El PDF fija Implementación del 05/11/2026 al 05/03/2027 con 8 sprints de 14 dí
 | S6 | 01/03/2027 | 14/03/2027 | Reportes restantes, estabilización |
 | Cierre | 15/03/2027 | 30/04/2027 | Pruebas de aceptación, Seguimiento y control, documentación y entrega |
 
+Nota sobre la cantidad de sprints: el PDF vigente (FINAL 06-12, 137 págs.) ya dice sprints de 14 días y su tabla de marco metodológico trae 8 sprints con fechas vacías. Este plan usa 7 sprints (S0 a S6) y deja abril como colchón de pruebas, Seguimiento y control y entrega, porque con la capacidad estimada un octavo sprint no agrega historias. El ajuste de esa tabla en el PDF queda atado a la decisión de re-fechar desde el 07/12 y lo aplicaría el hilo editor.
+
 Opción A (calendario del PDF, desde 05/11): no es viable, porque S0 a S2 ya vencieron sin trabajo y quedarían solo 4 sprints para ~123 pts. Opción B termina el desarrollo el 14/03, nueve días después de lo que dice el PDF (05/03); si Ramiro lo aprueba, el cambio del PDF lo aplica el hilo editor, no este plan. Feriados (verificar): 24-25/12, 31/12-01/01, Carnaval en febrero, Semana Santa y 24/03 en marzo-abril.
 
 ## 3. Plan por sprint
