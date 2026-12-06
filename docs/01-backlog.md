@@ -16,31 +16,31 @@ Sistema único para administrar las residencias de Rupi (residentes, camas, cuot
 | | Gestión de usuarios | HU01b Crear usuarios y permisos por módulo | 5 | Must | 1 | CU02–03 |
 | E2 Residencias, camas y reservas | Unidades de negocio | HU12 Crear/inactivar residencia | 3 | Should | 1 | CU04–05 |
 | | Habitaciones y camas | HU14 Gestionar habitaciones y ver disponibilidad | 5 | Must | 1 | CU06–07 |
-| | Reservas | HU06a Registrar y consultar reservas | 5 | Must | 1 | CU08–09 |
+| | Reservas | HU06a Registrar y consultar reservas | 5 | Must | 2 | CU08–09 |
 | | Ocupación histórica | HU13 Comparar ocupación con año anterior | 5 | Should | 5 | CU10 |
 | E3 Residentes | Alta y ficha | HU06b Alta de residente con cama | 8 | Must | 2 | CU11–12 |
-| | Búsqueda y observaciones | HU06c Buscar y registrar observaciones | 3 | Should | 1 | CU13, CU15 |
+| | Búsqueda y observaciones | HU06c Buscar y registrar observaciones | 3 | Should | 2 | CU13, CU15 |
 | | Baja | HU11 Baja que libera la cama | 3 | Must | 2 | CU14 |
 | E4 Cuentas corrientes y cuotas | Cuotas | HU07a Generar cuota mensual | 5 | Must | 2 | CU16 |
-| | | HU08 Concepto de cuota automático | 3 | Should | 2 | CU17 |
-| | | HU02 Actualizar cuotas en bloque | 5 | Must | 3 | CU21–22 |
+| | | HU08 Concepto de cuota automático | 3 | Should | 3 | CU17 |
+| | | HU02 Actualizar cuotas en bloque | 5 | Must | 4 | CU21–22 |
 | | Cobranza | HU07b Registrar cobranza y aplicarla a cuotas | 8 | Must | 3 | CU19, CU40 |
 | | Cuenta corriente | HU07c Ver cuenta corriente y crédito/débito manual | 5 | Must | 3 | CU18, CU23, CU41 |
 | | | HU15 Descuentos e intereses a mano | 3 | Should | 3 | CU20 |
 | E5 Caja | Movimientos | HU04 Registrar, editar, anular e imprimir | 8 | Must | 4 | CU24–26, CU42 |
 | | Consulta | HU05 Filtrar flujo por cuenta bancaria o efectivo | 3 | Must | 4 | CU27 |
 | E6 Impuestos y servicios | Gestión y pago | HU09 Cargar, pagar y ver "Para pagar" | 8 | Must | 4 | CU28–31 |
-| | Intereses | HU10 Reporte de intereses pagados | 3 | Should | 4 | CU32 |
+| | Intereses | HU10 Reporte de intereses pagados | 3 | Should | 5 | CU32 |
 | E7 Informes | Deuda y mensual | HU03a Cuadro de deuda | 5 | Must | 5 | CU33 |
 | | | HU03b Cuadro mensual | 5 | Must | 5 | CU34 |
 | | Ingresos y egresos | HU03c Listado de ingresos y egresos con Excel | 3 | Must | 5 | CU35 |
 | | Vistas rápidas | HU18 Resumen, listado de movimientos y reservas | 3 | Could | 5 | CU09, CU36 |
 | | Valor agregado | HR01 Reportes de valor agregado restantes (17–23, 16, 19–22) | 8 | Could | 6 | CU33–34 |
-| E8 Empleados y configuración | Empleados | HU16 Ficha de empleados | 3 | Could | 3 | CU37 |
+| E8 Empleados y configuración | Empleados | HU16 Ficha de empleados | 3 | Could | 5 | CU37 |
 | | Configuración | HU17 Operaciones, grupos de caja, monedas y menús | 5 | Should | 2 | CU38–39 |
 Total ≈ 136 pts; sprints 1–6 con 24 pts = 144. Si la velocidad real es menor, se corta primero lo Could (HR01, HU18, HU16).
 Dependencias clave: HT03 → todo; HU01 → permisos de todo; HU14 → HU06b; HU06b → HU07a; HU07a → HU07b; HU17 → HU04; HU04/HU07b → informes de E7.
-Carga prevista: S1 24 · S2 24 · S3 24 · S4 22 · S5 21 · S6 8 + estabilización/pruebas/entrega.
+Carga prevista (ESTIMADA, ver docs/02-plan-de-trabajo.md): S1 16 · S2 24 · S3 24 · S4 24 · S5 24 · S6 11 + estabilización.
 
 ## Trazabilidad de los 23 reportes
 Reportes 1–2 → HU03a · 3, 17, 18 → HU03b / HR01 · 4 → HU03c · 5–6 → HU18 · 7 → HU05 · 8 → HU10 · 9 → HU09 · 10, 19, 22 → HU14 (22 también HU06b) · 11 → HU13 · 12 → HU06a · 13, 20 → HU02 / HR01 · 14 → HU07c · 15 → HU04 · 16 → HR01 · 21 → HR01 · 23 → HU04. ABM: residentes HU06b/HU11, usuarios HU01b, caja HU04, empleados HU16, unidades HU12, habitaciones HU14.
