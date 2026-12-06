@@ -1,4 +1,4 @@
-> Alcance metodológico: SDD/spec y el trabajo en GitHub (Scrum) rigen desde la etapa de Diseño en adelante. Estudio preliminar, Planificación, Relevamiento y Diagnóstico siguen la metodología clásica de Lardent y no se gestionan en este repositorio.
+> Alcance metodológico: SDD/spec y el trabajo en GitHub rigen desde la etapa de Diseño en adelante; Diseño mantiene el marco clásico y los sprints de Scrum se aplican en Implementación. Estudio preliminar, Planificación, Relevamiento y Diagnóstico siguen la metodología clásica de Lardent y no se gestionan en este repositorio.
 
 # Paso a paso: Scrum y repositorio – Grupo 23 · Residencias Rupi
 

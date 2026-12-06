@@ -1,6 +1,6 @@
 # AGENTS.md – Contexto para agentes de IA (Residencias Rupi)
 
-Sistema de gestión de Residencias Rupi (Córdoba). Trabajo integrador de Práctica Profesional, Grupo 23. Metodología: Estudio preliminar, Planificación, Relevamiento y Diagnóstico siguen la metodología clásica de Lardent. Desde Diseño en adelante se trabaja con SDD (Spec-Driven Development) y con Scrum/GitHub: primero la spec y los criterios, después los tests en rojo, después el código.
+Sistema de gestión de Residencias Rupi (Córdoba). Trabajo integrador de Práctica Profesional, Grupo 23. Metodología: Estudio preliminar, Planificación, Relevamiento y Diagnóstico siguen la metodología clásica de Lardent. Desde Diseño en adelante se trabaja con SDD (Spec-Driven Development) y el repositorio en GitHub; el marco de Diseño sigue siendo el clásico y Scrum (sprints) se aplica en Implementación. Con SDD: primero la spec y los criterios, después los tests en rojo, después el código.
 
 ## Antes de tocar nada
 1. Leé `docs/glosario.md` (vocabulario del dominio) y `docs/definition-of-done.md`.

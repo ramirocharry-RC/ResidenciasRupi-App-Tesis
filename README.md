@@ -3,7 +3,7 @@
 Sistema web de gestión para Residencias Rupi (Córdoba): residentes, camas y reservas, cuotas y cobranzas, caja, impuestos y servicios e informes.
 Trabajo integrador de Práctica Profesional, 3.º año de Analista Universitario en Sistemas Informáticos (Grupo 23).
 
-**Metodología:** clásica (Lardent) hasta el Diagnóstico; desde Diseño, SDD (spec primero) y Scrum.
+**Metodología:** clásica (Lardent) hasta el Diagnóstico; desde Diseño, SDD (spec primero) y GitHub; Scrum en Implementación.
 
 **Stack (sin costo de hosting):** Angular · C# ASP.NET Core · PostgreSQL.
 

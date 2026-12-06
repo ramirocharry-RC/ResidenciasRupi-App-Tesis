@@ -1,4 +1,4 @@
-Alcance: SDD, spec, historias y esta Definition of Done rigen desde la etapa de Diseño en adelante (Diseño e Implementación). Las etapas anteriores (Estudio preliminar a Diagnóstico) siguen la metodología clásica de Lardent y no usan estas listas.
+Alcance: SDD, spec, historias y esta Definition of Done rigen desde la etapa de Diseño en adelante (Diseño e Implementación). Los sprints de Scrum se aplican en Implementación. Las etapas anteriores (Estudio preliminar a Diagnóstico) siguen la metodología clásica de Lardent y no usan estas listas.
 
 # Definition of Ready y Definition of Done
 
