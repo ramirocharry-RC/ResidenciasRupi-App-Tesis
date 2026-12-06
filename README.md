@@ -1,0 +1,25 @@
+# Residencias Rupi – Sistema de gestión
+
+Sistema web de gestión para Residencias Rupi (Córdoba): residentes, camas y reservas, cuotas y cobranzas, caja, impuestos y servicios e informes.
+Trabajo integrador de Práctica Profesional, 3.º año de Analista Universitario en Sistemas Informáticos (Grupo 23).
+
+**Stack (sin costo de hosting):** Angular · C# ASP.NET Core · PostgreSQL.
+
+## Índice
+| Documento | Contenido |
+|---|---|
+| [docs/00-plan-scrum.md](docs/00-plan-scrum.md) | Roles, sprints, DoR/DoD, ramas, CI |
+| [docs/01-backlog.md](docs/01-backlog.md) | Épicas, features, historias y criterios de aceptación |
+| [docs/adr/](docs/adr/) | Decisiones de arquitectura |
+| [docs/historias/](docs/historias/) | Historias detalladas (pendiente) |
+| [docs/testing/](docs/testing/) | Plan de pruebas (pendiente) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Flujo de trabajo |
+
+## Estructura
+`src/backend` API · `src/frontend` Angular · `src/db` migraciones y datos de prueba.
+
+## Reglas
+- Nunca subir datos reales de residentes.
+- Cambios a `main` solo por Pull Request.
+
+Estado: Sprint 0 (preparación). Integrantes: Ramiro Charry, Pablo, Tobías.

@@ -1,0 +1,18 @@
+name: Historia de usuario
+description: Historia con criterios de aceptación
+labels: ["story"]
+body:
+  - type: textarea
+    id: historia
+    attributes: {label: "Como / quiero / para"}
+    validations: {required: true}
+  - type: textarea
+    id: criterios
+    attributes: {label: "Criterios de aceptación (Dado / Cuando / Entonces, uno de error)"}
+    validations: {required: true}
+  - type: input
+    id: cu
+    attributes: {label: "Caso de uso / fuente"}
+  - type: input
+    id: puntos
+    attributes: {label: "Story points"}
