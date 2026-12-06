@@ -14,7 +14,7 @@ Nota: el repo/tablero de "Grupo 12 – FBA Viviendas" (link-repositorio.txt) es 
 ## 2. Reglas de Scrum que adoptamos (según C10)
 - Sprint de 2 semanas, cadencia fija.
 - Ceremonias (versión equipo de 3): Planning día 1 (1–2 h), Daily de 15 min (puede ser por chat asincrónico), Review + Retro último día (1 h c/u). Retro cierra con 1–3 acciones con dueño y fecha.
-- Capacidad inicial supuesta: 3 personas × ~8 pts por persona por sprint = 24 pts; se recalibra tras el sprint 1 (velocidad real).
+- Capacidad inicial supuesta (ESTIMADA): 3 personas × ~8 pts = 24 pts por sprint; se compromete hasta el 80 % (criterio de Bono, C10); se recalibra tras el sprint 1 (velocidad real).
 - Estimación: story points Fibonacci (1,2,3,5,8). Una HU de más de 8 se divide.
 - Prioridad: MoSCoW + valor/esfuerzo (C09).
 
