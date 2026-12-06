@@ -23,12 +23,12 @@ El PDF fija Implementación del 05/11/2026 al 05/03/2027 con 8 sprints de 14 dí
 
 Nota sobre la cantidad de sprints: el PDF vigente (FINAL 06-12, 137 págs.) ya dice sprints de 14 días y su tabla de marco metodológico trae 8 sprints con fechas vacías. Este plan usa 7 sprints (S0 a S6) y deja abril como colchón de pruebas, Seguimiento y control y entrega, porque con la capacidad estimada un octavo sprint no agrega historias. El ajuste de esa tabla en el PDF queda atado a la decisión de re-fechar desde el 07/12 y lo aplicaría el hilo editor.
 
-Opción A (calendario del PDF, desde 05/11): no es viable, porque S0 a S2 ya vencieron sin trabajo y quedarían solo 4 sprints para 108 pts comprometidos. Opción B termina el desarrollo el 14/03, nueve días después de lo que dice el PDF (05/03); si Ramiro lo aprueba, el cambio del PDF lo aplica el hilo editor, no este plan. Feriados (verificar): 24-25/12, 31/12-01/01, Carnaval en febrero, Semana Santa y 24/03 en marzo-abril.
+Opción A (mantener el fin del 05/03/2027 del PDF): desde el 07/12 hasta el 05/03 hay 88 días, unos 6 sprints de 14 días (S0 más cinco). La diferencia real con la opción B es un sprint menos (S6, 19 pts comprometidos que pasarían a la reserva) y 9 días. No es inviable: es una decisión de alcance contra fecha. Observación sobre el PDF vigente (FINAL 06-12): la tabla de marco metodológico trae 8 sprints de 14 días (112 días) pero sus fechas de Implementación cubren 120 (05/11/2026 a 05/03/2027), y los sprints 1 y 2 de esa tabla ya vencieron sin trabajo en el repo. Si Ramiro aprueba cualquier re-fechado, el ajuste de la tabla del PDF lo aplica el hilo editor, no este plan. Feriados (verificar): 24-25/12, 31/12-01/01, Carnaval en febrero, Semana Santa y 24/03 en marzo-abril.
 
 ## 3. Plan por sprint
-Capacidad estimada: 24 pts por sprint (3 personas, unos 8 pts c/u). Criterio de Bono (clase C10): el compromiso nunca llega al 100 % de la capacidad; se compromete hasta el 80 % (19 pts; S1: 14 por feriados). Todo ESTIMADO. Backlog: 158 pts en 53 historias, Must 89 pts (56 %, tope 60 %). Detalle en docs/01-backlog.md.
+Capacidad estimada: 24 pts por sprint (3 personas, unos 8 pts c/u). Criterio de Bono (clase C10): el compromiso nunca llega al 100 % de la capacidad; se compromete hasta el 80 % (19 de 24; en S1 14 de 18 por feriados). Todo ESTIMADO. Backlog: 158 pts en 53 historias, Must 89 pts (56 %, tope 60 %). Detalle en docs/01-backlog.md.
 
-**Sprint 0 (07/12 a 20/12): tareas, no historias** (no puntúan; horas ESTIMADAS a definir en el Planning):
+**Sprint 0 (07/12 a 20/12): tareas, no historias.** Se completa el Diseño con SDD en el repo; el PDF no se modifica (su Diseño figura cerrado el 28/10). No puntúan; horas ESTIMADAS a definir en el Planning:
 | Tarea | Entregable |
 |---|---|
 | T01 Repositorio, ramas y CI | Repo con CI verde (hecho en parte: estructura y workflow ya están) |
@@ -41,14 +41,14 @@ Capacidad estimada: 24 pts por sprint (3 personas, unos 8 pts c/u). Criterio de 
 | T08 Patrones de diseño (propuesta) | Al menos 2 patrones con problema, roles, alternativa y qué pasaría sin ellos |
 | T09 Matriz de cobertura | Los 11 puntos de la consigna de Bono contra lo que ya hay de Rupi, con faltantes |
 
-| Sprint | Sprint goal | Historias (pts estimados) | Comprometido / capacidad |
+| Sprint | Sprint goal | Historias (pts estimados) | Comprometido de capacidad |
 |---|---|---|---|
-| S1 | El administrador entra, crea usuarios, asigna permisos y administra habitaciones y camas | HU01a (3), HU01b (2), HU01c (3), HU14a (3), HU14b (3) | 14 / 14 |
-| S2 | La caja registra, edita y anula movimientos con sus catálogos, y se da de alta un residente con cama | HU17a (3), HU17b (2), HU04a (3), HU04b (2), HU04c (2), HU06b (5), HU12a (2) | 19 / 19 |
-| S3 | El residente se gestiona completo (cambio de cama, baja, reserva) y se genera la cuota del mes | HU06d (3), HU11 (3), HU07a (5), HU02a (2), HU04d (1), HU06a1 (3), HU12b (2) | 19 / 19 |
-| S4 | Se cobra y se aplica la cobranza, se ve la cuenta corriente, se filtra el flujo de caja y se gestionan impuestos y servicios | HU07b1 (5), HU07b2 (5), HU07c1 (3), HU09a (3), HU05 (3) | 19 / 19 |
-| S5 | Se cargan y pagan impuestos y servicios, se actualizan cuotas en bloque y se obtiene el cuadro de deuda | HU09b (3), HU09c (5), HU02b (5), HU03a (5) | 18 / 19 |
-| S6 | Cuadro mensual y listado de ingresos y egresos con Excel, lista 'Para pagar' y informes de apoyo | HU03b (5), HU03c (3), HU09d (3), HU10 (3), HU18a (2), HU06c (3) | 19 / 19 |
+| S1 | El administrador entra, crea usuarios, asigna permisos y administra habitaciones y camas | HU01a (3), HU01b (2), HU01c (3), HU14a (3), HU14b (3) | 14 de 18 (78 %) |
+| S2 | La caja registra, edita y anula movimientos con sus catálogos, y se da de alta un residente con cama | HU17a (3), HU17b (2), HU04a (3), HU04b (2), HU04c (2), HU06b (5), HU12a (2) | 19 de 24 (79 %) |
+| S3 | El residente se gestiona completo (cambio de cama, baja, reserva) y se genera la cuota del mes | HU06d (3), HU11 (3), HU07a (5), HU02a (2), HU04d (1), HU06a1 (3), HU12b (2) | 19 de 24 (79 %) |
+| S4 | Se cobra y se aplica la cobranza, se ve la cuenta corriente, se filtra el flujo de caja y se gestionan impuestos y servicios | HU07b1 (5), HU07b2 (5), HU07c1 (3), HU09a (3), HU05 (3) | 19 de 24 (79 %) |
+| S5 | Se cargan y pagan impuestos y servicios, se actualizan cuotas en bloque y se obtiene el cuadro de deuda | HU09b (3), HU09c (5), HU02b (5), HU03a (5) | 18 de 24 (75 %) |
+| S6 | Cuadro mensual y listado de ingresos y egresos con Excel, lista 'Para pagar' y informes de apoyo | HU03b (5), HU03c (3), HU09d (3), HU10 (3), HU18a (2), HU06c (3) | 19 de 24 (79 %) |
 **Reserva (no comprometida): 50 pts**, sin historias Must. Entra si la velocidad real sobra; si no, se corta o se atiende en abril.
 Dependencias respetadas: camas (S1) antes del alta de residentes (S2); catálogos y caja (S2) antes de la cobranza (S4); cuota (S3) antes de aplicar cobranza (S4); alta de impuestos (S4) antes de cargarlos y pagarlos (S5).
 Las historias HU01 y HU04 ya tienen spec, criterios y tests definidos (docs/specs, docs/historias); el resto se especifica con SDD en el sprint anterior a implementarlas.
@@ -69,6 +69,7 @@ Las historias HU01 y HU04 ya tienen spec, criterios y tests definidos (docs/spec
 | H5 Servicios y deuda | 28/02/2027 | Impuestos y servicios, cuotas en bloque y cuadro de deuda |
 | H6 Desarrollo terminado | 14/03/2027 | Cuadro mensual, listado de ingresos y egresos, informes de apoyo y estabilización |
 | H7 Entrega | 30/04/2027 | App probada, documentación de cierre, Seguimiento y control |
+Aclaración sobre reportes: el entregable de Diseño (PDF) cubre los 23 reportes con metadata y maqueta; en la implementación se priorizan los de uso diario (1 a 10 y 14) y los de valor agregado quedan en la reserva. Aclaración sobre los RNF: las métricas de T05 refinan RNF02, RNF03, RNF04 y RNF08 de la tesis sin cambiar el PDF; los volúmenes salen de la Entrevista Nº 3 y están rotulados como estimados. Deuda declarada: la seña de HU06a1 queda guardada y se registra como concepto cuando exista HU07c3 (reserva); anotarlo en la Review del S3.
 Entregable de cada sprint: incremento funcionando con los criterios verificados en la Sprint Review, issues cerrados, specs actualizadas y notas de la retro con 1-3 acciones.
 
 ## 5. Pruebas

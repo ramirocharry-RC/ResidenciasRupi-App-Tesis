@@ -11,11 +11,11 @@ Sistema único para administrar las residencias de Rupi (residentes, camas y res
 |---|---|---|
 | 2–5 épicas | Sí | 5 épicas |
 | 2–5 features por épica | Sí | 14 features |
-| 3–10 historias por feature | Sí | mínimo 3, máximo 7 (53 historias) |
+| 3–10 historias por feature | Sí | cada feature tiene entre 3 y 7 historias (53 en total) |
 | Historia de hasta 8 puntos | Sí | máximo 5 |
 | Must de hasta 60 % de los puntos | Sí | 89 de 158 pts = 56 % (ESTIMADO) |
 | Sprint al 80 % de la capacidad | Sí | capacidad 24 pts, comprometido hasta 19 (S1: 14 de 18) |
-| Cada historia con al menos 3 criterios y uno de error o borde | Sí | 3 por historia |
+| Cada historia con al menos 3 criterios y al menos uno de error | Sí | 3 por historia |
 No son historias las tareas técnicas (repositorio, CI, esqueleto, base de datos): son tareas del Sprint 0 (ver docs/02-plan-de-trabajo.md).
 
 ## Jerarquía Épica → Feature → Historia
@@ -77,18 +77,18 @@ No son historias las tareas técnicas (repositorio, CI, esqueleto, base de datos
 | E5 Informes y reportes | F5.3 Reportes de valor agregado | HR01g Gastos de mantenimiento | 2 | Could | Reserva | CU24, CU27 |
 
 Total 158 pts (ESTIMADO). Must 89 pts (56 %); Should 43; Could 26.
-Comprometido en sprints S1–S6: 108 pts. **Reserva (no comprometida): 50 pts**, sin ninguna historia Must; se aborda si la velocidad real lo permite o se corta. La reserva y abril son el colchón del plan; el desarrollo termina en marzo.
+Comprometido en sprints S1–S6: 108 pts. El tope del 60 % de Must se aplica al backlog total; sobre lo comprometido, el Must es 82 % porque todo lo imprescindible está comprometido y la reserva solo tiene Should y Could. **Reserva (no comprometida): 50 pts**, sin ninguna historia Must; se aborda si la velocidad real lo permite o se corta. La reserva y abril son el colchón del plan; el desarrollo termina en marzo.
 Relación con el piloto SDD: HU01 (docs/historias/HU01-acceso.md) = HU01a + HU01b + HU01c (8 pts); HU04 (docs/historias/HU04-caja.md) = HU04a + HU04b + HU04c + HU04d (8 pts).
 Dependencias clave: HU14 (camas) → HU06b (alta); HU17a/b (catálogos) y HU04a (caja) → HU07b1 (cobranza ingresa a caja); HU06b → HU07a (cuota) → HU07b2 (aplicar); HU09a → HU09b → HU09c; todas las historias de informes dependen de caja y cuotas.
 
 ## Sprints
 
-**S1** (comprometido 14 de 14 pts, ESTIMADO) – El administrador entra, crea usuarios, asigna permisos y administra habitaciones y camas: HU01a (3), HU01b (2), HU01c (3), HU14a (3), HU14b (3).
-**S2** (comprometido 19 de 19 pts, ESTIMADO) – La caja registra, edita y anula movimientos con sus catálogos, y se da de alta un residente con cama: HU17a (3), HU17b (2), HU04a (3), HU04b (2), HU04c (2), HU06b (5), HU12a (2).
-**S3** (comprometido 19 de 19 pts, ESTIMADO) – El residente se gestiona completo (cambio de cama, baja, reserva) y se genera la cuota del mes: HU06d (3), HU11 (3), HU07a (5), HU02a (2), HU04d (1), HU06a1 (3), HU12b (2).
-**S4** (comprometido 19 de 19 pts, ESTIMADO) – Se cobra y se aplica la cobranza, se ve la cuenta corriente, se filtra el flujo de caja y se gestionan impuestos y servicios: HU07b1 (5), HU07b2 (5), HU07c1 (3), HU09a (3), HU05 (3).
-**S5** (comprometido 18 de 19 pts, ESTIMADO) – Se cargan y pagan impuestos y servicios, se actualizan cuotas en bloque y se obtiene el cuadro de deuda: HU09b (3), HU09c (5), HU02b (5), HU03a (5).
-**S6** (comprometido 19 de 19 pts, ESTIMADO) – Cuadro mensual y listado de ingresos y egresos con Excel, lista 'Para pagar' y informes de apoyo: HU03b (5), HU03c (3), HU09d (3), HU10 (3), HU18a (2), HU06c (3).
+**S1** (comprometido 14 de 18 pts, 78 %, ESTIMADO) – El administrador entra, crea usuarios, asigna permisos y administra habitaciones y camas: HU01a (3), HU01b (2), HU01c (3), HU14a (3), HU14b (3).
+**S2** (comprometido 19 de 24 pts, 79 %, ESTIMADO) – La caja registra, edita y anula movimientos con sus catálogos, y se da de alta un residente con cama: HU17a (3), HU17b (2), HU04a (3), HU04b (2), HU04c (2), HU06b (5), HU12a (2).
+**S3** (comprometido 19 de 24 pts, 79 %, ESTIMADO) – El residente se gestiona completo (cambio de cama, baja, reserva) y se genera la cuota del mes: HU06d (3), HU11 (3), HU07a (5), HU02a (2), HU04d (1), HU06a1 (3), HU12b (2).
+**S4** (comprometido 19 de 24 pts, 79 %, ESTIMADO) – Se cobra y se aplica la cobranza, se ve la cuenta corriente, se filtra el flujo de caja y se gestionan impuestos y servicios: HU07b1 (5), HU07b2 (5), HU07c1 (3), HU09a (3), HU05 (3).
+**S5** (comprometido 18 de 24 pts, 75 %, ESTIMADO) – Se cargan y pagan impuestos y servicios, se actualizan cuotas en bloque y se obtiene el cuadro de deuda: HU09b (3), HU09c (5), HU02b (5), HU03a (5).
+**S6** (comprometido 19 de 24 pts, 79 %, ESTIMADO) – Cuadro mensual y listado de ingresos y egresos con Excel, lista 'Para pagar' y informes de apoyo: HU03b (5), HU03c (3), HU09d (3), HU10 (3), HU18a (2), HU06c (3).
 
 **Reserva** (50 pts): HU16 (3), HU06a2 (2), HU06a3 (2), HU13a (3), HU13b (3), HU13c (2), HU08 (3), HU15 (3), HU07c2 (3), HU07c3 (3), HU03e (3), HU18b (2), HR01a (3), HR01b (3), HR01c (3), HR01d (2), HR01e (3), HR01f (2), HR01g (2).
 
@@ -129,6 +129,7 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dada una residencia, cuando se consultan camas, entonces se ve disponibilidad según género y tipo de habitación.
   - Dado un período, cuando se consulta, entonces se muestra el porcentaje de ocupación por residencia.
   - Dada una residencia sin camas, cuando se consulta, entonces se muestra el estado vacío (borde).
+  - Dado un usuario sin permiso 'ver' en Camas, cuando consulta, entonces se rechaza (error).
 **F1.3 Configuración y empleados**
 - **HU17a Operaciones y grupos de caja** (CU38)
   - Dado el Administrador, cuando define una operación y su grupo, entonces queda disponible al registrar caja.
@@ -156,6 +157,7 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dado un texto, cuando se busca, entonces se filtran los residentes.
   - Dadas observaciones del residente, cuando se consulta el cuadro de deuda, entonces aparecen.
   - Dada una búsqueda sin resultados, cuando se ejecuta, entonces se informa (borde).
+  - Dado un usuario sin permiso 'ver' en Residentes, cuando busca, entonces se rechaza (error).
 - **HU11 Baja de residente** (CU14)
   - Dado un residente activo, cuando se da de baja, entonces pasa a inactivo, libera la cama y conserva el historial.
   - Dado un residente con deuda, cuando se da de baja, entonces se avisa del saldo antes de confirmar (borde).
@@ -186,6 +188,7 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dada una residencia, cuando se consulta, entonces se listan las camas libres.
   - Dada una residencia sin camas libres, cuando se consulta, entonces se muestra vacío (borde).
   - Dado un filtro por género y tipo, cuando se aplica, entonces solo muestra las compatibles.
+  - Dada una residencia inexistente o inactiva, cuando se consulta, entonces se rechaza (error).
 ### E3 Cobranzas y cuentas corrientes
 **F3.1 Cuotas**
 - **HU07a Generar cuota mensual** (CU16)
@@ -204,6 +207,7 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dado un filtro por valor (por ejemplo 300), cuando se confirma subir a 310, entonces todas las cuotas de ese valor se actualizan.
   - Dada una cuota ya cobrada, cuando se confirma, entonces no cambia (borde).
   - Dado un valor inválido (menor o igual a cero), cuando se intenta, entonces se rechaza (error).
+  - Dado un filtro por valor, cuando se pide el listado previo (reporte 13), entonces se muestran los residentes activos afectados con su cuota actual antes de confirmar.
 **F3.2 Cobranza**
 - **HU07b1 Registrar cobranza** (CU19)
   - Dada una cobranza con unidad de gestión, período, concepto, moneda e importe, cuando se registra, entonces ingresa a caja.
@@ -269,12 +273,14 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dados impuestos pendientes, cuando se abre 'Para pagar', entonces se listan por vencimiento.
   - Dado un servicio, cuando se abre su cuenta corriente, entonces se ven cargas y pagos.
   - Dado un servicio sin movimientos, cuando se abre, entonces muestra saldo cero (borde).
+  - Dado un usuario sin permiso 'ver' en Impuestos y servicios, cuando abre 'Para pagar', entonces se rechaza (error).
 ### E5 Informes y reportes
 **F5.1 Deuda y cuadro mensual**
 - **HU03a Cuadro de deuda** (CU33)
   - Dada una fecha elegida, cuando se consulta, entonces se ve el detalle de deudores con observaciones.
   - Dado un residente con saldo 0, cuando se consulta, entonces figura como al día (borde).
   - Dada una fecha futura, cuando se consulta, entonces se rechaza (error).
+  - Dada una fecha, cuando se consulta el cumplimiento de mensualidades (reporte 2), entonces se ve por residente si pagó la cuota del mes.
 - **HU03b Cuadro mensual** (CU34)
   - Dado un mes, cuando se consulta, entonces se ven cuotas, cobros y saldos por residente.
   - Dado un mes sin cuotas, cuando se consulta, entonces vacío con mensaje (borde).
@@ -292,6 +298,7 @@ ABM: residentes HU06b/HU06d/HU11, usuarios HU01b/HU01c, caja HU04a–c, empleado
   - Dado un período, cuando se consulta, entonces los totales coinciden con caja.
   - Dado un período sin movimientos, cuando se consulta, entonces totales en cero (borde).
   - Dado un movimiento anulado, cuando se consulta, entonces no suma (borde).
+  - Dado un período invertido, cuando se consulta, entonces se rechaza (error).
 - **HU18b Listado de movimientos** (CU36)
   - Dado un período, cuando se consulta, entonces se listan los movimientos con su operación.
   - Dado un filtro sin resultados, cuando se consulta, entonces se muestra vacío (borde).
