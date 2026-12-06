@@ -25,7 +25,7 @@ Formato "Como / quiero / para"; cumple INVEST; ≥3 criterios de aceptación Dad
 Criterios de aceptación verificados; código revisado por otra persona vía Pull Request; pruebas unitarias/integración pasando en CI; sin warnings de build; migración de BD incluida; probado en entorno local con datos de prueba; documentación breve actualizada; demo en la Review.
 
 ## 5. Backlog inicial
-El backlog completo (visión, 9 épicas, features, 30 historias con puntos, MoSCoW, sprint propuesto y criterios de aceptación Dado/Cuando/Entonces, y trazabilidad con CU y los 23 reportes) está en `Backlog-epicas-features-historias.md`.
+El backlog completo (visión, 5 épicas, features, 53 historias con puntos, MoSCoW, sprint propuesto y criterios de aceptación Dado/Cuando/Entonces, y trazabilidad con CU y los 23 reportes) está en `Backlog-epicas-features-historias.md`.
 El plan por sprint y el calendario vigentes están en `docs/02-plan-de-trabajo.md` (estimados). Esta sección queda como resumen y no fija fechas.
 
 ## 6. Repositorio: nombre y estructura sugeridos
@@ -65,7 +65,7 @@ Marcá cuáles aprobás:
 2. Crear el repositorio privado `residencias-rupi` con README y .gitignore (.NET + Node).
 3. Invitar a Pablo y Tobías (necesito sus usuarios de GitHub; los tenés que pasar vos).
 4. Proteger `main` (PR obligatorio, CI obligatoria).
-5. Crear el GitHub Project con campos Sprint, Puntos, Prioridad y las 9 épicas como issues.
+5. Crear el GitHub Project con campos Sprint, Puntos, Prioridad y las 5 épicas como issues.
 6. Cargar las historias de las épicas (borrador de HU ya existe en TESIS\diseño) como issues con sub-issues.
 7. Agregar plantillas de issue/PR, CONTRIBUTING.md y el workflow de CI.
 8. Subir `docs/` con la spec, CU, diagramas y el ADR del stack.
