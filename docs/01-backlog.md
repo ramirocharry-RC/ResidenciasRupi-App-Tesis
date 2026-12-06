@@ -35,10 +35,10 @@ Sistema único para administrar las residencias de Rupi (residentes, camas, cuot
 | | | HU03b Cuadro mensual | 5 | Must | 5 | CU34 |
 | | Ingresos y egresos | HU03c Listado de ingresos y egresos con Excel | 3 | Must | 5 | CU35 |
 | | Vistas rápidas | HU18 Resumen, listado de movimientos y reservas | 3 | Could | 5 | CU09, CU36 |
-| | Valor agregado | HR01 Reportes de valor agregado restantes (17–23, 16, 19–22) | 8 | Could | 6 | CU33–34 |
+| | Valor agregado | HR01 Reportes de valor agregado restantes (16, 17, 18, 20, 21) | 8 | Could | 6 | CU33–34 |
 | E8 Empleados y configuración | Empleados | HU16 Ficha de empleados | 3 | Could | 5 | CU37 |
 | | Configuración | HU17 Operaciones, grupos de caja, monedas y menús | 5 | Should | 2 | CU38–39 |
-Total ≈ 136 pts; sprints 1–6 con 24 pts = 144. Si la velocidad real es menor, se corta primero lo Could (HR01, HU18, HU16).
+Total ≈ 136 pts; sprints 1–6 con capacidad estimada 18+24×5 = 138. Si la velocidad real es menor, se corta primero lo Could (HR01, HU18, HU16).
 Dependencias clave: HT03 → todo; HU01 → permisos de todo; HU14 → HU06b; HU06b → HU07a; HU07a → HU07b; HU17 → HU04; HU04/HU07b → informes de E7.
 Carga prevista (ESTIMADA, ver docs/02-plan-de-trabajo.md): S1 16 · S2 24 · S3 24 · S4 24 · S5 24 · S6 11 + estabilización.
 
@@ -72,7 +72,7 @@ Reportes 1–2 → HU03a · 3, 17, 18 → HU03b / HR01 · 4 → HU03c · 5–6 �
 **HU03b** Dado un mes, cuando se consulta el cuadro mensual, entonces se ven cuotas, cobros y saldos por residente. Dado un mes sin cuotas, cuando se consulta, entonces vacío con mensaje.
 **HU03c** Dado un rango, cuando se consulta el listado de ingresos y egresos, entonces se ve y se exporta a Excel. Dado un rango muy grande, cuando se exporta, entonces se completa sin cortarse.
 **HU18** Dado un período, cuando se consultan resumen y listado de movimientos, entonces los totales coinciden con caja. Dada una reserva, cuando se consulta el listado de reservas, entonces aparece.
-**HR01** Dado cada reporte (16, 17, 18, 19, 20, 21, 22, 23), cuando se consulta con sus filtros, entonces muestra lo definido en su metadata. Dado un filtro sin datos, cuando se consulta, entonces mensaje vacío. (Se divide en historias separadas al refinar.)
+**HR01** Dado cada reporte (16, 17, 18, 20, 21), cuando se consulta con sus filtros, entonces muestra lo definido en su metadata. Dado un filtro sin datos, cuando se consulta, entonces mensaje vacío. (Se divide en historias separadas al refinar.)
 **HU16** Dados los datos de un empleado, cuando se guarda la ficha, entonces se puede consultar y modificar. Dado un empleado repetido, cuando se guarda, entonces se rechaza.
 **HU17** Dado el Admin, cuando define operaciones, grupos de caja, monedas y menús, entonces quedan disponibles al instante. Dada una operación en uso, cuando se intenta borrar, entonces se rechaza.
 
