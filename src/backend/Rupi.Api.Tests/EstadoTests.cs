@@ -3,10 +3,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Rupi.Api.Tests;
 
-public class EstadoTests : IClassFixture<WebApplicationFactory<Program>>
+public class EstadoTests : IClassFixture<Support.RupiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
-    public EstadoTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    private readonly Support.RupiFactory _factory;
+    public EstadoTests(Support.RupiFactory factory)
+    {
+        Support.RupiFactory.ReiniciarBase();
+        _factory = factory;
+    }
 
     [Fact]
     public async Task Estado_Consulta_DevuelveOk()

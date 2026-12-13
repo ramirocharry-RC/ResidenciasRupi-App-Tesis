@@ -46,7 +46,15 @@ Ver [plan-HU01.md](../plan/plan-HU01.md).
 - No incluye: pantallas de recuperación de contraseña, bloqueo de cuenta, inactivar usuarios.
 
 ## Decisiones tomadas al implementar
-(vacío: se completa al implementar)
+- Estado: implementada (backend, tests y pantallas de inicio de sesión y de usuarios y permisos). Los 14 tests usan los nombres del plan (`docs/testing`) y corren contra PostgreSQL real.
+- Contraseña: 8 o más caracteres con una letra y un número. **Estimado**; las reglas exactas siguen pendientes de Ramiro. Se valida en Angular y en el backend (FluentValidation).
+- `user_name` hasta 20 caracteres (decisión de Ramiro 13/12), validado en formulario y backend.
+- Sesión: JWT propio HS256 de 8 horas (**Estimado**, configurable con `Jwt:Horas`). La clave sale de la variable de entorno `Jwt__Key`; nunca del repositorio.
+- Permisos: se consultan en la base en cada llamada, no del token, para que un cambio rija de inmediato. Marcar "modificar" implica "ver". El Administrador tiene acceso total.
+- Administrador inicial: se crea al arrancar si no hay usuarios, con `Rupi__AdminUser` y `Rupi__AdminPassword` (variables de entorno).
+- Lista de módulos de la pantalla de permisos: **Estimado** (usuarios, residencias, habitaciones, residentes, cuotas, caja, impuestos, informes, empleados, configuracion); se confirma con el diseño.
+- audit_log: cada alta de usuario y cada cambio de permisos escribe una fila. El cartel de acción realizada se muestra en la interfaz.
+- Pendiente (preguntas abiertas de la spec, no resueltas): bloqueo por intentos fallidos e inactivar usuarios.
 
 ## Trabajo diferido / preguntas abiertas
 Las 4 preguntas de `open_questions` de la spec (intentos, contraseñas, duración de sesión, inactivar usuarios).

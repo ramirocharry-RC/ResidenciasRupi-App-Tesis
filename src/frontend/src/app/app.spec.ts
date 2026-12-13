@@ -1,23 +1,34 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { AuthService } from './auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
+  it('muestra el formulario de inicio de sesión sin sesión', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, rupi-web');
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-login')).toBeTruthy();
+  });
+
+  it('muestra solo los módulos permitidos tras iniciar sesión', async () => {
+    const auth = TestBed.inject(AuthService);
+    auth.sesion.set({ token: 't', usuario: 'lectura_test', esAdministrador: false,
+      modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('caja: solo ver');
+    expect(texto).not.toContain('informes');
+  });
+
+  it('muestra el cartel de error con mensaje genérico', async () => {
+    const auth = TestBed.inject(AuthService);
+    auth.cartel.set({ tipo: 'error', texto: 'Usuario o contraseña incorrectos' });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.cartel-error')?.textContent).toContain('incorrectos');
   });
 });
