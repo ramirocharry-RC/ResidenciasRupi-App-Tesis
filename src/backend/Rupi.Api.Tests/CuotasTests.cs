@@ -145,6 +145,48 @@ public class CuotasTests : IDisposable
     }
 
     [Fact]
+    public async Task HU08_EditarCuota_VencimientoAnteriorAlPeriodo_Devuelve400EnEspanol()
+    {
+        var admin = await Admin();
+        var r = Residente("Ana", 100m);
+        await admin.PostAsJsonAsync("/api/fees/generate", Periodo("2027-03-01"));
+        var id = RupiFactory.Escalar<int>($"SELECT id FROM monthly_fees WHERE resident_id={r}");
+        var res = await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2027-02-28", concept = "Alquiler mensual / Marzo" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var j = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("vencimiento", j.GetProperty("mensaje").GetString()!, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("dueDate", j.GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal("2027-03-10", RupiFactory.Escalar<string>($"SELECT due_date::text FROM monthly_fees WHERE id={id}"));
+        // El primer día del período sí es válido.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2027-03-01", concept = "Alquiler mensual / Marzo" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task HU08_EditarCuota_ConceptoConCaracteresDeControl_Devuelve400()
+    {
+        var admin = await Admin();
+        var r = Residente("Ana", 100m);
+        await admin.PostAsJsonAsync("/api/fees/generate", Periodo("2027-03-01"));
+        var id = RupiFactory.Escalar<int>($"SELECT id FROM monthly_fees WHERE resident_id={r}");
+        var res = await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2027-03-10", concept = "Alquiler\u0000 mensual\n" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal("concept", (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal("Alquiler mensual / Marzo", RupiFactory.Escalar<string>($"SELECT concept FROM monthly_fees WHERE id={id}"));
+    }
+
+    [Fact]
+    public async Task HU08_EditarCuota_SinCambios_NoEscribeRegistroEnHistorial()
+    {
+        var admin = await Admin();
+        var r = Residente("Ana", 100m);
+        await admin.PostAsJsonAsync("/api/fees/generate", Periodo("2027-03-01"));
+        var id = RupiFactory.Escalar<int>($"SELECT id FROM monthly_fees WHERE resident_id={r}");
+        var res = await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2027-03-10", concept = "  Alquiler mensual / Marzo  " });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='monthly_fees' AND record_id={id} AND action='modificar'"));
+    }
+
+    [Fact]
     public async Task HU07a_ConSoloPermisoVer_Devuelve403_YSinSesionDevuelve401()
     {
         var admin = await Admin();
