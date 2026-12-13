@@ -63,6 +63,15 @@ export class AuthService {
     return true;
   }
 
+  /** ¿Puede la persona de la sesión ver o modificar el módulo? El administrador puede todo; modificar implica ver. */
+  puede(modulo: string, accion: 'ver' | 'modificar'): boolean {
+    const s = this.sesion();
+    if (!s) return false;
+    if (s.esAdministrador) return true;
+    const m = s.modulos.find((x) => x.moduleCode === modulo);
+    return !!m && (accion === 'ver' ? m.canView || m.canModify : m.canModify);
+  }
+
   /** Salir: el servidor invalida el token (ya no sirve aunque no haya vencido) y luego se limpia la sesión local. */
   async cerrarSesion() {
     await this.llamar('POST', '/api/auth/logout');
