@@ -33,3 +33,25 @@ Maquetas de las pantallas restantes se hacen al especificar cada historia. No se
 
 ## Regla general de la interfaz (decidida por Ramiro 13/12)
 Toda acción que agrega, quita, reemplaza, edita, anula o inactiva datos muestra un cartel con lo realizado (por ejemplo "Se anuló el movimiento del 05/03"); los errores usan el mismo cartel en rojo. Antes de acciones irreversibles se mantiene la confirmación previa. El mapa agrega "Historial de acciones" (solo Administrador). Las listas de camas muestran solo las libres, con camas elegidas por lista encadenada Residencia, Habitación, Cama (propuesta). Las residencias funcionan como sucursales: cada una con sus habitaciones, caja e impuestos, y un selector de residencia o "todas".
+
+## Pantallas agregadas el 13/12 (maquetas de texto, baja fidelidad)
+Mismas reglas de interfaz: cartel tras cada acción, confirmación antes de lo irreversible, modo "ver" con botones deshabilitados. Datos de ejemplo inventados.
+
+**P-11 Configuración (CU38-CU39 / HU17a-b)** · módulo configuracion
+```
+Configuración   [Operaciones de caja] [Grupos] [Monedas] [Cuentas bancarias]
+Operaciones:  Grupo [Cobranzas v]  Nombre [__________]  [x] Es efectivo  [ Agregar ]
+  Cobranza cuota | Cobranzas | efectivo | Activa | [Editar] [Inactivar]
+  (Eliminar solo si no tiene movimientos; si no: "Está en uso: solo se puede inactivar")
+Monedas:  Código [___] (3 letras)  Nombre [______]  [ Agregar ]   ARS | Peso
+Cartel verde tras cada acción: "Se agregó la moneda ARS"
+```
+**P-12 Ficha de empleados (CU37 / HU16)** · módulo empleados
+```
+Empleados   [ Nuevo ]                       Buscar [________]
+ Apellido | Nombre | Documento | Teléfono | Cargo | Estado | [Editar] [Inactivar]
+Ficha:  Nombre* [____]  Apellido* [____]  Documento [____]  Teléfono [____]  Cargo [____]
+        [ Guardar ] [ Cancelar ]     * obligatorio: el error se muestra junto al campo
+Errores: "El empleado ya existe" (cartel rojo)
+```
+Alcance: sin sueldos ni asistencia (quedan fuera, ver HU16). Pendiente: PNG de estas dos pantallas con el mismo estilo de P-01 a P-10 y evaluación heurística.

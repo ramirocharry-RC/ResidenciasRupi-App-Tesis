@@ -19,6 +19,9 @@ Fuentes: Borrador-descripciones-de-casos-de-uso.md (flujos CU01-CU42), diccionar
 | 12 Inactivar residencia | CU05 | HU12b | diagramas/ssd-12-inactivar-residencia.png |
 | 13 Consultar cuadro de deuda | CU33 | HU03a | diagramas/ssd-13-consultar-cuadro-de-deuda.png |
 | 14 Consultar historial de acciones | HU19 (CU43 propuesto) | HU19 | diagramas/ssd-14-consultar-historial.png |
+| 15 Gestionar habitaciones y camas | CU06 | HU14a | diagramas/ssd-15-gestionar-habitaciones.mmd |
+| 16 Gestionar catálogos (operaciones, monedas) | CU38, CU39 | HU17a, HU17b | diagramas/ssd-16-gestionar-catalogos.mmd |
+| 17 Ficha de empleado | CU37 | HU16 | diagramas/ssd-17-ficha-de-empleado.mmd |
 
 ## Tabla de operaciones del sistema
 | Operación | Parámetros (tipo) | Devuelve | Error principal |
@@ -36,6 +39,9 @@ Fuentes: Borrador-descripciones-de-casos-de-uso.md (flujos CU01-CU42), diccionar
 | registrarPagoServicio | chargeId int, businessUnitId int?, paidAmount decimal, paidDate date | período pagado | período ya pagado |
 | darDeBajaResidente | residentId int, endDate date | confirmación | residente no activo |
 | previsualizarActualizacion / actualizarCuotasEnBloque | valorActual decimal, valorNuevo decimal | cantidad de fichas | valorNuevo no positivo; sin coincidencias |
+| guardarHabitacion / cambiarCantidadDeCamas | businessUnitId int, number string, roomType string, gender string?, bedCount int / roomId int, bedCount int | roomId; confirmación | número repetido; cama ocupada |
+| guardarOperacionDeCaja / guardarMoneda / eliminar | cashOperationGroupId int, name string, isCash bool / code string(3), name string / catalogo string, id int | id; confirmación | code repetido; registro en uso |
+| guardarEmpleado / inactivarEmpleado | firstName, lastName string, documentNumber string?, phone string?, position string? / employeeId int | employeeId int | empleado repetido; campo vacío |
 
 ## Pendiente
-Desde el 13/12 los SSD de la respuesta incluyen el cartel de la acción realizada y el registro en audit_log. Los SSD restantes (alta de habitaciones, catálogos, empleados) siguen el mismo patrón y se escriben al especificar cada historia.
+Desde el 13/12 los SSD de la respuesta incluyen el cartel de la acción realizada y el registro en audit_log. Los SSD 15 a 17 (habitaciones, catálogos, empleados) se agregaron el 13/12 como fuente .mmd; la imagen PNG se genera con el mismo procedimiento que los demás. Los nombres de operaciones son Estimado hasta la spec de cada historia.
