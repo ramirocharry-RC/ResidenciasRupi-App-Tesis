@@ -97,7 +97,7 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     const pedidos = backend((p) => p.url.startsWith('/api/business-units') ? lista([activa1, kiosco, activa3]) : undefined);
     const f = await pantalla();
     expect(texto(f)).toContain('Alta de residente');
-    expect(pedidos[0]).toMatchObject({ metodo: 'GET', url: '/api/business-units' });
+    expect(pedidos[0]).toMatchObject({ metodo: 'GET', url: '/api/business-units?tamano=100' });
     const c = f.componentInstance;
     expect(c.residencias().map((u) => u.name)).toEqual(['Residencia demo 1', 'Residencia demo 3']);
     expect(c.habitaciones()).toEqual([]);

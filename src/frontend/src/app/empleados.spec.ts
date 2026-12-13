@@ -94,28 +94,47 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     const f = await abrir();
     const lista = pedidos.find((p) => p.metodo === 'GET' && p.url.startsWith('/api/empleados?'));
     expect(lista?.csrf).toBe('1');
-    expect(lista?.url).toContain('tamano=100');
+    expect(lista?.url).toContain('pagina=1');
     const texto = fila(f, 'Demo').textContent ?? '';
     for (const dato of ['Demo', 'Ana', '30111222', '351-555-0101', 'Recepción', 'Activo']) expect(texto).toContain(dato);
     expect(fila(f, 'Prueba').textContent).toContain('Inactivo');
     expect(el(f).querySelectorAll('tbody tr').length).toBe(3);
   });
 
-  it('el buscador filtra en el cliente por nombre, apellido o documento, sin pedir de nuevo al servidor', async () => {
-    servidor();
+  it('el buscador pide la búsqueda al servidor (buscar=) desde la página 1, sin filtrar en el cliente', async () => {
+    servidor((p) => p.url.includes('buscar=ana')
+      ? { estado: 200, cuerpo: { items: [ANA], total: 1, pagina: 1, tamano: 20 } } : undefined);
     const f = await abrir();
-    const pedidosAntes = pedidos.length;
-    escribir(f, 'buscar', '3011');
-    expect(el(f).querySelectorAll('tbody tr').length).toBe(1);
-    expect(fila(f, 'Demo')).toBeTruthy();
-    escribir(f, 'buscar', 'MANTE');
-    expect(el(f).querySelectorAll('tbody tr').length).toBe(1);
-    expect(fila(f, 'Mantenimiento')).toBeTruthy();
     escribir(f, 'buscar', 'ana');
+    await new Promise((r) => setTimeout(r, 400));
+    await estabilizar(f);
+    const ultimo = pedidos.filter((p) => p.metodo === 'GET').at(-1);
+    expect(ultimo?.url).toContain('buscar=ana');
+    expect(ultimo?.url).toContain('pagina=1');
+    expect(el(f).querySelectorAll('tbody tr').length).toBe(1);
     expect(fila(f, 'Demo')).toBeTruthy();
+  });
+
+  it('sin resultados en el servidor muestra "No hay empleados que coincidan"', async () => {
+    servidor((p) => p.url.includes('buscar=')
+      ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 20 } } : undefined);
+    const f = await abrir();
     escribir(f, 'buscar', 'nadie así');
+    await new Promise((r) => setTimeout(r, 400));
+    await estabilizar(f);
     expect(el(f).textContent).toContain('No hay empleados que coincidan');
-    expect(pedidos.length).toBe(pedidosAntes);
+  });
+
+  it('con más de 20 empleados muestra la página y "Siguiente" pide la página 2 al servidor', async () => {
+    servidor((p) => p.metodo === 'GET' && p.url.startsWith('/api/empleados?')
+      ? { estado: 200, cuerpo: { items: [ANA], total: 45, pagina: p.url.includes('pagina=2') ? 2 : 1, tamano: 20 } } : undefined);
+    const f = await abrir();
+    expect(el(f).textContent).toContain('Página 1 de 3');
+    expect(boton(el(f), 'Anterior').disabled).toBe(true);
+    boton(el(f), 'Siguiente').click();
+    await estabilizar(f);
+    expect(pedidos.filter((p) => p.metodo === 'GET').at(-1)?.url).toContain('pagina=2');
+    expect(el(f).textContent).toContain('Página 2 de 3');
   });
 
   it('valida el formulario: nombre y apellido obligatorios (solo espacios cuenta como vacío) y largos del esquema', async () => {

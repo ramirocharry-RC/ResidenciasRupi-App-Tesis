@@ -37,6 +37,21 @@ public class ResidenciasTests : IDisposable
 
     // ---- Paginación (regla del PR 29: 20 por defecto, tope 100, página inválida = 400)
     [Fact]
+    public async Task Robustez_ListadoUnidades_BuscaEnElServidorYTomaLosComodinesComoTexto()
+    {
+        var admin = await Admin();
+        for (var i = 1; i <= 22; i++) await CrearUnidad(admin, $"Sede buscable {i:00}");
+        await CrearUnidad(admin, "Kiosco aparte", "kiosco");
+        var p1 = await admin.GetFromJsonAsync<JsonElement>("/api/business-units?buscar=SEDE%20BUSC");
+        Assert.Equal(22, p1.GetProperty("total").GetInt32());
+        Assert.Equal(20, p1.GetProperty("items").GetArrayLength());
+        Assert.Equal(2, (await admin.GetFromJsonAsync<JsonElement>("/api/business-units?buscar=sede%20buscable&pagina=2")).GetProperty("items").GetArrayLength());
+        Assert.Equal(1, (await admin.GetFromJsonAsync<JsonElement>("/api/business-units?buscar=aparte")).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/business-units?buscar=%25")).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/business-units?buscar=_")).GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task Robustez_ListadoUnidades_PaginaConTotalYTopeDe100()
     {
         var admin = await Admin();

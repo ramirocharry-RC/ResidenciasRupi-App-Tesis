@@ -1,6 +1,6 @@
 import { Component, Injectable, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /** Ficha de empleado como la devuelve GET /api/empleados (HU16). */
@@ -25,10 +25,8 @@ function cargado(c: AbstractControl): ValidationErrors | null {
   return String(c.value ?? '').trim() === '' ? { required: true } : null;
 }
 
-/** Sin acentos y en minúsculas, para que el buscador encuentre "Recepcion" y "recepción". */
-function normalizar(t: string | null): string {
-  return (t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
+/** Página de empleados como la devuelve GET /api/empleados. */
+export interface PaginaEmpleados { items: Empleado[]; total: number; pagina: number; tamano: number; }
 
 /** Pedidos a /api/empleados. Los que guardan se hacen de a uno: un segundo clic mientras hay uno en curso no envía nada. */
 @Injectable({ providedIn: 'root' })
@@ -55,11 +53,12 @@ export class EmpleadosService {
     }
   }
 
-  async listar(): Promise<Empleado[] | null> {
-    // La búsqueda filtra en el cliente: se pide la página más grande permitida (tope 100 del backend).
-    const r = await this.llamar('GET', '/api/empleados?tamano=100');
+  /** Una página (20 por defecto) con la búsqueda hecha por el servidor. */
+  async listar(pagina: number, buscar: string): Promise<PaginaEmpleados | null> {
+    const q = buscar.trim() === '' ? '' : `&buscar=${encodeURIComponent(buscar.trim())}`;
+    const r = await this.llamar('GET', `/api/empleados?pagina=${pagina}${q}`);
     if (r.vencida) return null;
-    if (r.ok && Array.isArray(r.datos.items)) return r.datos.items as unknown as Empleado[];
+    if (r.ok && Array.isArray(r.datos.items)) return r.datos as unknown as PaginaEmpleados;
     this.auth.mostrar({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudo cargar la lista de empleados' });
     return null;
   }
@@ -144,7 +143,7 @@ export class EmpleadosService {
             </tr>
           </thead>
           <tbody>
-            @for (e of filtrados(); track e.id) {
+            @for (e of empleados(); track e.id) {
               <tr [class.inactivo]="!e.isActive">
                 <td>{{ e.lastName }}</td><td>{{ e.firstName }}</td><td>{{ e.documentNumber ?? '' }}</td>
                 <td>{{ e.phone ?? '' }}</td><td>{{ e.position ?? '' }}</td><td>{{ e.isActive ? 'Activo' : 'Inactivo' }}</td>
@@ -162,10 +161,17 @@ export class EmpleadosService {
         </table>
         @if (cargando()) {
           <p>Cargando empleados…</p>
+        } @else if (empleados().length === 0 && (filtro.controls.buscar.value ?? '').trim() !== '') {
+          <p>No hay empleados que coincidan con la búsqueda.</p>
         } @else if (empleados().length === 0) {
           <p>No hay empleados cargados.</p>
-        } @else if (filtrados().length === 0) {
-          <p>No hay empleados que coincidan con la búsqueda.</p>
+        }
+        @if (paginas() > 1) {
+          <div class="barra paginas">
+            <button mat-button type="button" [disabled]="pagina() <= 1" (click)="irA(pagina() - 1)">Anterior</button>
+            <span>Página {{ pagina() }} de {{ paginas() }} ({{ total() }} en total)</span>
+            <button mat-button type="button" [disabled]="pagina() >= paginas()" (click)="irA(pagina() + 1)">Siguiente</button>
+          </div>
         }
       </mat-card-content>
     </mat-card>
@@ -199,15 +205,12 @@ export class Empleados implements OnInit {
   });
 
   readonly filtro = this.fb.group({ buscar: [''] });
-  private readonly buscar = toSignal(this.filtro.controls.buscar.valueChanges, { initialValue: '' });
-  /** Buscador simple en el cliente: por nombre, apellido o documento. */
-  readonly filtrados = computed(() => {
-    const q = normalizar(this.buscar().trim());
-    if (q === '') return this.empleados();
-    return this.empleados().filter((e) =>
-      [e.firstName, e.lastName, `${e.firstName} ${e.lastName}`, `${e.lastName} ${e.firstName}`, e.documentNumber]
-        .some((t) => normalizar(t).includes(q)));
-  });
+  readonly pagina = signal(1);
+  readonly total = signal(0);
+  readonly tamano = signal(20);
+  readonly paginas = computed(() => Math.max(1, Math.ceil(this.total() / this.tamano())));
+  /** Los pedidos más viejos que el último no pisan la pantalla (si llegan tarde). */
+  private pedido = 0;
 
   readonly form = this.fb.group({
     firstName: ['', [cargado, Validators.maxLength(LARGOS.firstName)]],
@@ -217,11 +220,29 @@ export class Empleados implements OnInit {
     position: ['', Validators.maxLength(LARGOS.position)],
   });
 
-  ngOnInit() { void this.cargar(); }
+  ngOnInit() {
+    void this.cargar();
+    // La búsqueda la hace el servidor: se espera un momento después de tipear y se vuelve a la página 1.
+    this.filtro.controls.buscar.valueChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe(() => {
+      this.pagina.set(1);
+      void this.cargar();
+    });
+  }
+
+  irA(pagina: number) {
+    this.pagina.set(Math.min(Math.max(1, pagina), this.paginas()));
+    void this.cargar();
+  }
 
   async cargar() {
-    const lista = await this.servicio.listar();
-    if (lista) this.empleados.set(lista);
+    const mio = ++this.pedido;
+    const lista = await this.servicio.listar(this.pagina(), this.filtro.controls.buscar.value ?? '');
+    if (mio !== this.pedido) return;
+    if (lista) {
+      this.empleados.set(lista.items);
+      this.total.set(lista.total);
+      this.tamano.set(lista.tamano);
+    }
     this.cargando.set(false);
   }
 

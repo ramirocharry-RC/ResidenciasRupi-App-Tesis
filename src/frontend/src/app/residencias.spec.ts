@@ -62,7 +62,8 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
   it('muestra la lista de residencias y kioscos activos con nombre, tipo y estado', async () => {
     const pedidos = backend();
     const f = await pantalla();
-    expect(pedidos[0]).toMatchObject({ metodo: 'GET', url: '/api/business-units' });
+    expect(pedidos[0]).toMatchObject({ metodo: 'GET' });
+    expect(pedidos[0].url).toContain('pagina=1');
     const filas = (f.nativeElement as HTMLElement).querySelectorAll('tr.fila-unidad');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('Residencia demo 1');
@@ -72,13 +73,34 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     expect(filas[1].textContent).toContain('kiosco');
   });
 
+  it('con más de 20 unidades muestra la página y "Siguiente" pide la página 2 al servidor', async () => {
+    const pedidos = backend((p) => json({ items: [activa1], total: 45, pagina: p.url.includes('pagina=2') ? 2 : 1, tamano: 20 }));
+    const f = await pantalla();
+    expect(texto(f)).toContain('Página 1 de 3');
+    expect(boton(f, 'Anterior').disabled).toBe(true);
+    boton(f, 'Siguiente').click();
+    await listo(f);
+    expect(pedidos.at(-1)?.url).toContain('pagina=2');
+    expect(texto(f)).toContain('Página 2 de 3');
+  });
+
+  it('el buscador pide buscar= al servidor desde la página 1', async () => {
+    const pedidos = backend();
+    const f = await pantalla();
+    f.componentInstance.buscar.setValue('demo');
+    await new Promise((r) => setTimeout(r, 400));
+    await listo(f);
+    expect(pedidos.at(-1)?.url).toContain('buscar=demo');
+    expect(pedidos.at(-1)?.url).toContain('pagina=1');
+  });
+
   it('con "Ver inactivas" pide también las inactivas y las muestra sin botón Inactivar', async () => {
     const pedidos = backend((p) => lista(p.url.includes('incluirInactivas=true') ? [activa1, cerrada] : [activa1]));
     const f = await pantalla();
     expect(texto(f)).not.toContain('Residencia demo cerrada');
     f.componentInstance.verInactivas.setValue(true);
     await listo(f);
-    expect(pedidos.at(-1)?.url).toBe('/api/business-units?incluirInactivas=true');
+    expect(pedidos.at(-1)?.url).toContain('incluirInactivas=true');
     const filas = (f.nativeElement as HTMLElement).querySelectorAll('tr.fila-unidad');
     expect(filas.length).toBe(2);
     expect(filas[1].textContent).toContain('Residencia demo cerrada');
