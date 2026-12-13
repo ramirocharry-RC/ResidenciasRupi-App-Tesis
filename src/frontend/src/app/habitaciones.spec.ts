@@ -157,6 +157,53 @@ describe('Pantalla Habitaciones y camas (HU14)', () => {
     expect(raiz(f).querySelectorAll('tr.fila-habitacion').length).toBe(0);
   });
 
+  it('con todas las camas deshabilitadas muestra el estado vacío y las habitaciones, que se pueden editar (QA #31)', async () => {
+    backend((p) => p.url === '/api/beds/availability?unitId=2' ? json({
+      unidad: { id: 2, nombre: 'Residencia demo vacía' }, vacio: true,
+      mensaje: 'La residencia Residencia demo vacía no tiene camas habilitadas', resumen: [],
+      habitaciones: [{ id: 20, numero: 'H9', tipoHabitacion: 'individual', genero: null, camas: [] }],
+    }) : undefined);
+    const f = await pantalla();
+    f.componentInstance.residencia.setValue(2);
+    await listo(f);
+    expect(texto(f)).toContain('no tiene camas habilitadas');
+    expect(raiz(f).querySelectorAll('tr.fila-resumen').length).toBe(0);
+    const filas = raiz(f).querySelectorAll('tr.fila-habitacion');
+    expect(filas.length).toBe(1);
+    expect(filas[0].textContent).toContain('H9');
+    expect(filas[0].textContent).toContain('sin camas habilitadas');
+    const editar = [...filas[0].querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Editar') as HTMLButtonElement;
+    expect(editar.disabled).toBe(false);
+    editar.click();
+    await listo(f);
+    expect(f.componentInstance.editando()?.id).toBe(20);
+  });
+
+  it('al cambiar rápido de residencia ignora la respuesta vieja que llega tarde (QA #31)', async () => {
+    let soltar: (r: Response) => void = () => undefined;
+    let demorar = false;
+    backend((p) => {
+      if (demorar && p.url === '/api/beds/availability?unitId=1') {
+        demorar = false;
+        return new Promise<Response>((r) => { soltar = r; });
+      }
+      return undefined;
+    });
+    const f = await pantalla();
+    f.componentInstance.residencia.setValue(2);
+    await listo(f);
+    demorar = true;
+    f.componentInstance.residencia.setValue(1); // la respuesta de la residencia 1 queda demorada
+    await listo(f);
+    f.componentInstance.residencia.setValue(2); // se elige otra antes de que llegue
+    await listo(f);
+    soltar(json(DISPONIBLE_A)); // llega tarde la de la residencia 1
+    await listo(f);
+    expect(f.componentInstance.disponibilidad()?.unidad.id).toBe(2);
+    expect(texto(f)).toContain('no tiene camas cargadas');
+    expect(raiz(f).querySelectorAll('tr.fila-habitacion').length).toBe(0);
+  });
+
   it('HU14b CA4: sin permiso para ver (403) muestra el cartel rojo con el mensaje del backend', async () => {
     backend((p) => p.url.startsWith('/api/beds/occupancy') ? json({ mensaje: 'No tenés permiso para ver habitaciones' }, 403) : undefined);
     await pantalla();
