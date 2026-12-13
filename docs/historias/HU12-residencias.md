@@ -6,7 +6,7 @@
 | Casos de uso | CU04 (HU12a), CU05 (HU12b) |
 | Spec | [Spec-E1-Usuarios.md](../specs/Spec-E1-Usuarios.md), secciones HU12a y HU12b |
 | Módulo / permiso | residencias · ver para consultar, modificar para crear e inactivar |
-| Estado | Backend implementado con tests en verde (rama feat/hu12-residencias). Pantalla pendiente. Falta revisión (QA y código) y aprobación de Ramiro |
+| Estado | Backend y pantalla P-10 implementados con tests en verde (rama feat/hu12-residencias). Falta revisión (QA y código) y aprobación de Ramiro |
 
 **1. Historia.** Como Administrador (o usuario con permiso modificar en Residencias) quiero dar de alta residencias y kioscos e inactivarlos sin borrarlos, para que aparezcan en los selectores mientras están en uso y su historial siga disponible cuando cierran.
 
@@ -46,7 +46,7 @@ Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la imp
 - Archivos: `Datos/Residencias.cs` (entidad `UnidadDeNegocio`), `Servicios/ResidenciaService.cs`, `Servicios/ResidenciaValidadores.cs`, `Controllers/ResidenciasController.cs`. Compartidos tocados: `RupiDbContext.cs` (un DbSet y su tabla) y `Program.cs` (registro del servicio).
 - audit_log: `crear` con nombre, tipo y estado; `inactivar` con `{"antes":{"is_active":true},"despues":{"is_active":false}}`. En ambos `business_unit_id` = la unidad. El alta o la inactivación y su fila de auditoría van en la misma transacción.
 
-**5. No incluye.** Alta masiva; borrado físico; reactivar; editar nombre o tipo; pantalla (pendiente, ver 7).
+**5. No incluye.** Alta masiva; borrado físico; reactivar; editar nombre o tipo (la maqueta P-10 muestra "Editar", pero no está en HU12).
 
 **6. Datos de prueba** (inventados): "Residencia demo 1" (residencia), "Kiosco demo" (kiosco), tipo "hotel" y nombre vacío (rechazados); residencia con 2 residentes históricos (asignación terminada) que se inactiva; residencia con 2 residentes activos que no se inactiva. Residentes, habitaciones, camas y movimientos de caja se insertan directo en la base en los tests (sus ABM son otras historias).
 
@@ -60,5 +60,12 @@ Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la imp
 - **Permisos** (Estimado): consultar pide "ver" en `residencias`; crear e inactivar, "modificar". Pregunta: los selectores de otros módulos (Caja, Camas) van a necesitar la lista de unidades activas; ¿alcanza con "ver" en el módulo propio o se exige "ver" en Residencias? Hoy se exige "ver" en Residencias.
 - **Límite de HU12b CA1 ("deja de aparecer en Camas")**: la consulta de camas es HU14b y todavía no existe. Se prueba que la unidad inactiva desaparece del selector de unidades activas (`GET /api/business-units`), que es el que alimentará Camas, y que sus habitaciones, camas y asignaciones siguen en la base. Cuando exista HU14b, su consulta debe filtrar unidades inactivas.
 - **Límite de HU12b CA3 ("informes históricos")**: todavía no hay informes ni vistas SQL. Se prueba que la unidad inactiva sigue consultable por id y en la lista con inactivas, y que sus movimientos de caja siguen en la base. Cuando existan los informes, agregar el test contra la vista.
-- **Pantalla P-10 Residencias**: pendiente (no se hizo en esta pasada). Debe validar con formulario reactivo (nombre obligatorio, tipo residencia/kiosco), pedir confirmación antes de inactivar y mostrar el cartel verde con el `mensaje` del backend.
+- **Pantalla P-10 Residencias** (hecha, `src/frontend/src/app/residencias.ts`, `residencias.module.ts`, `residencias.service.ts`; tests en `residencias.spec.ts`, 14 pruebas con Vitest y `fetch` simulado, vistas en rojo en un commit previo). Sigue la maqueta `docs/modelado/paquete-13-12/diagramas/p10-residencias.png`:
+  - Lista (Nombre, Tipo, Estado, Acciones) con Angular Material; por defecto solo activas, con la casilla "Ver inactivas" (`?incluirInactivas=true`) las inactivas aparecen en gris y sin acción.
+  - "Nueva residencia" abre el formulario reactivo: nombre obligatorio, no solo espacios, hasta 100; tipo residencia o kiosco (lista desplegable). Los errores del backend (400 `errores[{campo,mensaje}]`) se muestran junto a su campo; el 409 de nombre repetido, junto a Nombre y en el cartel rojo.
+  - "Inactivar" pide confirmación ("¿Inactivar X? No se borra nada: deja de mostrarse y conserva su historial."). Con 409 (residentes activos o ya inactiva) se muestra el `mensaje` del backend en el cartel rojo y además queda escrito en la pantalla (el cartel es efímero) y la unidad sigue activa.
+  - Cartel (MatSnackBar, 5 s) con el `mensaje` del backend en cada acción. Botones deshabilitados mientras hay un pedido en curso: el doble clic envía un solo pedido.
+  - Visible para el Administrador o con permiso "ver" en `residencias`; con solo "ver", "Nueva residencia" e "Inactivar" quedan deshabilitados (el backend responde 403 igual). Sin permiso, la pantalla no se muestra ni pide datos. La pantalla decide su visibilidad por sí misma, así `app.html` solo suma `<app-residencias />`.
+  - No incluye "Editar" de la maqueta (fuera de HU12).
+  - `npm run build` avisa que el paquete inicial (598 kB) supera el presupuesto de advertencia de 500 kB de `angular.json` (antes 442 kB; el error es a 1 MB). Lo suman los módulos de Material de tabla, lista desplegable y casilla. No se cambió el presupuesto (es configuración): a decidir si se sube o se cargan las pantallas de forma diferida.
 - Preguntas abiertas de la spec: ninguna en HU12a; HU12b figura como resuelta (Deducido).
