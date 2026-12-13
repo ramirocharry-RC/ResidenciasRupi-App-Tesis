@@ -141,6 +141,103 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
     expect(f.componentInstance.camas()).toEqual([{ id: 7, etiqueta: 'H2-C4' }]);
   });
 
+  it('al cambiar de residencia limpia las camas y la cama elegida antes de que lleguen las camas nuevas', async () => {
+    const residencia3 = { ...residencia1, id: 3, name: 'Residencia demo 3' };
+    let liberar!: () => void;
+    backend((p) => {
+      if (p.url.startsWith('/api/business-units')) return json([residencia1, residencia3]);
+      if (p.url === '/api/beds/availability?unitId=3')
+        return new Promise<Response>((r) => { liberar = () => r(json({ ...disponibilidad, habitaciones: [] })); });
+      return undefined;
+    });
+    const f = await pantalla();
+    await abrirAlta(f);
+    const form = f.componentInstance.form;
+    form.controls.unitId.setValue(1);
+    await listo(f);
+    form.patchValue({ residentId: 3, bedId: 7, reservationYear: ANIO });
+    expect(form.valid).toBe(true);
+    // Elige otra residencia: mientras se piden sus camas, no puede quedar la cama 7 de la residencia 1.
+    form.controls.unitId.setValue(3);
+    expect(f.componentInstance.camas()).toEqual([]);
+    expect(form.controls.bedId.value).toBeNull();
+    expect(form.invalid).toBe(true);
+    liberar();
+    await listo(f);
+    expect(f.componentInstance.camas()).toEqual([]);
+  });
+
+  it('si se cambia rápido de residencia, ignora la respuesta vieja de camas', async () => {
+    const residencia3 = { ...residencia1, id: 3, name: 'Residencia demo 3' };
+    let liberarVieja!: () => void;
+    backend((p) => {
+      if (p.url.startsWith('/api/business-units')) return json([residencia1, residencia3]);
+      if (p.url === '/api/beds/availability?unitId=1')
+        return new Promise<Response>((r) => { liberarVieja = () => r(json(disponibilidad)); });
+      if (p.url === '/api/beds/availability?unitId=3')
+        return json({ ...disponibilidad, habitaciones: [{ id: 4, numero: 'H9', tipoHabitacion: 'doble', genero: 'mixto',
+          camas: [{ id: 30, numero: 'C1', estado: 'libre' }] }] });
+      return undefined;
+    });
+    const f = await pantalla();
+    await abrirAlta(f);
+    f.componentInstance.form.controls.unitId.setValue(1);
+    f.componentInstance.form.controls.unitId.setValue(3);
+    await listo(f);
+    liberarVieja();
+    await listo(f);
+    expect(f.componentInstance.camas()).toEqual([{ id: 30, etiqueta: 'H9-C1' }]);
+  });
+
+  it('sin permiso para ver las camas (403) pasa a pedir el número de cama a mano', async () => {
+    backend((p) => p.url.startsWith('/api/beds/availability') ? json({ mensaje: 'No tenés permiso' }, 403) : undefined);
+    const f = await pantalla();
+    await abrirAlta(f);
+    f.componentInstance.form.controls.unitId.setValue(1);
+    await listo(f);
+    expect(f.componentInstance.camasALaMano()).toBe(true);
+    expect(el(f).querySelector('input[formControlName=bedId]')).not.toBeNull();
+  });
+
+  it('otro error al pedir las camas (500 o sin conexión) se muestra como error y no pasa al modo a mano', async () => {
+    let estado = 500;
+    backend((p) => {
+      if (!p.url.startsWith('/api/beds/availability')) return undefined;
+      if (estado === 0) throw new TypeError('sin red');
+      return json({ mensaje: 'No se pudieron cargar las camas' }, estado);
+    });
+    const f = await pantalla();
+    await abrirAlta(f);
+    f.componentInstance.form.controls.unitId.setValue(1);
+    await listo(f);
+    expect(f.componentInstance.camasALaMano()).toBe(false);
+    expect(f.componentInstance.camas()).toEqual([]);
+    expect(abrir.mock.calls.at(-1)![0]).toBe('No se pudieron cargar las camas');
+    expect(abrir.mock.calls.at(-1)![2]?.panelClass).toBe('cartel-error');
+    expect(el(f).querySelector('input[formControlName=bedId]')).toBeNull();
+
+    estado = 0;
+    abrir.mockClear();
+    f.componentInstance.form.controls.unitId.setValue(null);
+    f.componentInstance.form.controls.unitId.setValue(1);
+    await listo(f);
+    expect(f.componentInstance.camasALaMano()).toBe(false);
+    expect(abrir.mock.calls.at(-1)![2]?.panelClass).toBe('cartel-error');
+  });
+
+  it('un error al pedir las residencias que no es 403 se muestra como error y no pasa al modo a mano', async () => {
+    backend((p) => p.url.startsWith('/api/business-units') ? json({ mensaje: 'No se pudieron cargar las residencias' }, 500) : undefined);
+    const f = await pantalla();
+    expect(f.componentInstance.camasALaMano()).toBe(false);
+    expect(abrir.mock.calls.some((c: unknown[]) => c[0] === 'No se pudieron cargar las residencias' && (c[2] as { panelClass?: string } | undefined)?.panelClass === 'cartel-error')).toBe(true);
+  });
+
+  it('sin permiso para ver las residencias (403) pasa a pedir el número de cama a mano', async () => {
+    backend((p) => p.url.startsWith('/api/business-units') ? json({ mensaje: 'No tenés permiso' }, 403) : undefined);
+    const f = await pantalla();
+    expect(f.componentInstance.camasALaMano()).toBe(true);
+  });
+
   it('HU06a1/HU06a2: reserva, envía residente, cama y año (sin seña), muestra el cartel y recarga la lista', async () => {
     let creada = false;
     const pedidos = backend((p) => {
