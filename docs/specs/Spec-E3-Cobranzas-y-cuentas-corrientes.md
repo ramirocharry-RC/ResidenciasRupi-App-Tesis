@@ -33,7 +33,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** 3 residentes con cama, 1 solo con reserva; período 03/2027.
 
-**7. Decisiones y preguntas abiertas.** Día de vencimiento (due_date): no relevado
+**7. Decisiones y preguntas abiertas.** RESUELTO (Ramiro 13/12). Vence el día 10 para todas las cuotas, valor por defecto en la configuración (appsettings); la excepción se hace editando due_date de esa cuota.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -319,7 +319,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Crédito 50,00 referencia "ajuste".
 
-**7. Decisiones y preguntas abiertas.** Alcance de "ejercicio" (no definido)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Estimado). Ejercicio = año contable de entry_date; no se guarda (el diccionario no tiene esa columna, PDF p. 96-97). Referencia = concept. Motivo obligatorio.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -355,7 +355,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Depósito 300,00.
 
-**7. Decisiones y preguntas abiertas.** Importes de depósito e inscripción (no relevados)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Sin importes fijos: depósito e inscripción se ingresan a mano en cada alta, importe mayor que 0 (PDF p. 58).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 

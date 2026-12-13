@@ -31,7 +31,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** admin/Admin-test-1 (activo); otro/otro-test (inactivo); usuario sin permisos.
 
-**7. Decisiones y preguntas abiertas.** Intentos fallidos y duración de sesión (spec HU01). Las reglas de contraseña se validan con formularios de Angular y también en el backend
+**7. Decisiones y preguntas abiertas.** RESUELTO (ingeniero jefe 13/12, Estimado). Sin bloqueo de cuenta: límite de frecuencia del login (5 intentos por minuto por IP, luego 429) y mensaje genérico. Contraseña: mínimo 12 caracteres y sin claves comunes, validada en Angular y en el backend. Sesión: token de 60 minutos en cookie HttpOnly, Secure, SameSite=Strict, sin renovación en la v1. Fuente: OWASP ASVS 6.2.1, NIST SP 800-63B rev. 4; PDF p. 137.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -47,7 +47,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 - CA3 [error]: Dado un usuario que no es Administrador, cuando intenta crear usuarios, entonces el backend lo rechaza.
 - CA4 [normal, agregado]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle (decidido por Ramiro 13/12).
 - CA5 [borde, agregado]: Dado un user_name de 20 caracteres, cuando se crea, entonces se acepta; con 21 se rechaza (borde, decidido por Ramiro 13/12).
-- CA6 [error, agregado]: Dada una contraseña que no cumple las reglas de validación, cuando se crea el usuario, entonces el formulario la rechaza y el backend también (error, reglas exactas PENDIENTES: propuesta Estimado = mínimo 8 caracteres con mayúscula, minúscula y número).
+- CA6 [error, agregado]: Dada una contraseña que no cumple las reglas de validación, cuando se crea el usuario, entonces el formulario la rechaza y el backend también (error; regla: mínimo 12 caracteres y no figurar entre las claves comunes; Estimado, ingeniero jefe 13/12).
 
 **3. Tabla de tests** (nivel = propuesta; nombre Acción_Escenario_Resultado)
 
@@ -71,7 +71,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** user_name "caja1" libre; "admin" repetido.
 
-**7. Decisiones y preguntas abiertas.** ¿Se puede inactivar un usuario? (no hay CU)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Sí se puede inactivar un usuario (nunca borrar), solo el Administrador; el inactivo no inicia sesión y no se puede inactivar al último administrador activo. Fuente: PDF p. 95-96 (users.is_active), ADR-003. Agrega alcance menor respecto del PDF: pendiente de revisión de Ramiro.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -99,7 +99,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 **4. Notas de desarrollo**
 - Tablas: user_module_permissions.
 - Endpoint propuesto (Estimado): PUT /api/users/{id}/permissions.
-- Reglas y restricciones: Único (user_id, module_code); modificar implica ver (Estimado: a confirmar). Cada alta, baja o cambio escribe una fila en audit_log (solo agregado).
+- Reglas y restricciones: Único (user_id, module_code); modificar implica ver (Deducido). Cada alta, baja o cambio escribe una fila en audit_log (solo agregado).
 - Control de acceso en el backend por módulo y permiso (RNF02). Importes en decimal. Textos en español.
 - Patrón a copiar: es una historia piloto: su spec detallada está en docs/specs del repo (HU01 acceso, HU04 caja); este bloque la resume. No tocar tablas ajenas a esta historia sin decisión registrada.
 
@@ -107,7 +107,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** caja1 con Caja ver+modificar; Informes solo ver.
 
-**7. Decisiones y preguntas abiertas.** ¿Modificar implica ver? No figura en el documento
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Modificar implica ver: en pantalla se tilda ver al tildar modificar y la base tiene la restricción can_modify implica can_view.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -179,7 +179,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Residencia demo con 2 residentes históricos.
 
-**7. Decisiones y preguntas abiertas.** ¿Se puede inactivar una residencia con residentes activos? No figura
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Con residentes activos no se inactiva (CA2); el cartel indica cuántos tiene (Estimado).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -219,7 +219,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** H2 cuádruple a triple con 1 cama ocupada.
 
-**7. Decisiones y preguntas abiertas.** Decidido 13/12: una cama ocupada no puede quitarse de la habitación
+**7. Decisiones y preguntas abiertas.** RESUELTO (Ramiro 13/12). Una cama ocupada no puede quitarse de la habitación.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -327,7 +327,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** ARS "Peso"; "Cuenta Banco A" activa.
 
-**7. Decisiones y preguntas abiertas.** "Menús" del sistema actual: alcance no definido
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Los menús no tienen entidad propia (PDF p. 94): el menú lateral se arma con los módulos permitidos del usuario (HU01c). Moneda: código único de 3 letras; una moneda en uso no se borra.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -363,7 +363,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Empleado demo "Mantenimiento".
 
-**7. Decisiones y preguntas abiertas.** Datos obligatorios de la ficha (pendiente en el documento)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Obligatorios: nombre y apellido; documento, teléfono y cargo opcionales (PDF p. 97). Documento único si se carga (Estimado).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 

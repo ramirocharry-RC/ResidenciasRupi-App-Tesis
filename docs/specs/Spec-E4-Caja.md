@@ -33,7 +33,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Egreso 80,00 "Compra insumos" planilla 16.
 
-**7. Decisiones y preguntas abiertas.** Ver spec HU04
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). channel e is_income se guardan, no se derivan (PDF p. 99). El movimiento anulado conserva su importe y la marca is_voided; en listados figura como Anulado y en los totales cuenta cero.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -71,7 +71,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Corregir importe 80 a 85.
 
-**7. Decisiones y preguntas abiertas.** ¿Edición modifica o crea registro adicional? (spec HU04)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Editar modifica la misma fila; el registro adicional lo cubre audit_log con valores anterior y nuevo, usuario y fecha (PDF p. 56, ADR-006).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -141,7 +141,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Movimiento 200,00.
 
-**7. Decisiones y preguntas abiertas.** Formato del comprobante (no relevado)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Estimado). Hoja A4 imprimible desde el navegador con residencia, fecha, operación y grupo, concepto, importe en pesos, canal, nº de planilla, pagar a, usuario, nº de movimiento y sello ANULADO si corresponde. No es comprobante fiscal.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -283,7 +283,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Pago 130,00 sobre 120,00 (interés 10,00).
 
-**7. Decisiones y preguntas abiertas.** ¿Pago parcial permitido? No figura
+**7. Decisiones y preguntas abiertas.** RESUELTO. Sin pago parcial en esta versión: el pago menor al importe se rechaza con mensaje (Estimado); el excedente se registra como interés (PDF p. 58).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
