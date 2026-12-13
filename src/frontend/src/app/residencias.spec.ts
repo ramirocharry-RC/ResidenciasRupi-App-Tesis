@@ -315,7 +315,7 @@ describe('P-10 Residencias dentro de la aplicación', () => {
   it('quien tiene "ver" en residencias ve la pantalla; quien no, no la ve ni la pide al backend', async () => {
     const pedidos = backend();
     const auth = TestBed.inject(AuthService);
-    auth.sesion.set({ ...ADMIN, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] });
+    auth.sesion.set({ ...ADMIN, modulos: [{ moduleCode: 'empleados', canView: true, canModify: true }] });
     const f = TestBed.createComponent(App);
     await listo(f);
     expect(texto(f)).not.toContain('Residencias y unidades de negocio');
