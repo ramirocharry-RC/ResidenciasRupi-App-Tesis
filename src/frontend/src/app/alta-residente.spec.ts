@@ -249,6 +249,33 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(pedidos.filter((p) => p.metodo === 'POST').length).toBe(1);
   });
 
+  it('mientras guarda, todo el formulario queda deshabilitado (no se cambian los datos a mitad del pedido) y después se habilita sin perder la elección', async () => {
+    let liberar!: () => void;
+    backend((p) => p.metodo === 'POST'
+      ? new Promise<Response>((r) => { liberar = () => r(json({ mensaje: 'Esa cama está ocupada' }, 409)); })
+      : undefined);
+    const f = await pantalla();
+    await completar(f);
+    const c = f.componentInstance;
+    const guardando = c.guardar();
+    f.detectChanges();
+    expect(c.form.disabled).toBe(true);
+    const el = f.nativeElement as HTMLElement;
+    expect((el.querySelector('[formControlName=firstName]') as HTMLInputElement).disabled).toBe(true);
+    expect((el.querySelector('[formControlName=startDate]') as HTMLInputElement).disabled).toBe(true);
+    expect(boton(f, 'Cancelar').disabled).toBe(true);
+    liberar();
+    await guardando;
+    await listo(f);
+    expect(c.form.enabled).toBe(true);
+    expect((el.querySelector('[formControlName=firstName]') as HTMLInputElement).disabled).toBe(false);
+    // Deshabilitar y habilitar no dispara la lista encadenada: la residencia y la habitación siguen elegidas.
+    expect(c.form.controls.unitId.value).toBe(1);
+    expect(c.form.controls.roomId.value).toBe(20);
+    expect(c.form.controls.firstName.value).toBe('Residente');
+    expect(campo(f, 'bedId').textContent).toContain('Esa cama está ocupada');
+  });
+
   it('Cancelar limpia el formulario sin enviar nada', async () => {
     const pedidos = backend();
     const f = await pantalla();
