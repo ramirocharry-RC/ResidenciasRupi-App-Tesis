@@ -11,11 +11,11 @@ import { AuthService, MODULOS } from './auth.service';
       <label>Usuario (hasta 20 caracteres)
         <input formControlName="userName" maxlength="20" />
       </label>
-      <label>Contraseña (8 o más, con letra y número)
+      <label>Contraseña (12 caracteres o más)
         <input type="password" formControlName="password" />
       </label>
       @if (form.controls.password.touched && form.controls.password.invalid) {
-        <small class="error">La contraseña debe tener 8 o más caracteres, con una letra y un número</small>
+        <small class="error">La contraseña debe tener 12 caracteres o más</small>
       }
       <button type="submit" [disabled]="form.invalid">Crear usuario</button>
     </form>
@@ -46,7 +46,7 @@ export class Usuarios {
 
   readonly form = this.fb.group({
     userName: ['', [Validators.required, Validators.maxLength(20)]],
-    password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/)]],
+    password: ['', [Validators.required, Validators.minLength(12)]],
   });
   readonly permisos = this.fb.group(Object.fromEntries(
     MODULOS.map((m) => [m, this.fb.group({ ver: [false], modificar: [false] })])));

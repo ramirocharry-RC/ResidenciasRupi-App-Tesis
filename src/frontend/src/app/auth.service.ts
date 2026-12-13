@@ -12,6 +12,14 @@ export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes',
 export class AuthService {
   readonly sesion = signal<Sesion | null>(null);
   readonly cartel = signal<Cartel | null>(null);
+  private temporizador?: ReturnType<typeof setTimeout>;
+
+  /** El cartel es efímero (decisión de Ramiro 13/12): se muestra unos segundos y desaparece solo. */
+  mostrar(cartel: Cartel, milisegundos = 5000) {
+    clearTimeout(this.temporizador);
+    this.cartel.set(cartel);
+    this.temporizador = setTimeout(() => this.cartel.set(null), milisegundos);
+  }
 
   private async llamar(metodo: string, url: string, cuerpo?: unknown) {
     const s = this.sesion();
@@ -26,22 +34,22 @@ export class AuthService {
 
   async iniciarSesion(userName: string, password: string): Promise<boolean> {
     const r = await this.llamar('POST', '/api/auth/login', { userName, password });
-    if (!r.ok) { this.cartel.set({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudo iniciar sesión' }); return false; }
+    if (!r.ok) { this.mostrar({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudo iniciar sesión' }); return false; }
     this.sesion.set(r.datos as Sesion);
-    this.cartel.set({ tipo: 'ok', texto: `Sesión iniciada: ${r.datos.usuario}` });
+    this.mostrar({ tipo: 'ok', texto: `Sesión iniciada: ${r.datos.usuario}` });
     return true;
   }
 
-  cerrarSesion() { this.sesion.set(null); this.cartel.set({ tipo: 'ok', texto: 'Sesión cerrada' }); }
+  cerrarSesion() { this.sesion.set(null); this.mostrar({ tipo: 'ok', texto: 'Sesión cerrada' }); }
 
   async crearUsuario(userName: string, password: string): Promise<number | null> {
     const r = await this.llamar('POST', '/api/usuarios', { userName, password });
-    this.cartel.set({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo crear el usuario' });
+    this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo crear el usuario' });
     return r.ok ? r.datos.id : null;
   }
 
   async asignarPermisos(id: number, permisos: ModuloPermiso[]) {
     const r = await this.llamar('PUT', `/api/usuarios/${id}/permisos`, permisos);
-    this.cartel.set({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudieron guardar los permisos' });
+    this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudieron guardar los permisos' });
   }
 }

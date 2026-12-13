@@ -6,7 +6,7 @@ using Rupi.Api.Datos;
 
 namespace Rupi.Api.Seguridad;
 
-/// <summary>JWT propio de ASP.NET Core (sin servicios externos). Duración configurable; 8 h es Estimado.</summary>
+/// <summary>JWT propio de ASP.NET Core (sin servicios externos). Dura 60 minutos, sin renovación en la v1 (spec E1; configurable con Jwt:Minutos).</summary>
 public class TokenService(IConfiguration config)
 {
     public static SymmetricSecurityKey Clave(IConfiguration config)
@@ -19,10 +19,10 @@ public class TokenService(IConfiguration config)
 
     public string Crear(Usuario u)
     {
-        var horas = int.TryParse(config["Jwt:Horas"], out var h) ? h : 8;
+        var minutos = int.TryParse(config["Jwt:Minutos"], out var m) ? m : 60;
         var token = new JwtSecurityToken(
             claims: [new Claim("sub", u.Id.ToString()), new Claim("name", u.UserName)],
-            expires: DateTime.UtcNow.AddHours(horas),
+            expires: DateTime.UtcNow.AddMinutes(minutos),
             signingCredentials: new SigningCredentials(Clave(config), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
