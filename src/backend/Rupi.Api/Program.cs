@@ -22,7 +22,10 @@ builder.Services.AddSingleton(ParametrosHash.Opciones());
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddValidatorsFromAssemblyContaining<CrearUsuarioValidator>();
 builder.Services.AddHostedService<AdminInicial>();
-builder.Services.AddControllers();
+// Pedidos que no se pueden leer (JSON roto, tipo equivocado, parámetro mal formado): 400 en español con
+// `mensaje` y `errores[{campo, mensaje}]`, como el resto del backend, en vez del ProblemDetails automático en inglés.
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
 builder.Services.AddAuthorization();
