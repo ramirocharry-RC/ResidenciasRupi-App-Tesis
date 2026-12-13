@@ -2,10 +2,14 @@ body { font-family: Arial, sans-serif; color: #222; max-width: 760px; margin: 0 
 header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #D4E9D3; }
 h1 { font-size: 22px; } h2 { font-size: 16px; }
 .tarjeta { display: flex; flex-direction: column; gap: 8px; border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin: 12px 0; }
-label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
-input[type=text], input[type=password], input:not([type]) { padding: 8px; font-size: 16px; }
-button { padding: 10px; font-size: 16px; }
+.tarjeta label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+.tarjeta input[type=text], .tarjeta input[type=password], .tarjeta input:not([type]) { padding: 8px; font-size: 16px; }
+.tarjeta button { padding: 10px; font-size: 16px; }
 .error { color: #b00020; }
-.cartel { background: #D4E9D3; border: 1px solid #5a9a58; padding: 10px; border-radius: 6px; margin-top: 12px; }
-.cartel-error { background: #fde7e9; border-color: #b00020; color: #b00020; }
+
+
 table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 4px 10px; text-align: left; }
+
+.formulario { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.cartel-ok { --mat-snack-bar-container-color: #D4E9D3; --mat-snack-bar-supporting-text-color: #1b3a1a; --mat-snack-bar-button-color: #1b3a1a; }
+.cartel-error { --mat-snack-bar-container-color: #fde7e9; --mat-snack-bar-supporting-text-color: #b00020; --mat-snack-bar-button-color: #b00020; }

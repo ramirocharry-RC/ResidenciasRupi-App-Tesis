@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 export interface ModuloPermiso { moduleCode: string; canView: boolean; canModify: boolean; }
 export interface Sesion { token: string; usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
@@ -11,14 +12,18 @@ export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes',
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly sesion = signal<Sesion | null>(null);
-  readonly cartel = signal<Cartel | null>(null);
-  private temporizador?: ReturnType<typeof setTimeout>;
+  private readonly snackBar = inject(MatSnackBar);
 
-  /** El cartel es efímero (decisión de Ramiro 13/12): se muestra unos segundos y desaparece solo. */
-  mostrar(cartel: Cartel, milisegundos = 5000) {
-    clearTimeout(this.temporizador);
-    this.cartel.set(cartel);
-    this.temporizador = setTimeout(() => this.cartel.set(null), milisegundos);
+  /**
+   * Cartel con la acción realizada. Es efímero (decisión de Ramiro 13/12): el snackbar de Angular Material
+   * desaparece solo a los 5 segundos (los errores quedan 8).
+   */
+  mostrar(cartel: Cartel) {
+    this.snackBar.open(cartel.texto, 'Cerrar', {
+      duration: cartel.tipo === 'error' ? 8000 : 5000,
+      panelClass: cartel.tipo === 'error' ? 'cartel-error' : 'cartel-ok',
+      politeness: 'polite',
+    });
   }
 
   private async llamar(metodo: string, url: string, cuerpo?: unknown) {
