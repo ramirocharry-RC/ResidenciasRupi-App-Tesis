@@ -6,6 +6,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Rupi.Api.Controllers;
 using Rupi.Api.Datos;
 using Rupi.Api.Seguridad;
 using Rupi.Api.Servicios;
@@ -36,6 +37,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     // Sesión cerrada: si el jti del token está revocado, se rechaza aunque no haya vencido.
     o.Events = new JwtBearerEvents
     {
+        // El token puede venir en la cookie HttpOnly rupi_token (navegador) o en Authorization: Bearer (clientes de API y pruebas).
+        OnMessageReceived = ctx =>
+        {
+            if (!string.IsNullOrEmpty(ctx.Request.Headers.Authorization)) return Task.CompletedTask;
+            if (!ctx.Request.Cookies.TryGetValue(AuthController.NombreCookie, out var token)) return Task.CompletedTask;
+            // Anti-CSRF (defensa en profundidad además de SameSite=Strict): con cookie, todo pedido que modifica
+            // exige un encabezado propio, que un formulario de otro sitio no puede enviar.
+            var seguro = HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method) || HttpMethods.IsOptions(ctx.Request.Method);
+            if (!seguro && ctx.Request.Headers["X-Rupi-Csrf"] != "1") { ctx.NoResult(); return Task.CompletedTask; }
+            ctx.Token = token;
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async ctx =>
         {
             var jti = ctx.Principal?.FindFirst("jti")?.Value;

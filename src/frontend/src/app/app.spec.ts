@@ -17,7 +17,7 @@ describe('App', () => {
 
   it('muestra solo los módulos permitidos tras iniciar sesión', async () => {
     const auth = TestBed.inject(AuthService);
-    auth.sesion.set({ token: 't', usuario: 'lectura_test', esAdministrador: false,
+    auth.sesion.set({ usuario: 'lectura_test', esAdministrador: false,
       modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -77,10 +77,24 @@ describe('App', () => {
     vi.stubGlobal('fetch', (url: string) => { llamadas.push(url); return Promise.resolve(new Response(null, { status: 204 })); });
     try {
       const auth = TestBed.inject(AuthService);
-      auth.sesion.set({ token: 't', usuario: 'u', esAdministrador: false, modulos: [] });
+      auth.sesion.set({ usuario: 'u', esAdministrador: false, modulos: [] });
       await auth.cerrarSesion();
       expect(llamadas).toContain('/api/auth/logout');
       expect(auth.sesion()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('los pedidos viajan con la cookie de sesión y el encabezado anti-CSRF, sin Authorization', async () => {
+    let init: RequestInit | undefined;
+    vi.stubGlobal('fetch', (_url: string, i: RequestInit) => { init = i; return Promise.resolve(new Response('{}', { status: 401 })); });
+    try {
+      await TestBed.inject(AuthService).iniciarSesion('admin_demo', 'x');
+      expect(init?.credentials).toBe('same-origin');
+      const h = init?.headers as Record<string, string>;
+      expect(h['X-Rupi-Csrf']).toBe('1');
+      expect(h['Authorization']).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
     }
