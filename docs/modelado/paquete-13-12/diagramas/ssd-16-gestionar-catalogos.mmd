@@ -1,0 +1,18 @@
+sequenceDiagram
+  actor U as Usuario (modifica Configuración)
+  participant S as :SistemaRupi
+  U->>S: guardarOperacionDeCaja(cashOperationGroupId: int, name: string, isCash: bool)
+  S-->>U: cartel "Se agregó la operación Cobranza cuota"
+  U->>S: guardarMoneda(code: string, name: string)
+  alt code de 3 letras y no repetido
+    S-->>U: cartel "Se agregó la moneda ARS"
+  else code repetido o inválido
+    S-->>U: cartel de error señalando el campo
+  end
+  U->>S: eliminar(catalogo: string, id: int)
+  alt sin uso
+    S-->>U: cartel "Se eliminó el registro"
+  else en uso (movimientos asociados)
+    S-->>U: cartel de error "Está en uso: solo se puede inactivar"
+  end
+  Note over S: Cada cambio escribe una fila en audit_log.
