@@ -27,6 +27,8 @@
     <app-residencias />
     @if (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'empleados' && m.canView)) { <app-empleados /> }
     @if (menu.puede('configuracion', 'ver')) { <app-configuracion /> }
+    <!-- HU19: el historial se muestra solo al Administrador o a quien tenga "ver" en auditoria (lo decide el componente). -->
+    <app-historial />
   } @else {
     <app-login />
   }

@@ -20,6 +20,7 @@ builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<ResidenciaService>();
 builder.Services.AddScoped<EmpleadoService>();
 builder.Services.AddScoped<ConfiguracionService>();
+builder.Services.AddScoped<HistorialService>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(ParametrosHash.Opciones());
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
