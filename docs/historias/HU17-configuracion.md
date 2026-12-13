@@ -7,7 +7,7 @@
 | Spec | [Spec-E1-Usuarios.md](../specs/Spec-E1-Usuarios.md), secciones HU17a y HU17b |
 | Prioridad / puntos | Must · 5 (HU17a 3 + HU17b 2, Estimado) |
 | Módulo / permiso | configuracion · modificar (M) |
-| Estado | Backend implementado con tests en verde; pantalla P-11 pendiente. Definition of Ready "pendiente de aprobar por Ramiro" según la spec |
+| Estado | Backend y pantalla P-11 implementados con tests en verde (rama `feat/hu17-catalogos`, sin PR todavía). Definition of Ready "pendiente de aprobar por Ramiro" según la spec |
 
 ## 1. Historia
 Como Administrador quiero mantener los catálogos de caja (grupos y operaciones, monedas y cuentas bancarias) para que estén disponibles al registrar movimientos de caja; y quiero que el menú muestre a cada usuario solo los módulos que tiene permitidos.
@@ -41,6 +41,27 @@ Todos en `src/backend/Rupi.Api.Tests/ConfiguracionTests.cs`, contra PostgreSQL r
 
 Los 8 tests se vieron en rojo (404, sin endpoints) en el commit de tests, antes del código.
 
+**Pantalla P-11 y menú (frontend).** En `src/frontend/src/app/configuracion.spec.ts` (Vitest, `fetch` simulado como en `app.spec.ts`); se vieron en rojo (no existía la pantalla) en el commit de tests, antes del código:
+
+| Test (nombre en el spec) | Criterio | Estado |
+|---|---|---|
+| muestra las listas: operaciones con su grupo, grupos, monedas y cuentas bancarias | HU17a CA1, HU17b CA1 | Verde |
+| valida los formularios: moneda de 3 letras, nombre obligatorio y operación con grupo | validación en Angular (DoD) | Verde |
+| el grupo de una operación se elige solo entre los grupos activos | HU17a CA3 | Verde |
+| muestra junto al campo el error que devuelve el backend | validación en el backend (DoD) | Verde |
+| muestra el cartel con el mensaje del backend y vuelve a pedir la lista | HU17a CA4, HU17b CA4 | Verde |
+| al eliminar una operación en uso muestra el rechazo (409) en el cartel | HU17a CA2 | Verde |
+| al eliminar una moneda muestra lo que responde el backend (409) | HU17b CA2 | Verde |
+| inactivar un grupo envía PUT con isActive en false y muestra el cartel | HU17a CA3, CA4 | Verde |
+| editar una operación carga el formulario y guarda con PUT | HU17a CA1 | Verde |
+| el doble clic en Agregar envía un solo pedido y el botón queda deshabilitado mientras guarda | defecto de doble envío | Verde |
+| con solo "ver" en configuracion muestra las listas sin formularios ni acciones | RNF02 (la interfaz; el backend ya da 403) | Verde |
+| la lista de módulos habilitados sale de GET /api/menu (con el token), no solo del login | HU17b CA3 | Verde |
+| un permiso quitado en el servidor deja de mostrarse aunque el login lo traía | HU17b CA3 | Verde |
+| si GET /api/menu falla, usa los módulos que trajo el login | HU17b CA3 (sin romper lo existente) | Verde |
+
+Además, `HU17b_AgregaMoneda_Administrador_QuedaDisponibleCaja` comprueba ahora que el 400 señala el campo (`errores[0].campo = "code"`).
+
 ## 4. Notas de desarrollo
 - Tablas: `cash_operation_groups`, `cash_operations`, `currencies`, `bank_accounts` (sin cambios en `schema.sql`). `cash_movements` solo se consulta (SQL directo) para saber si algo está en uso; no se le agregó entidad, porque es de HU04.
 - Endpoints:
@@ -53,7 +74,7 @@ Los 8 tests se vieron en rojo (404, sin endpoints) en el commit de tests, antes 
 - Cada alta o cambio escribe una fila en `audit_log` en la misma transacción (acción `crear`, `modificar`, `inactivar` o `activar`; en los cambios, el detalle lleva `antes` y `despues` de los campos que cambiaron). Cada respuesta trae `mensaje` con la acción realizada para el cartel.
 
 ## 5. No incluye
-Cotizaciones y conversión de monedas. Registro de movimientos de caja (HU04). Pantalla P-11 (pendiente, ver abajo).
+Cotizaciones y conversión de monedas. Registro de movimientos de caja (HU04).
 
 ## 6. Datos de prueba (inventados)
 Grupo "Cobranzas" (ingreso) con operación "Cobranza cuota" (efectivo); grupo "Mantenimiento"; monedas ARS, USD, EUR; "Cuenta Banco A". Los movimientos que dejan "en uso" una operación o moneda se cargan por SQL en el test (HU04 todavía no tiene API).
@@ -77,6 +98,13 @@ Preguntas abiertas (no se resolvieron en el código):
 6. ¿Se puede cambiar el código de una moneda que ya está en uso? Hoy se permite (queda en audit_log).
 7. ¿Las cuentas bancarias en uso tienen alguna restricción al inactivarse? La spec solo dice "con estado".
 
+Decisiones de la pantalla P-11 (frontend):
+- **Pantalla:** `configuracion.ts` y `configuracion.module.ts` (NgModule propio, Angular Material). Cuatro secciones como en el prototipo: Operaciones de caja, Grupos, Monedas y Cuentas bancarias, cada una con su lista y un formulario de alta que pasa a edición con "Editar" (y "Cancelar"). Grupos, operaciones y cuentas tienen "Inactivar"/"Activar" (PUT con `isActive`); operaciones y monedas tienen además "Eliminar" (DELETE), que muestra en el cartel lo que responde el backend (409 "está en uso" o, en operaciones sin movimientos, que se inactivó). Se ve si el menú da "ver" en configuracion (o es Administrador); formularios y acciones solo con "modificar". (Deducido del prototipo P-11.)
+- **Menú (HU17b CA3):** `menu.service.ts` pide `GET /api/menu` al iniciar sesión y la lista "Módulos habilitados" y la visibilidad de P-11 usan esa respuesta; mientras no llega, o si falla, usa los módulos del login (no rompe lo existente). Las demás pantallas siguen usando `auth.sesion()`.
+- **Ajuste mínimo del backend:** el 400 de validación de Configuración devolvía `errores` como lista de textos; ahora es `[{ campo, mensaje }]` (nombre del campo del JSON), igual que residencias/residentes en sus ramas, para poder mostrar el error junto al campo. `mensaje` no cambió.
+- En "Eliminar" no se pide confirmación: hoy el backend nunca borra físicamente (rechaza o inactiva, y se puede volver a activar). Si se decide el borrado físico (pregunta 1), hay que agregar un diálogo de confirmación.
+- El grupo de una operación se elige solo entre los grupos activos (más el que ya tenía, al editar), porque el backend rechaza uno inactivo.
+
 Trabajo diferido:
-- **Pantalla P-11 Configuración** (Angular): pendiente; no se hizo en esta pasada.
-- El frontend debería pedir `GET /api/menu` para armar el menú lateral (hoy lo arma con la respuesta del login).
+- El botón "Eliminar" de monedas hoy siempre recibe 409 (pregunta 2); se dejó para que la pantalla muestre el motivo. Si se decide que las monedas no se borran nunca, conviene quitarlo.
+- Prueba de humo en el navegador (e2e con Playwright) de P-11: no se corrió (en este entorno no hay Chrome).

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Rupi.Api.Seguridad;
@@ -14,7 +15,12 @@ internal static class Validacion
     {
         if (pedido is null) return c.BadRequest(new { mensaje = "El pedido está vacío" });
         var r = await v.ValidateAsync(pedido);
-        return r.IsValid ? null : c.BadRequest(new { mensaje = r.Errors[0].ErrorMessage, errores = r.Errors.Select(e => e.ErrorMessage) });
+        // Cada error señala su campo con el nombre del JSON del pedido, para mostrarlo junto al campo en P-11.
+        return r.IsValid ? null : c.BadRequest(new
+        {
+            mensaje = r.Errors[0].ErrorMessage,
+            errores = r.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage })
+        });
     }
 
     public static IActionResult Responder(this ControllerBase c, Resultado r) => c.StatusCode(r.Estado, r.Cuerpo);
