@@ -196,6 +196,55 @@ public class ReservasTests : IDisposable
         Assert.Equal(1, Reservas());
     }
 
+    /// <summary>
+    /// Complementario (revisión del PR #36): la reserva toma FOR SHARE sobre la residencia antes de bloquear la cama, en el
+    /// mismo orden que HU06b (residencia → cama). Mientras otra transacción tiene la residencia bloqueada (como la
+    /// inactivación de HU12 o la modificación de HU14), la reserva espera sin tener la cama tomada; si esa transacción
+    /// inactiva la residencia, la reserva ve el cambio y no se registra. Determinista: espera a que el pedido quede
+    /// bloqueado por la conexión de la prueba (pg_blocking_pids) antes de seguir.
+    /// </summary>
+    [Fact]
+    public async Task HU06a1_ReservaMientrasSeInactivaLaResidencia_EsperaSinTomarLaCama_YNoReserva()
+    {
+        var admin = await Admin();
+        var unidad = Residencia();
+        var cama = Cama(Habitacion(unidad));
+        var residente = Residente();
+
+        await using var cn = new Npgsql.NpgsqlConnection(RupiFactory.Conexion);
+        await cn.OpenAsync();
+        await using var tx = await cn.BeginTransactionAsync();
+        await Ejecutar(cn, $"SELECT id FROM business_units WHERE id = {unidad} FOR UPDATE");
+        var pid = await Ejecutar(cn, "SELECT pg_backend_pid()");
+
+        var pedido = Reservar(admin, residente, cama, Anio + 1);
+        var hasta = DateTime.UtcNow.AddSeconds(20);
+        // Se consulta desde otra conexión: dentro de una transacción pg_stat_activity queda fijo en la primera lectura.
+        while (RupiFactory.Escalar<long>($"SELECT count(*) FROM pg_stat_activity WHERE {pid} = ANY(pg_blocking_pids(pid))") == 0)
+        {
+            Assert.True(DateTime.UtcNow < hasta, "El pedido de reserva nunca quedó esperando el bloqueo de la residencia");
+            Assert.False(pedido.IsCompleted, "La reserva terminó sin esperar el bloqueo de la residencia");
+            await Task.Delay(50);
+        }
+
+        // Mientras espera, la cama no está tomada por la reserva (orden residencia → cama, sin deadlock con HU14).
+        Assert.Equal(1, await Ejecutar(cn, $"SELECT count(*) FROM (SELECT id FROM beds WHERE id = {cama} FOR UPDATE SKIP LOCKED) s"));
+
+        await Ejecutar(cn, $"UPDATE business_units SET is_active = false WHERE id = {unidad}");
+        await tx.CommitAsync();
+
+        var r = await pedido;
+        Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
+        Assert.Equal(0, Reservas());
+    }
+
+    private static async Task<long> Ejecutar(Npgsql.NpgsqlConnection cn, string sql)
+    {
+        await using var cmd = new Npgsql.NpgsqlCommand(sql, cn);
+        var v = await cmd.ExecuteScalarAsync();
+        return v is null or DBNull ? 0 : Convert.ToInt64(v);
+    }
+
     // ---- HU06a2 Reservar para el año siguiente
     [Fact]
     public async Task HU06a2_RegistraReserva_AnoSiguiente_QuedaAsociadaEseAno()
