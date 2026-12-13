@@ -18,6 +18,8 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<Habitacion> Habitaciones => Set<Habitacion>();
     public DbSet<Cama> Camas => Set<Cama>();
     public DbSet<AsignacionDeCama> AsignacionesDeCama => Set<AsignacionDeCama>();
+    public DbSet<ReservaDeCama> Reservas => Set<ReservaDeCama>();
+    public DbSet<Residente> Residentes => Set<Residente>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -36,5 +38,9 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
         b.Entity<Habitacion>().ToTable("rooms").HasMany(h => h.Camas).WithOne(c => c.Habitacion).HasForeignKey(c => c.RoomId);
         b.Entity<Cama>().ToTable("beds");
         b.Entity<AsignacionDeCama>().ToTable("bed_assignments");
+        // HU06b residentes
+        b.Entity<Residente>().ToTable("residents").Property(x => x.MonthlyFeeAmount).HasPrecision(12, 2);
+        // HU06a reservas (Residente es la entidad de HU06b, Datos/Residentes.cs)
+        b.Entity<ReservaDeCama>().ToTable("bed_reservations");
     }
 }
