@@ -68,3 +68,6 @@ Las 4 preguntas de `open_questions` de la spec (intentos, contraseñas, duració
 
 ## Token en cookie HttpOnly
 El token ya no viaja en el cuerpo ni lo guarda el JavaScript: el login lo entrega en la cookie `rupi_token` (HttpOnly, SameSite=Strict, Path=/api, Secure cuando la conexión es HTTPS). Los pedidos que modifican datos con cookie exigen además el encabezado `X-Rupi-Csrf: 1` (defensa anti-CSRF en profundidad). El encabezado `Authorization: Bearer` sigue aceptándose para clientes de API y pruebas. Salir revoca el token y borra la cookie.
+
+## Prueba de carga (k6)
+`tests/carga/acceso.js` mide el login, la lista paginada y el estado con hasta 30 usuarios virtuales. Umbral **Estimado** (a confirmar con la medición): p95 < 800 ms y menos de 1 % de errores; los 429 del límite de intentos son la defensa funcionando y se cuentan aparte. Se lanza a mano desde Actions > Carga (`carga.yml`). **Estado: escrita pero todavía NO ejecutada** (este entorno no tiene k6): el valor medido se anota acá después de la primera corrida, y mientras no esté, el requisito no figura como cumplido.
