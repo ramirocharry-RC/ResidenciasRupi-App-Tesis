@@ -15,13 +15,13 @@ const admin = process.env['E2E_ADMIN_USER'] ?? 'admin_demo';
 const clave = process.env['E2E_ADMIN_PASSWORD'] ?? 'Admin-demo-1';
 const sufijo = () => `${Date.now() % 1_000_000_000}`;
 
-/** Token del administrador por la API, para preparar los datos (residencia y habitación con camas). */
-async function tokenPorApi(api: APIRequestContext): Promise<string> {
+/** Inicia sesión por la API para preparar los datos: la sesión queda en la cookie HttpOnly del contexto (el token ya no viaja en el cuerpo). */
+async function sesionPorApi(api: APIRequestContext): Promise<void> {
   for (let intento = 0; intento < 2; intento++) {
     const r = await api.post('/api/auth/login', { data: { userName: admin, password: clave } });
     if (r.status() === 429) { await new Promise((ok) => setTimeout(ok, 62_000)); continue; }
     expect(r.status(), 'login del administrador por la API').toBe(200);
-    return (await r.json()).token as string;
+    return;
   }
   throw new Error('El login por la API siguió limitado después de esperar un minuto');
 }
@@ -53,8 +53,8 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
 
   test('CA1: con datos personales, cuota y una cama libre, el residente queda dado de alta y la cama ocupada', async ({ page }) => {
     // Datos de prueba propios: una residencia nueva con la habitación H1 y dos camas (C1 y C2), ambas libres.
-    const token = await tokenPorApi(page.request);
-    const auth = { Authorization: `Bearer ${token}` };
+    await sesionPorApi(page.request);
+    const auth = { 'X-Rupi-Csrf': '1' }; // defensa anti-CSRF: los pedidos que escriben con cookie la exigen
     const residencia = `Residencia demo E2E ${sufijo()}`;
     const u = await page.request.post('/api/business-units', { headers: auth, data: { name: residencia, unitType: 'residencia' } });
     expect(u.status(), await u.text()).toBe(201);
