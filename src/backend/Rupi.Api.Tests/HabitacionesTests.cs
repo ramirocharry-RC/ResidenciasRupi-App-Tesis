@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Npgsql;
 using Rupi.Api.Tests.Support;
 
 namespace Rupi.Api.Tests;
@@ -76,7 +77,7 @@ public class HabitacionesTests : IDisposable
         var admin = await Admin();
         var id = await CrearHabitacion(admin, Residencia(), "H2", "cuádruple", "femenino", 4);
         Ocupar(Cama(id, "C1"));
-        Ocupar(Cama(id, "C4"), "2026-03-01", "2026-12-31"); // historial: la cama sobrante tuvo un residente que ya se fue
+        Ocupar(Cama(id, "C4"), "2026-03-01", "2026-11-30"); // historial: la cama sobrante tuvo un residente que ya se fue (fecha pasada)
 
         var r = await Modificar(admin, id, "H2", "triple", "femenino", 3);
 
@@ -157,6 +158,75 @@ public class HabitacionesTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM rooms WHERE id={id} AND room_type='triple'"));
     }
 
+    /// <summary>
+    /// Complementario (no es un criterio de la matriz), hallazgo de QA en #31: deshabilitar una cama y modificar su habitación
+    /// a la vez. Antes, DeshabilitarCama bloqueaba la cama y después (al auditar, por la FK de audit_log) pedía la residencia,
+    /// mientras Modificar bloqueaba la residencia y esperaba la cama: PostgreSQL cortaba uno por deadlock y respondía 500.
+    /// El orden se fija con una traba del test sobre audit_log (deja leer, no deja insertar), así no depende de la suerte.
+    /// </summary>
+    [Fact]
+    public async Task HU14a_DeshabilitarCamaYModificarHabitacionALaVez_AmbosTerminanSin500()
+    {
+        var admin = await Admin();
+        var id = await CrearHabitacion(admin, Residencia(), "H1", "doble", "femenino", 2);
+        var c1 = Cama(id, "C1");
+
+        await using var traba = new NpgsqlConnection(RupiFactory.Conexion);
+        await traba.OpenAsync();
+        await using var tx = await traba.BeginTransactionAsync();
+        await new NpgsqlCommand("LOCK TABLE audit_log IN EXCLUSIVE MODE", traba, tx).ExecuteNonQueryAsync();
+
+        var baja = admin.PostAsync($"/api/beds/{c1}/deactivate", null);
+        await EsperarPedidosTrabados(1); // la baja de la cama espera para auditar
+        var cambio = Modificar(admin, id, "H1B", "doble", "femenino", 1);
+        await EsperarPedidosTrabados(2); // la modificación espera a la baja
+        await tx.RollbackAsync();
+
+        var rs = await Task.WhenAll(baja, cambio);
+        Assert.Equal(HttpStatusCode.OK, rs[0].StatusCode);
+        Assert.Equal(HttpStatusCode.OK, rs[1].StatusCode);
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM beds WHERE id={c1} AND NOT is_active"));
+        Assert.Equal(1, CamasActivas(id));
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM rooms WHERE id={id} AND number='H1B'"));
+    }
+
+    /// <summary>
+    /// Complementario (no es un criterio de la matriz), hallazgo de QA en #31: si otro cambio sobre la habitación se confirma
+    /// mientras Modificar espera el bloqueo de la residencia, el "antes" auditado es el vigente y no el leído antes de esperar.
+    /// </summary>
+    [Fact]
+    public async Task HU14a_ModificaMientrasOtroCambioSeConfirma_AuditaElAntesVigente()
+    {
+        var admin = await Admin();
+        var unidad = Residencia();
+        var id = await CrearHabitacion(admin, unidad, "H1", "doble", "femenino", 2);
+
+        await using var otro = new NpgsqlConnection(RupiFactory.Conexion);
+        await otro.OpenAsync();
+        await using var tx = await otro.BeginTransactionAsync();
+        await new NpgsqlCommand($"SELECT id FROM business_units WHERE id = {unidad} FOR UPDATE", otro, tx).ExecuteNonQueryAsync();
+
+        var cambio = Modificar(admin, id, "H3", "doble", "femenino", 2);
+        await EsperarPedidosTrabados(1); // la modificación espera el bloqueo de la residencia
+        await new NpgsqlCommand($"UPDATE rooms SET number = 'H2' WHERE id = {id}", otro, tx).ExecuteNonQueryAsync();
+        await tx.CommitAsync();
+
+        var r = await cambio;
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='rooms' AND action='modificar' AND record_id={id} AND detail LIKE '%\"antes\":{{\"number\":\"H2\"%'"));
+    }
+
+    /// <summary>Espera (hasta 15 s) a que haya al menos n conexiones de esta base esperando un bloqueo.</summary>
+    private static async Task EsperarPedidosTrabados(int n)
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            if (RupiFactory.Escalar<long>("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") >= n) return;
+            await Task.Delay(50);
+        }
+        throw new TimeoutException($"No se llegó a {n} pedidos esperando un bloqueo");
+    }
+
     /// <summary>Complementario (no es un criterio de la matriz): validación en el backend y número repetido en la residencia.</summary>
     [Fact]
     public async Task HU14a_Guarda_DatosInvalidosONumeroRepetido_Rechaza()
@@ -194,7 +264,7 @@ public class HabitacionesTests : IDisposable
         Ocupar(Cama(h1, "C1"));
         Ocupar(Cama(h2, "C1"));
         Ocupar(Cama(h2, "C2"));
-        Ocupar(Cama(h2, "C3"), "2026-03-01", "2026-12-31"); // asignación terminada: la cama está libre
+        Ocupar(Cama(h2, "C3"), "2026-03-01", "2026-11-30"); // asignación terminada (fecha pasada): la cama está libre
         await admin.PostAsync($"/api/beds/{Cama(h2, "C4")}/deactivate", null); // deshabilitada: no se cuenta
 
         var r = await admin.GetAsync($"/api/beds/availability?unitId={unidad}");

@@ -38,6 +38,8 @@
 | HU14b CA3 | `HU14b_Consulta_ResidenciaSinCamas_MuestraEstadoVacio` | Unidad → Integración | Verde |
 | HU14b CA4 | `HU14b_Consulta_UsuarioSinPermisoVer_Rechaza` | Integración | Verde |
 | (complementario) | `HU14a_Guarda_DatosInvalidosONumeroRepetido_Rechaza` | Integración | Verde |
+| (complementario, QA #31) | `HU14a_DeshabilitarCamaYModificarHabitacionALaVez_AmbosTerminanSin500` | Integración | Verde |
+| (complementario, QA #31) | `HU14a_ModificaMientrasOtroCambioSeConfirma_AuditaElAntesVigente` | Integración | Verde |
 
 Los tests marcados "Unidad" en la matriz se escribieron como integración (API + base real), igual que los de HU01, porque la regla depende de `bed_assignments` en la base.
 
@@ -71,13 +73,18 @@ Los tests marcados "Unidad" en la matriz se escribieron como integración (API +
 - Las altas solo se permiten en residencias activas; la disponibilidad de una residencia inactiva responde 404 (coherente con HU12b CA1, "deja de aparecer en Camas"). **Pregunta:** ¿se pueden cargar habitaciones en un kiosco? Hoy no se restringe por `unit_type`.
 - Ocupación del período (**Estimado**): camas activas con una asignación que se superpone con el período, sobre las camas activas de la residencia; solo residencias activas de tipo residencia; con 0 camas el porcentaje es 0. Limitación: `beds.is_active` no tiene fecha, así que se usan las camas activas hoy. **Pregunta:** ¿la ocupación es "camas ocupadas en algún momento del período" o un promedio de días-cama?
 - Reservas: la disponibilidad muestra solo libre/ocupada (como pide la spec); una cama reservada (`bed_reservations`) aparece libre y se puede deshabilitar. **Pregunta:** ¿una cama con reserva vigente se puede quitar? ¿debe mostrarse "reservada"?
-- Concurrencia: al quitar o deshabilitar camas se bloquean sus filas (`FOR UPDATE`). La asignación de HU06b debe bloquear la cama y verificar `is_active` para que una cama no se deshabilite mientras se asigna.
+- Concurrencia: al quitar o deshabilitar camas se bloquean sus filas (`FOR UPDATE`), siempre en el mismo orden: primero la residencia (`business_units`) y después las camas. La asignación de HU06b debe bloquear la cama y verificar `is_active` para que una cama no se deshabilite mientras se asigna.
 - Códigos HTTP: 400 en validación (como HU01; el documento del Ingeniero jefe sugería 422, Estimado), 404 inexistente, 409 cama ocupada o número repetido.
 - audit_log: `crear` y `modificar` sobre `rooms` (con antes, después, camas deshabilitadas y agregadas) e `inactivar` sobre `beds`, con usuario, fecha y `business_unit_id`, en la misma transacción que el cambio. La respuesta trae el `mensaje` para el cartel.
-- Posible conflicto con HU12: `UnidadDeNegocio` (tabla `business_units`) está mapeada en forma mínima en `Datos/Habitaciones.cs`. Si HU12 crea su propia entidad para la misma tabla, al integrar se deja una sola.
+- `UnidadDeNegocio` (tabla `business_units`) vive en `Datos/Residencias.cs` (HU12); HU14 la usa y no tiene una entidad propia para esa tabla. (Corregido 13/12: la nota anterior decía `Datos/Habitaciones.cs`, de antes de integrar HU12.)
 - Pantalla (13/12): no hay maqueta P-xx de habitaciones en `docs/modelado` (P-01 a P-12 no la incluyen). Se siguió el mapa de navegación ("Tablero de camas" y "Ficha de habitación"), el SSD 15 y el estilo de P-10 Residencias. **Pendiente:** maqueta de baja fidelidad y evaluación heurística.
 - El selector de residencia sale de `GET /api/beds/occupancy` (módulo habitaciones), no de `/api/business-units` (módulo residencias): así quien tiene permiso solo en habitaciones puede usar la pantalla. Consecuencia: solo aparecen residencias activas de tipo residencia, no kioscos (coherente con la pregunta abierta sobre habitaciones en kioscos).
 - Período por defecto de la ocupación: el mes en curso (**Estimado**). El porcentaje se muestra con coma decimal.
 - Al bajar la cantidad de camas, el formulario avisa antes de guardar qué camas se deshabilitan (las últimas, como el backend) o que una de ellas está ocupada; igual decide el backend.
 - El 409 de cama ocupada se muestra junto a "Cantidad de camas"; el 409 de número repetido, junto a "Número".
 - Tipo de habitación y género son campos de texto libre (sin lista cerrada) hasta que se responda la pregunta de arriba.
+- Arreglos de la revisión de QA (Murat, 13/12, PR #31):
+  - Deadlock entre `DeshabilitarCama` y `Modificar`: `DeshabilitarCama` bloqueaba la cama y después, al insertar en `audit_log` (la FK a `business_units` pide un bloqueo de la residencia), esperaba la residencia; `Modificar` bloqueaba la residencia y esperaba la cama. Con los dos pedidos a la vez PostgreSQL cortaba uno (40P01, deadlock detected) y la API respondía 500. Ahora `DeshabilitarCama` bloquea primero la residencia (`FOR UPDATE`, igual que `Modificar`) y después la cama. Test `HU14a_DeshabilitarCamaYModificarHabitacionALaVez_AmbosTerminanSin500`: fija el orden de los dos pedidos con una traba del test sobre `audit_log` (no depende del azar); se vio en rojo con 500 por deadlock en 3 de 3 corridas y en verde 5 de 5 después del arreglo.
+  - `Modificar` leía la habitación antes de esperar los bloqueos y podía auditar un "antes" viejo. Ahora la recarga después de bloquear (`db.Entry(h).ReloadAsync()`). Test `HU14a_ModificaMientrasOtroCambioSeConfirma_AuditaElAntesVigente` (rojo antes, verde después).
+  - Tests: la asignación terminada de "residente que ya se fue" usaba `end_date = 2026-12-31`, que es futura (hoy 13/12/2026); ahora usa `2026-11-30` (en el test de HU14a CA2 y en el de HU14b CA1). En el de ocupación del período (HU14b CA2) queda `2026-12-31`, porque ahí solo importa que termine antes del período consultado (marzo 2027).
+  - **Pregunta para Ramiro / HU11 (del revisor):** si la baja de un residente carga una fecha de salida futura, ¿la cama sigue ocupada hasta ese día? Hoy cuenta como libre apenas la asignación tiene `end_date`, aunque sea futura. No se cambió.
