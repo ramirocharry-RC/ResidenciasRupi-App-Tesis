@@ -21,7 +21,7 @@ public class Cama
     public Habitacion? Habitacion { get; set; }
 }
 
-/// <summary>Asignación de cama a un residente (tabla bed_assignments). HU14 solo la lee: vigente si end_date es nulo.</summary>
+/// <summary>Asignación de cama a un residente (tabla bed_assignments). HU14 la lee; HU06b la crea en el alta. Vigente si end_date es nulo.</summary>
 public class AsignacionDeCama
 {
     public int Id { get; set; }
