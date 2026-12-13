@@ -25,3 +25,8 @@ Trabajo integrador de Práctica Profesional, 3.º año de Analista Universitario
 - Cambios a `main` solo por Pull Request.
 
 Estado: Sprint 0 (preparación). Integrantes: Ramiro Charry, Pablo, Tobías.
+
+## Cómo correr (Sprint 0)
+- Base local: `docker compose up -d` (PostgreSQL 16 con schema.sql y datos de prueba).
+- API: `cd src/backend && dotnet test` y `dotnet run --project Rupi.Api` (GET /api/estado).
+- Web: `cd src/frontend && npm ci && npm test -- --watch=false && npm start`.
