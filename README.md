@@ -37,3 +37,6 @@ Estado: Sprint 0 (preparación). Integrantes: Ramiro Charry, Pablo, Tobías.
 
 ## Pruebas E2E (Playwright)
 Con la API en :5006 y Angular en :4200 levantados (ver arriba), `cd src/frontend && E2E_ADMIN_USER=<admin> E2E_ADMIN_PASSWORD=<clave> npm run e2e`. Usa el Chrome instalado. Corren también en el CI (job `e2e`), contra una base PostgreSQL de servicio.
+
+## Plan B: todo en una PC con Docker
+`JWT_KEY=$(openssl rand -hex 32) ADMIN_PASSWORD='<12 o más caracteres>' docker compose -f docker-compose.demo.yml up -d --build` levanta la base, la API y la web en http://localhost:8080 (usuario `admin_demo`). `bash scripts/reiniciar-demo.sh` deja los datos como nuevos. **Estado: no probado en una PC con Docker** (el entorno de desarrollo no tiene Docker); lo prueba el job `compose-plan-b` del CI y falta una corrida real en la notebook de la defensa.

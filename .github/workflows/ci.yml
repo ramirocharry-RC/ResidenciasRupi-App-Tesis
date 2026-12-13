@@ -105,3 +105,27 @@ jobs:
       - name: Registros si falla
         if: failure()
         run: tail -n 60 api.log ng.log || true
+  compose-plan-b:
+    # Prueba el plan B de la defensa: base + API + web con Docker Compose, y un login real a través de nginx.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar todo con docker compose
+        env:
+          ADMIN_PASSWORD: Admin-compose-12345   # inventada, solo para esta ejecución
+        run: |
+          export JWT_KEY=$(openssl rand -hex 32)
+          docker compose -f docker-compose.demo.yml up -d --build
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/api/estado && break; sleep 3; done
+          curl -sf http://localhost:8080/api/estado
+      - name: La web responde y el login funciona a través de nginx (cookie HttpOnly)
+        env:
+          ADMIN_PASSWORD: Admin-compose-12345
+        run: |
+          curl -sf http://localhost:8080/ | grep -qi "<app-root"
+          curl -si -X POST http://localhost:8080/api/auth/login -H 'content-type: application/json' \
+            -d "{\"userName\":\"admin_demo\",\"password\":\"$ADMIN_PASSWORD\"}" | tr -d '\r' | grep -i '^set-cookie: rupi_token=.*httponly'
+      - name: Registros si falla
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs --tail 60
