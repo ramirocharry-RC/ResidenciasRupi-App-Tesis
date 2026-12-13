@@ -1,4 +1,6 @@
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Rupi.Api.Datos;
 using Microsoft.AspNetCore.Mvc;
 using Rupi.Api.Seguridad;
 using Rupi.Api.Servicios;
@@ -9,8 +11,18 @@ namespace Rupi.Api.Controllers;
 [Route("api/usuarios")]
 [SoloAdministrador]
 public class UsuariosController(UsuarioService usuarios, IValidator<CrearUsuarioRequest> vUsuario,
-    IValidator<PermisoRequest> vPermiso) : ControllerBase
+    IValidator<PermisoRequest> vPermiso, RupiDbContext db) : ControllerBase
 {
+    /// <summary>Lista paginada de usuarios, ordenada por nombre. Nunca devuelve la clave ni su hash.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Listar([FromQuery] string? pagina, [FromQuery] string? tamano)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        if (error is not null) return BadRequest(new { mensaje = error });
+        var consulta = db.Usuarios.AsNoTracking().OrderBy(u => u.UserName);
+        return Ok(await Paginacion.Paginar(consulta, u => new UsuarioResumen(u.Id, u.UserName, u.IsAdmin, u.IsActive), p, t));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Crear(CrearUsuarioRequest pedido)
     {
@@ -35,3 +47,5 @@ public class UsuariosController(UsuarioService usuarios, IValidator<CrearUsuario
         return StatusCode(r.Estado, r.Cuerpo);
     }
 }
+
+public record UsuarioResumen(int Id, string UserName, bool IsAdmin, bool IsActive);
