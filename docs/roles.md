@@ -37,3 +37,6 @@ Rótulo: decisión de alcance Deducida del catálogo oficial (`modules.py catalo
 
 ## Flujo de una historia
 1. Sofia (PO agente) deja la historia lista desde la spec. 2. Amelia (Dev) escribe tests en rojo, implementa, pone verde y abre el PR con evidencia real. 3. Murat (QA) diseña, escribe y corre los tests de aceptación y deja su informe en la historia; la revisión de código la hace otro hilo. 4. El Ingeniero jefe comprueba DoD y CI (solo lectura). 5. Si algo no cumple, vuelve a Dev. 6. Si cumple, se avisa a Ramiro y él mergea.
+
+## Configuración del Test Architect (regla de Ramiro, 13/12)
+`_bmad/config.toml`, `[modules.tea]`: `auto_heal_failures = "false"`. Ningún test se repara solo: si un test generado falla, se ejecuta una vez, se informa y la corrección la hace el Dev y pasa por revisión.
