@@ -17,20 +17,9 @@ export class ResidenciasService {
   /** Hay un alta o una inactivación en curso: los botones se deshabilitan y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  private llamar(metodo: string, url: string, cuerpo?: unknown) {
+    // Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar).
+    return this.auth.llamar(metodo, url, cuerpo);
   }
 
   /** Una sola acción que guarda a la vez (protege del doble clic). Si ya hay una en curso, no envía nada. */
@@ -43,17 +32,19 @@ export class ResidenciasService {
   /** Lista para la pantalla: solo activas, o también las inactivas. Si falla, cartel rojo y lista vacía. */
   async listar(incluirInactivas: boolean): Promise<Unidad[]> {
     const r = await this.llamar('GET', incluirInactivas ? '/api/business-units?incluirInactivas=true' : '/api/business-units');
-    if (!r.ok || !Array.isArray(r.datos)) {
+    if (r.vencida) return [];
+    if (!r.ok || !Array.isArray(r.datos?.items)) {
       this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudieron cargar las residencias' });
       return [];
     }
-    return r.datos as Unidad[];
+    return r.datos.items as Unidad[];
   }
 
   /** HU12a: alta. Muestra el cartel con el `mensaje` del backend (verde si se creó, rojo si no). */
   crear(name: string, unitType: string): Promise<ResultadoAccion> {
     return this.unaSola(async () => {
       const r = await this.llamar('POST', '/api/business-units', { name, unitType });
+      if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
       const mensaje = r.datos?.mensaje ?? (r.ok ? 'Se creó la unidad' : 'No se pudo crear la residencia o kiosco');
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
       return { ok: r.ok, estado: r.estado, mensaje, errores: Array.isArray(r.datos?.errores) ? r.datos.errores : [] };
@@ -64,6 +55,7 @@ export class ResidenciasService {
   inactivar(id: number): Promise<ResultadoAccion> {
     return this.unaSola(async () => {
       const r = await this.llamar('POST', `/api/business-units/${id}/deactivate`);
+      if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
       const mensaje = r.datos?.mensaje ?? (r.ok ? 'Se inactivó la unidad' : 'No se pudo inactivar');
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
       return { ok: r.ok, estado: r.estado, mensaje, errores: [] };

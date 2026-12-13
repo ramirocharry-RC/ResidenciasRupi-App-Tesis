@@ -73,7 +73,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
   });
 
   it('con "Ver inactivas" pide también las inactivas y las muestra sin botón Inactivar', async () => {
-    const pedidos = backend((p) => json(p.url.includes('incluirInactivas=true') ? [activa1, cerrada] : [activa1]));
+    const pedidos = backend((p) => lista(p.url.includes('incluirInactivas=true') ? [activa1, cerrada] : [activa1]));
     const f = await pantalla();
     expect(texto(f)).not.toContain('Residencia demo cerrada');
     f.componentInstance.verInactivas.setValue(true);
@@ -111,7 +111,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     let creada = false;
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { creada = true; return json({ id: 9, mensaje: 'Se creó la residencia Residencia demo 2' }, 201); }
-      return json(creada ? [activa1, kiosco, { id: 9, name: 'Residencia demo 2', unitType: 'residencia', isActive: true }] : [activa1, kiosco]);
+      return lista(creada ? [activa1, kiosco, { id: 9, name: 'Residencia demo 2', unitType: 'residencia', isActive: true }] : [activa1, kiosco]);
     });
     const f = await pantalla();
     boton(f, 'Nueva residencia').click();
@@ -195,7 +195,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     let inactivada = false;
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { inactivada = true; return json({ mensaje: 'Se inactivó la residencia Residencia demo 1' }); }
-      return json(inactivada ? [kiosco] : [activa1, kiosco]);
+      return lista(inactivada ? [kiosco] : [activa1, kiosco]);
     });
     const f = await pantalla();
     boton(f, 'Inactivar').click();
@@ -232,7 +232,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { posts++; return json({ mensaje: aviso }, 409); }
       // Antes del POST la pantalla tenía la lista vieja; después, el backend ya no la cuenta entre las activas.
-      return json(posts > 0 ? [kiosco] : [activa1, kiosco]);
+      return lista(posts > 0 ? [kiosco] : [activa1, kiosco]);
     });
     const f = await pantalla();
     boton(f, 'Inactivar').click();

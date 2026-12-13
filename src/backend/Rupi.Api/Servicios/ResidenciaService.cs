@@ -16,10 +16,10 @@ public class ResidenciaService(RupiDbContext db)
 
     private static UnidadDto Dto(UnidadDeNegocio u) => new(u.Id, u.Name, u.UnitType, u.IsActive);
 
-    /// <summary>Selectores: solo las activas. Con incluirInactivas, también las inactivas (consultas históricas).</summary>
-    public Task<List<UnidadDto>> Listar(bool incluirInactivas) =>
-        db.Unidades.AsNoTracking().Where(u => incluirInactivas || u.IsActive).OrderBy(u => u.Name)
-            .Select(u => new UnidadDto(u.Id, u.Name, u.UnitType, u.IsActive)).ToListAsync();
+    /// <summary>Selectores: solo las activas, paginadas (20 por defecto, tope 100). Con incluirInactivas, también las inactivas (consultas históricas).</summary>
+    public Task<ListaPaginada<UnidadDto>> Listar(bool incluirInactivas, int pagina, int tamano) =>
+        Paginacion.Paginar(db.Unidades.AsNoTracking().Where(u => incluirInactivas || u.IsActive).OrderBy(u => u.Name).ThenBy(u => u.Id),
+            u => new UnidadDto(u.Id, u.Name, u.UnitType, u.IsActive), pagina, tamano);
 
     public async Task<Resultado> Obtener(int id)
     {
