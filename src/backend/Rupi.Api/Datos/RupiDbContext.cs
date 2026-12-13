@@ -15,6 +15,8 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<OperacionCaja> OperacionesCaja => Set<OperacionCaja>();
     public DbSet<Moneda> Monedas => Set<Moneda>();
     public DbSet<CuentaBancaria> CuentasBancarias => Set<CuentaBancaria>();
+    public DbSet<ImpuestoServicio> ImpuestosServicios => Set<ImpuestoServicio>();
+    public DbSet<CargoImpuesto> CargosImpuestos => Set<CargoImpuesto>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -28,6 +30,8 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
         b.Entity<OperacionCaja>().ToTable("cash_operations");
         b.Entity<Moneda>().ToTable("currencies");
         b.Entity<CuentaBancaria>().ToTable("bank_accounts");
+        b.Entity<ImpuestoServicio>().ToTable("tax_services");
+        b.Entity<CargoImpuesto>().ToTable("tax_service_charges");
         b.Entity<RegistroAuditoria>().ToTable("audit_log").Property(x => x.ActionAt).HasColumnType("timestamp without time zone");
     }
 }
