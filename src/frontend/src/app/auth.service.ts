@@ -2,8 +2,11 @@ import { Injectable, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 export interface ModuloPermiso { moduleCode: string; canView: boolean; canModify: boolean; }
-export interface Sesion { token: string; usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
+export interface Sesion { usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
 export interface Cartel { tipo: 'ok' | 'error'; texto: string; }
+
+/** Cartel cuando el servidor responde 401 a un pedido con sesión. */
+export const SESION_VENCIDA = 'Tu sesión venció. Ingresá de nuevo.';
 
 /** Módulos del sistema (Estimado: salen de los módulos del backlog; la lista final se confirma con el diseño).
  * `auditoria` (HU19): el Administrador puede darle "ver" del historial de acciones a otro usuario. */
@@ -36,20 +39,37 @@ export class AuthService {
     });
   }
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
+  /**
+   * Único punto de salida de los pedidos a la API (cookie HttpOnly + X-Rupi-Csrf). Si el servidor responde 401 a un
+   * pedido hecho con sesión (token vencido o revocado), cierra la sesión y vuelve al login (`sesionVencida`).
+   * El 401 del propio login (clave incorrecta) no cuenta: ahí todavía no hay sesión.
+   */
+  async llamar(metodo: string, url: string, cuerpo?: unknown) {
     const s = this.sesion();
     try {
+      // El token vive en una cookie HttpOnly que el navegador envía solo: el JavaScript nunca lo ve ni lo guarda.
+      // X-Rupi-Csrf es la defensa anti-CSRF: un formulario de otro sitio no puede mandar encabezados propios.
       const r = await fetch(url, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Rupi-Csrf': '1' },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       });
       const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
+      // Solo si la sesión sigue siendo la del pedido: una respuesta vieja no cierra una sesión nueva.
+      const vencida = r.status === 401 && s !== null;
+      if (vencida && this.sesion() === s) this.sesionVencida();
+      return { ok: r.ok, estado: r.status, datos, vencida };
     } catch {
       // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
+      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' }, vencida: false };
     }
+  }
+
+  /** El servidor rechazó el token (venció o se revocó): se limpia la sesión local, la app muestra el login y se avisa. */
+  sesionVencida() {
+    this.sesion.set(null);
+    this.mostrar({ tipo: 'error', texto: SESION_VENCIDA });
   }
 
   iniciarSesion(userName: string, password: string): Promise<boolean> {
@@ -62,6 +82,15 @@ export class AuthService {
     this.sesion.set(r.datos as Sesion);
     this.mostrar({ tipo: 'ok', texto: `Sesión iniciada: ${r.datos.usuario}` });
     return true;
+  }
+
+  /** ¿Puede la persona de la sesión ver o modificar el módulo? El administrador puede todo; modificar implica ver. */
+  puede(modulo: string, accion: 'ver' | 'modificar'): boolean {
+    const s = this.sesion();
+    if (!s) return false;
+    if (s.esAdministrador) return true;
+    const m = s.modulos.find((x) => x.moduleCode === modulo);
+    return !!m && (accion === 'ver' ? m.canView || m.canModify : m.canModify);
   }
 
   /** Salir: el servidor invalida el token (ya no sirve aunque no haya vencido) y luego se limpia la sesión local. */
@@ -77,6 +106,7 @@ export class AuthService {
 
   private async crearUsuarioSinGuarda(userName: string, password: string): Promise<number | null> {
     const r = await this.llamar('POST', '/api/usuarios', { userName, password });
+    if (r.vencida) return null;
     this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo crear el usuario' });
     return r.ok ? r.datos.id : null;
   }
@@ -87,6 +117,7 @@ export class AuthService {
 
   private async asignarPermisosSinGuarda(id: number, permisos: ModuloPermiso[]): Promise<void> {
     const r = await this.llamar('PUT', `/api/usuarios/${id}/permisos`, permisos);
+    if (r.vencida) return;
     this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudieron guardar los permisos' });
   }
 }

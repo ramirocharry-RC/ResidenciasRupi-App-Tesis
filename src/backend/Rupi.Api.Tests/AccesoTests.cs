@@ -39,7 +39,7 @@ public class AccesoTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var j = await r.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.False(string.IsNullOrEmpty(j.GetProperty("token").GetString()));
+        Assert.False(string.IsNullOrEmpty(RupiFactory.TokenDe(r)));
         var modulos = j.GetProperty("modulos").EnumerateArray().ToList();
         Assert.Single(modulos);
         Assert.Equal("caja", modulos[0].GetProperty("moduleCode").GetString());

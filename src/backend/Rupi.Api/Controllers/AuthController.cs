@@ -9,8 +9,10 @@ namespace Rupi.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDbContext db, ILoggerFactory logs) : ControllerBase
+public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDbContext db, ILoggerFactory logs, IConfiguration config) : ControllerBase
 {
+    public const string NombreCookie = "rupi_token";
+
     [HttpPost("login")]
     [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginRequest pedido)
@@ -27,7 +29,13 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
 
         var modulos = (await usuarios.Modulos(u.Id))
             .Select(p => new { moduleCode = p.ModuleCode, canView = p.CanView, canModify = p.CanModify });
-        return Ok(new { token = tokens.Crear(u), usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
+        // El token va solo en una cookie HttpOnly: el JavaScript de la página no lo puede leer (ni ante un XSS).
+        Response.Cookies.Append(NombreCookie, tokens.Crear(u), new CookieOptions
+        {
+            HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = Request.IsHttps, Path = "/api",
+            MaxAge = TimeSpan.FromMinutes(int.TryParse(config["Jwt:Minutos"], out var m) ? m : 60),
+        });
+        return Ok(new { usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
     }
 
     /// <summary>Cerrar sesión: el token deja de valer en el servidor, no solo en el navegador.</summary>
@@ -43,6 +51,7 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
         db.TokensRevocados.RemoveRange(db.TokensRevocados.Where(t => t.ExpiresAt < ahora)); // limpieza de los ya vencidos
         db.TokensRevocados.Add(new TokenRevocado { Jti = jti, ExpiresAt = vence });
         await db.SaveChangesAsync();
+        Response.Cookies.Delete(NombreCookie, new CookieOptions { Path = "/api", HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = Request.IsHttps });
         return NoContent();
     }
 }

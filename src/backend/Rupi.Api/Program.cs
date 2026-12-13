@@ -6,6 +6,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Rupi.Api.Controllers;
 using Rupi.Api.Datos;
 using Rupi.Api.Seguridad;
 using Rupi.Api.Servicios;
@@ -16,13 +17,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<RupiDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Rupi")).UseSnakeCaseNamingConvention());
 builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<ResidenciaService>();
+builder.Services.AddScoped<EmpleadoService>();
+builder.Services.AddScoped<ConfiguracionService>();
 builder.Services.AddScoped<HistorialService>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(ParametrosHash.Opciones());
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddValidatorsFromAssemblyContaining<CrearUsuarioValidator>();
 builder.Services.AddHostedService<AdminInicial>();
-builder.Services.AddControllers();
+// Pedidos que no se pueden leer (JSON roto, tipo equivocado, parámetro mal formado): 400 en español con
+// `mensaje` y `errores[{campo, mensaje}]`, como el resto del backend, en vez del ProblemDetails automático en inglés.
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
 builder.Services.AddAuthorization();
@@ -37,6 +44,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     // Sesión cerrada: si el jti del token está revocado, se rechaza aunque no haya vencido.
     o.Events = new JwtBearerEvents
     {
+        // El token puede venir en la cookie HttpOnly rupi_token (navegador) o en Authorization: Bearer (clientes de API y pruebas).
+        OnMessageReceived = ctx =>
+        {
+            if (!string.IsNullOrEmpty(ctx.Request.Headers.Authorization)) return Task.CompletedTask;
+            if (!ctx.Request.Cookies.TryGetValue(AuthController.NombreCookie, out var token)) return Task.CompletedTask;
+            // Anti-CSRF (defensa en profundidad además de SameSite=Strict): con cookie, todo pedido que modifica
+            // exige un encabezado propio, que un formulario de otro sitio no puede enviar.
+            var seguro = HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method) || HttpMethods.IsOptions(ctx.Request.Method);
+            if (!seguro && ctx.Request.Headers["X-Rupi-Csrf"] != "1") { ctx.NoResult(); return Task.CompletedTask; }
+            ctx.Token = token;
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async ctx =>
         {
             var jti = ctx.Principal?.FindFirst("jti")?.Value;

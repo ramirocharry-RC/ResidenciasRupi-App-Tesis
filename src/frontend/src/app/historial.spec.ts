@@ -40,7 +40,7 @@ describe('HU19 pantalla del historial de acciones', () => {
   beforeEach(async () => {
     pedidos = [];
     await TestBed.configureTestingModule({ imports: [AppModule, HistorialModule] }).compileComponents();
-    TestBed.inject(AuthService).sesion.set({ token: 't', usuario: 'admin_test', esAdministrador: true, modulos: [] });
+    TestBed.inject(AuthService).sesion.set({ usuario: 'admin_test', esAdministrador: true, modulos: [] });
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -93,7 +93,7 @@ describe('HU19 pantalla del historial de acciones', () => {
     expect(url.searchParams.get('userId')).toBe('7');
     expect(url.searchParams.get('unitId')).toBe('2');
     expect(url.searchParams.get('pagina')).toBe('1');
-    expect((pedidos[0].init?.headers as Record<string, string>)['Authorization']).toBe('Bearer t');
+    expect((pedidos[0].init?.headers as Record<string, string>)['X-Rupi-Csrf']).toBe('1');
     expect(pedidos[0].init?.method ?? 'GET').toBe('GET');
   });
 
@@ -226,18 +226,18 @@ describe('HU19 acceso a la pantalla y permisos', () => {
   }
 
   it('el Administrador ve el historial', async () => {
-    TestBed.inject(AuthService).sesion.set({ token: 't', usuario: 'admin_test', esAdministrador: true, modulos: [] });
+    TestBed.inject(AuthService).sesion.set({ usuario: 'admin_test', esAdministrador: true, modulos: [] });
     expect((await app()).textContent).toContain('Historial de acciones');
   });
 
   it('quien tiene "ver" en auditoria ve el historial', async () => {
-    TestBed.inject(AuthService).sesion.set({ token: 't', usuario: 'auditor_test', esAdministrador: false,
+    TestBed.inject(AuthService).sesion.set({ usuario: 'auditor_test', esAdministrador: false,
       modulos: [{ moduleCode: 'auditoria', canView: true, canModify: false }] });
     expect((await app()).textContent).toContain('Historial de acciones');
   });
 
   it('sin permiso en auditoria no se muestra el historial', async () => {
-    TestBed.inject(AuthService).sesion.set({ token: 't', usuario: 'lectura_test', esAdministrador: false,
+    TestBed.inject(AuthService).sesion.set({ usuario: 'lectura_test', esAdministrador: false,
       modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
     expect((await app()).textContent).not.toContain('Historial de acciones');
   });

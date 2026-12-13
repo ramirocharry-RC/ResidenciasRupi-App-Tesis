@@ -65,3 +65,9 @@ Las 4 preguntas de `open_questions` de la spec (intentos, contraseñas, duració
 - **Salir invalida el token en el servidor** (`POST /api/auth/logout`): el `jti` queda en `revoked_tokens` hasta que vence el token y se rechaza en cada pedido (OWASP ASVS 3.3.1). La tabla es de soporte de seguridad, no una entidad del negocio. Otras sesiones del mismo usuario siguen valiendo.
 - **PBKDF2-HMAC-SHA512 con 210 000 iteraciones** (mínimo OWASP). Los hashes viejos de 100 000 se actualizan solos al ingresar.
 - **Eventos de seguridad** en el registro (categoría `Rupi.Seguridad`): `login_fallido` (usuario recortado y sin caracteres de control, nunca la clave) y los 401, 403 y 429 con método, ruta e IP.
+
+## Token en cookie HttpOnly
+El token ya no viaja en el cuerpo ni lo guarda el JavaScript: el login lo entrega en la cookie `rupi_token` (HttpOnly, SameSite=Strict, Path=/api, Secure cuando la conexión es HTTPS). Los pedidos que modifican datos con cookie exigen además el encabezado `X-Rupi-Csrf: 1` (defensa anti-CSRF en profundidad). El encabezado `Authorization: Bearer` sigue aceptándose para clientes de API y pruebas. Salir revoca el token y borra la cookie.
+
+## Prueba de carga (k6)
+`tests/carga/acceso.js` mide el login, la lista paginada y el estado con hasta 30 usuarios virtuales. Umbral **Estimado** (a confirmar con la medición): p95 < 800 ms y menos de 1 % de errores; los 429 del límite de intentos son la defensa funcionando y se cuentan aparte. Se lanza a mano desde Actions > Carga (`carga.yml`). **Estado: escrita pero todavía NO ejecutada** (este entorno no tiene k6): el valor medido se anota acá después de la primera corrida, y mientras no esté, el requisito no figura como cumplido.

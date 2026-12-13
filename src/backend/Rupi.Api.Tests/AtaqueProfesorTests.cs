@@ -192,13 +192,14 @@ public class AtaqueProfesorTests : IDisposable
     {
         var c = _f.CreateClient();
         var login = await c.PostAsJsonAsync("/api/auth/login", new { userName = RupiFactory.AdminUser, password = RupiFactory.AdminPass });
-        var token = (await login.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync($"/api/prueba/caja?access_token={token}")).StatusCode);
+        var token = RupiFactory.TokenDe(login);
+        // Cliente nuevo: el que hizo login ya guarda la cookie de sesión, como un navegador.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync($"/api/prueba/caja?access_token={token}")).StatusCode);
     }
 
     // A7 métodos y rutas
     [Theory]
-    [InlineData("GET", "/api/usuarios")]
+    [InlineData("PATCH", "/api/usuarios")] // GET /api/usuarios ahora es la lista paginada (ver PaginacionTests)
     [InlineData("DELETE", "/api/usuarios/1")]
     [InlineData("PUT", "/api/usuarios")]
     [InlineData("GET", "/api/auth/login")]

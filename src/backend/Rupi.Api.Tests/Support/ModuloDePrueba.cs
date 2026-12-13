@@ -23,3 +23,18 @@ public class FallaDePruebaController : ControllerBase
     [HttpGet]
     public IActionResult Falla() => throw new InvalidOperationException("detalle-interno-secreto: tabla users, columna password_hash");
 }
+
+/// <summary>Pedido solo de prueba con fecha, número y texto obligatorio, para verificar los 400 de formato.</summary>
+public record FormatoDePruebaRequest(DateOnly Fecha, decimal Importe, string Nombre);
+
+/// <summary>Endpoints solo de prueba con un parámetro de consulta numérico y un cuerpo con fecha (main todavía no tiene).</summary>
+[ApiController]
+[Route("api/prueba/formato")]
+public class FormatoDePruebaController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Listar(int pagina = 1) => Ok(new { pagina });
+
+    [HttpPost]
+    public IActionResult Cargar(FormatoDePruebaRequest pedido) => Ok(pedido);
+}

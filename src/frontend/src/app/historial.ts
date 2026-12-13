@@ -23,7 +23,6 @@ interface Pagina { items: RegistroHistorial[]; total: number; pagina: number; ta
 interface Filtros { from: string; to: string; userId: number | null; unitId: number | null; }
 type Campo = 'desde' | 'hasta' | 'usuario' | 'residencia';
 
-const SIN_CONEXION = 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos';
 
 /** Vacío o un número entero mayor que 0 (como valida el backend: usuario y residencia > 0). */
 function enteroPositivo(c: AbstractControl): ValidationErrors | null {
@@ -241,6 +240,7 @@ export class Historial {
       if (f.unitId !== null) q.set('unitId', String(f.unitId));
       q.set('pagina', String(pagina));
       const r = await this.pedir(`/api/audit-log?${q}`);
+      if (r.vencida) { this.resultado.set(null); return false; }
       if (r.ok) {
         this.resultado.set(r.datos as unknown as Pagina);
         return true;
@@ -253,19 +253,10 @@ export class Historial {
     }
   }
 
-  private async pedir(url: string): Promise<{ ok: boolean; datos: Record<string, unknown> }> {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: 'GET',
-        headers: { ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, datos };
-    } catch {
-      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, datos: { mensaje: SIN_CONEXION } };
-    }
+  private async pedir(url: string): Promise<{ ok: boolean; datos: Record<string, unknown>; vencida?: boolean }> {
+    // Pedido por AuthService.llamar: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401.
+    const r = await this.auth.llamar('GET', url);
+    return { ok: r.ok, datos: r.datos, vencida: r.vencida };
   }
 
   /** Cartel (efímero, en rojo) con el mensaje del backend y cada error junto a su campo. */
