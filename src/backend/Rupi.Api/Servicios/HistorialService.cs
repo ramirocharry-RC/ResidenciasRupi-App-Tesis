@@ -11,8 +11,16 @@ public record HistorialFiltro(DateOnly? From, DateOnly? To, int? UserId, int? Un
 
 public class HistorialFiltroValidator : AbstractValidator<HistorialFiltro>
 {
+    /// <summary>Última fecha aceptada en los filtros (Estimado, HU19 sección 7): evita que `to=9999-12-31` desborde
+    /// al sumarle un día (daba 500) y deja margen de sobra para un historial real.</summary>
+    public static readonly DateOnly FechaMaxima = new(2100, 12, 31);
+
     public HistorialFiltroValidator()
     {
+        RuleFor(x => x.From).LessThanOrEqualTo(FechaMaxima).When(x => x.From is not null)
+            .WithMessage("La fecha desde no puede ser posterior al 31/12/2100");
+        RuleFor(x => x.To).LessThanOrEqualTo(FechaMaxima).When(x => x.To is not null)
+            .WithMessage("La fecha hasta no puede ser posterior al 31/12/2100");
         RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).When(x => x.From is not null && x.To is not null)
             .WithMessage("La fecha hasta no puede ser anterior a la fecha desde");
         RuleFor(x => x.UserId).GreaterThan(0).When(x => x.UserId is not null).WithMessage("El usuario del filtro no es válido");

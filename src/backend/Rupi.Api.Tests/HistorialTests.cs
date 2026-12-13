@@ -158,4 +158,33 @@ public class HistorialTests : IDisposable
             RupiFactory.Escalar<int>($"DELETE FROM audit_log WHERE id={id} RETURNING id"));
         Assert.Equal(filas, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log"));
     }
+
+    // ---- Validación de los filtros de fecha (hallazgo de la revisión QA del PR #35): una fecha absurda daba 500.
+    [Theory]
+    [InlineData("to=9999-12-31", "to")]
+    [InlineData("from=9999-12-31", "from")]
+    [InlineData("from=2101-01-01&to=2101-01-02", "from")]
+    public async Task HU19_Consulta_FechaPosteriorAlTope_Rechaza400ConCampo(string consulta, string campo)
+    {
+        var admin = await Admin();
+
+        var r = await admin.GetAsync($"/api/audit-log?{consulta}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var j = await Leer(r);
+        Assert.Contains("31/12/2100", j.GetProperty("mensaje").GetString());
+        var errores = j.GetProperty("errores");
+        Assert.Contains(errores.EnumerateArray(), e =>
+            e.GetProperty("campo").GetString() == campo && e.GetProperty("mensaje").GetString()!.Contains("31/12/2100"));
+    }
+
+    [Fact]
+    public async Task HU19_Consulta_FechasEnLosTopes_Responde200()
+    {
+        var admin = await Admin();
+
+        var r = await admin.GetAsync("/api/audit-log?from=0001-01-01&to=2100-12-31");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Rupi.Api.Seguridad;
@@ -16,7 +17,11 @@ public class HistorialController(HistorialService historial, IValidator<Historia
     public async Task<IActionResult> Consultar([FromQuery] HistorialFiltro filtro)
     {
         var v = await vFiltro.ValidateAsync(filtro);
-        if (!v.IsValid) return BadRequest(new { mensaje = v.Errors[0].ErrorMessage, errores = v.Errors.Select(e => e.ErrorMessage) });
+        if (!v.IsValid) return BadRequest(new
+        {
+            mensaje = v.Errors[0].ErrorMessage,
+            errores = v.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage }),
+        });
         var r = await historial.Consultar(filtro);
         return StatusCode(r.Estado, r.Cuerpo);
     }
