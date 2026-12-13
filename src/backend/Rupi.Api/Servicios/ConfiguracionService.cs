@@ -115,6 +115,10 @@ public class ConfiguracionService(RupiDbContext db)
             var g = await db.GruposOperacionCaja.AsNoTracking().FirstOrDefaultAsync(x => x.Id == p.CashOperationGroupId);
             if (g is null) return new Resultado(400, new { mensaje = "El grupo elegido no existe" });
             if (!g.IsActive) return GrupoInactivo(g);
+            // Ingreso o egreso sale del grupo: con movimientos de caja, la operación no pasa a un grupo de otro tipo.
+            var actual = await db.GruposOperacionCaja.AsNoTracking().FirstAsync(x => x.Id == o.CashOperationGroupId);
+            if (actual.IsIncome != g.IsIncome && await db.MovimientosCaja.AnyAsync(m => m.CashOperationId == id))
+                return new Resultado(409, new { mensaje = $"La operación {o.Name} tiene movimientos de caja: no se puede mover a un grupo de {(g.IsIncome ? "ingresos" : "egresos")}" });
         }
 
         var nombre = p.Name!.Trim();
