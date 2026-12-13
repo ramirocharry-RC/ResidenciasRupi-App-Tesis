@@ -7,7 +7,7 @@
 | Spec | [spec-HU04-caja.md](../specs/spec-HU04-caja.md) |
 | Prioridad / puntos | Must · 8 |
 | Depende de | HU01 (permisos), HU17 (operaciones, grupos y monedas) |
-| Estado | Backend hecho (registrar, editar, anular, comprobante y seña) con tests; la pantalla va en otro PR |
+| Estado | Backend y pantalla hechos con tests (registrar, editar, anular, comprobante A4 y seña) |
 
 ## Historia
 Como administrador, quiero registrar ingresos y egresos de caja (incluidos gastos de mantenimiento), editarlos, anularlos e imprimir el comprobante, para llevar la caja al día.
@@ -72,3 +72,11 @@ Las 5 de `open_questions` de la spec; en especial "concepto" y "registro adicion
 - Seña (operación llamada «Seña», reconocida por nombre: si se renombra en Configuración, deja de pedir residente; una marca propia sería un cambio de esquema, pendiente de Ramiro; en un grupo de ingresos): pide `residentId` y, en la misma transacción, acredita un pago en `resident_account_entries` (concepto «Seña reserva <año>», sin cuota). Si se edita, el asiento sigue al movimiento; si se anula, se asienta un cargo igual («Anulación seña reserva <año>») y no se borra nada. *Estimado: la tesis no define la anulación de una seña.*
 - El comprobante es un JSON con todos los datos; el A4 se imprime desde el navegador (pantalla, PR aparte).
 - Sigue fuera: consulta con filtros (HU05) y listado de movimientos.
+
+## Pantalla de Caja (13/12)
+- `app-caja` (módulo `CajaModule`): se muestra con "ver" en caja o Administrador; registrar, corregir y anular piden "modificar". El formulario cambia según la operación: efectivo pide nº de planilla; banco pide cuenta bancaria y deja la planilla opcional; «Seña» pide el número del residente.
+- Importe: acepta `1.000,50` o `1000.5`; rechaza cero, negativo o más de 2 decimales (AC10). El backend vuelve a validar y sus errores quedan junto al campo.
+- No hay listado de movimientos viejos (es la consulta con filtros, HU05): la pantalla muestra los movimientos de la sesión, con Comprobante, Editar y Anular (con confirmación). Anulado se ve tachado y sin Editar.
+- Comprobante: panel con los datos y botón Imprimir (`window.print()`); el estilo de impresión (A4) deja solo el comprobante.
+- Para elegir la unidad de gestión, `GET /api/business-units` ahora también admite "ver" en caja (solo lectura; crear e inactivar siguen pidiendo residencias).
+- Pendiente: elegir el residente de la seña por nombre en vez de por número (no hay listado de residentes para caja todavía), y E2E del flujo en el navegador.
