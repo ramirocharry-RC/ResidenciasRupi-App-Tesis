@@ -44,11 +44,32 @@ public class ImpuestosTests : IDisposable
         return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
     }
 
+    [Fact]
+    public async Task Robustez_ListasDeImpuestos_PaginanConTotalYTopeDe100()
+    {
+        var admin = await Admin();
+        var unidad = Unidad();
+        for (var i = 1; i <= 3; i++)
+        {
+            var id = await CrearServicio(admin, unidad, $"Servicio pag {i}");
+            await CargarOk(admin, id, "2027-03-01", "2027-03-10", 100m + i);
+        }
+        foreach (var url in new[] { "/api/tax-services", "/api/charges/to-pay" })
+        {
+            var dos = await admin.GetFromJsonAsync<JsonElement>(url + "?tamano=2");
+            Assert.Equal(2, dos.GetProperty("items").GetArrayLength());
+            Assert.Equal(3, dos.GetProperty("total").GetInt32());
+            Assert.Equal(100, (await admin.GetFromJsonAsync<JsonElement>(url + "?tamano=100000")).GetProperty("tamano").GetInt32());
+            Assert.Equal(20, (await admin.GetFromJsonAsync<JsonElement>(url)).GetProperty("tamano").GetInt32());
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(url + "?pagina=0")).StatusCode);
+        }
+    }
+
     private static async Task<List<JsonElement>> ParaPagar(HttpClient c)
     {
         var r = await c.GetAsync("/api/charges/to-pay");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        return (await r.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
     }
 
     private static async Task<JsonElement> CuentaCorriente(HttpClient c, int servicio)
@@ -81,7 +102,7 @@ public class ImpuestosTests : IDisposable
 
         var r = await admin.GetAsync("/api/tax-services");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var lista = (await r.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        var lista = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
         var l = Assert.Single(lista, s => s.GetProperty("id").GetInt32() == luz);
         Assert.Equal("Luz", l.GetProperty("name").GetString());
         Assert.Equal("servicio", l.GetProperty("serviceType").GetString());
@@ -136,7 +157,7 @@ public class ImpuestosTests : IDisposable
         // Sin movimientos sí se quita, pero no se borra: queda inactivo y sale de la lista.
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/tax-services/{sinMovimientos}/deactivate", null)).StatusCode);
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM tax_services WHERE id={sinMovimientos} AND NOT is_active"));
-        var lista = (await (await admin.GetAsync("/api/tax-services")).Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray();
+        var lista = (await (await admin.GetAsync("/api/tax-services")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray();
         Assert.DoesNotContain(lista, s => s.GetProperty("id").GetInt32() == sinMovimientos);
     }
 

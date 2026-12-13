@@ -13,7 +13,7 @@ import { Impuestos } from './impuestos';
 interface Pedido { metodo: string; url: string; cuerpo: unknown; }
 type Responder = (p: Pedido) => Response | Promise<Response> | undefined;
 
-const SIN_PERMISOS: Sesion = { token: 't', usuario: 'admin_test', esAdministrador: false, modulos: [] };
+const SIN_PERMISOS: Sesion = { usuario: 'admin_test', esAdministrador: false, modulos: [] };
 const unidad1 = { id: 1, name: 'Residencia demo 1', unitType: 'residencia', isActive: true };
 const luz = { id: 10, businessUnitId: 1, businessUnitName: 'Residencia demo 1', name: 'Luz', serviceType: 'servicio', isActive: true };
 const tasa = { id: 11, businessUnitId: 1, businessUnitName: 'Residencia demo 1', name: 'Tasa municipal demo', serviceType: 'impuesto', isActive: true };
@@ -23,12 +23,13 @@ const cargoTasa = { id: 101, taxServiceId: 11, name: 'Tasa municipal demo', serv
   businessUnitName: 'Residencia demo 1', period: '2027-04-01', dueDate: '2027-04-10', amount: 60 };
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+const lista = (items: unknown[]) => json({ items, total: items.length, pagina: 1, tamano: 100 });
 
 /** Respuestas por defecto de las consultas (lista, Para pagar, unidades). */
 function consultas(p: Pedido): Response {
-  if (p.url.startsWith('/api/charges/to-pay')) return json([cargoLuz, cargoTasa]);
-  if (p.url.startsWith('/api/business-units')) return json([unidad1]);
-  return json([luz, tasa]);
+  if (p.url.startsWith('/api/charges/to-pay')) return lista([cargoLuz, cargoTasa]);
+  if (p.url.startsWith('/api/business-units')) return lista([unidad1]);
+  return lista([luz, tasa]);
 }
 
 /** Simula el backend: guarda los pedidos y responde con la función dada o, si no responde, con las consultas. */
@@ -74,10 +75,16 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
 
   const cartel = () => abrir.mock.calls.at(-1)!;
 
+  it('un 401 del servidor cierra la sesión y no deja un cartel técnico', async () => {
+    backend(() => json({ mensaje: 'Iniciá sesión para continuar' }, 401));
+    await pantalla();
+    expect(TestBed.inject(AuthService).sesion()).toBeNull();
+  });
+
   it('HU09d CA1: muestra "Para pagar" en el orden del backend (por vencimiento) con vence, ítem, residencia, período e importe', async () => {
     const pedidos = backend();
     const f = await pantalla();
-    expect(pedidos.some((p) => p.metodo === 'GET' && p.url === '/api/charges/to-pay')).toBe(true);
+    expect(pedidos.some((p) => p.metodo === 'GET' && p.url.startsWith('/api/charges/to-pay?'))).toBe(true);
     const filas = raiz(f).querySelectorAll('tr.fila-pagar');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('20/03/2027');
@@ -90,7 +97,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
   });
 
   it('HU09d: si falla la carga de "Para pagar" muestra el error y no "No hay nada para pagar"', async () => {
-    backend((p) => p.url === '/api/charges/to-pay' ? json({ mensaje: 'Error del servidor demo' }, 500) : undefined);
+    backend((p) => p.url.startsWith('/api/charges/to-pay?') ? json({ mensaje: 'Error del servidor demo' }, 500) : undefined);
     const f = await pantalla();
     expect(texto(f)).not.toContain('No hay nada para pagar');
     expect(raiz(f).querySelector('.error-pagar')?.textContent).toContain('Error del servidor demo');
@@ -98,14 +105,14 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
   });
 
   it('HU09d: sin conexión al pedir "Para pagar" muestra el aviso de conexión en lugar de la lista vacía', async () => {
-    backend((p) => p.url === '/api/charges/to-pay' ? Promise.reject(new TypeError('Failed to fetch')) : undefined);
+    backend((p) => p.url.startsWith('/api/charges/to-pay?') ? Promise.reject(new TypeError('Failed to fetch')) : undefined);
     const f = await pantalla();
     expect(texto(f)).not.toContain('No hay nada para pagar');
     expect(raiz(f).querySelector('.error-pagar')?.textContent).toContain('No se pudo conectar con el servidor');
   });
 
   it('HU09d: con "Para pagar" vacío (sin error) muestra "No hay nada para pagar"', async () => {
-    backend((p) => p.url === '/api/charges/to-pay' ? json([]) : undefined);
+    backend((p) => p.url.startsWith('/api/charges/to-pay?') ? lista([]) : undefined);
     const f = await pantalla();
     expect(texto(f)).toContain('No hay nada para pagar');
     expect(raiz(f).querySelector('.error-pagar')).toBeNull();
@@ -114,7 +121,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
   it('HU09a: muestra la lista de impuestos y servicios con nombre, tipo y residencia', async () => {
     const pedidos = backend();
     const f = await pantalla();
-    expect(pedidos.some((p) => p.metodo === 'GET' && p.url === '/api/tax-services')).toBe(true);
+    expect(pedidos.some((p) => p.metodo === 'GET' && p.url.startsWith('/api/tax-services?'))).toBe(true);
     const filas = raiz(f).querySelectorAll('tr.fila-servicio');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('Luz');
@@ -150,7 +157,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const gas = { ...luz, id: 12, name: 'Gas' };
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { agregado = true; return json({ id: 12, mensaje: 'Se agregó el servicio Gas en Residencia demo 1' }, 201); }
-      if (p.url.startsWith('/api/tax-services')) return json(agregado ? [luz, tasa, gas] : [luz, tasa]);
+      if (p.url.startsWith('/api/tax-services')) return lista(agregado ? [luz, tasa, gas] : [luz, tasa]);
       return undefined;
     });
     const f = await pantalla();
@@ -232,7 +239,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     let quitado = false;
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { quitado = true; return json({ mensaje: 'Se quitó el servicio Luz (queda inactivo, no se borra)' }); }
-      if (p.url.startsWith('/api/tax-services')) return json(quitado ? [tasa] : [luz, tasa]);
+      if (p.url.startsWith('/api/tax-services')) return lista(quitado ? [tasa] : [luz, tasa]);
       return undefined;
     });
     const f = await pantalla();
@@ -314,7 +321,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const cargoLuz4 = { ...cargoLuz, id: 102, period: '2027-04-01', dueDate: '2027-04-20', amount: 125 };
     const pedidos = backend((p) => {
       if (p.metodo === 'POST') { cargado = true; return json({ id: 102, mensaje: 'Se cargó Luz 04/2027 por $ 125,00 (vence 20/04/2027)' }, 201); }
-      if (p.url === '/api/charges/to-pay') return json(cargado ? [cargoLuz, cargoTasa, cargoLuz4] : [cargoLuz, cargoTasa]);
+      if (p.url.startsWith('/api/charges/to-pay?')) return lista(cargado ? [cargoLuz, cargoTasa, cargoLuz4] : [cargoLuz, cargoTasa]);
       return undefined;
     });
     const f = await pantalla();
