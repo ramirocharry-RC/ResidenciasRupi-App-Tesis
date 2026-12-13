@@ -1,0 +1,77 @@
+### HU09 · Impuestos y servicios: HU09a Gestionar impuestos y servicios · HU09b Cargar impuesto o servicio de un período · HU09d Lista "Para pagar" y cuenta corriente del servicio
+
+| Campo | Valor |
+|---|---|
+| Épica | E4 Caja, impuestos y servicios · F4.2 Impuestos y servicios |
+| Casos de uso | CU28 (HU09a), CU29 (HU09b), CU31 (HU09d) |
+| Spec | [Spec-E4-Caja.md](../specs/Spec-E4-Caja.md), secciones HU09a, HU09b y HU09d |
+| Módulo / permiso | impuestos · ver para consultar ("Para pagar", cuenta corriente, lista), modificar para agregar, quitar y cargar |
+| Estado | Backend implementado con tests en verde (rama feat/hu09-impuestos, apilada sobre feat/hu12-residencias). HU09c (registrar pago) NO incluida. Pantalla pendiente. Falta revisión (QA y código) y aprobación de Ramiro |
+
+**1. Historia.** Como Administrador (o usuario con permiso modificar en Impuestos y servicios) quiero dar de alta los impuestos y servicios de cada residencia, cargar el importe de cada período y ver qué hay para pagar y la cuenta corriente de cada uno, para no olvidar vencimientos y saber cuánto se debe.
+
+**2. Criterios de aceptación** (copiados de la spec)
+- HU09a CA1 [normal]: Dado el Administrador, cuando agrega un impuesto o servicio con su cuenta corriente, entonces queda disponible.
+- HU09a CA2 [error]: Dado un ítem repetido, cuando se agrega, entonces se rechaza.
+- HU09a CA3 [borde]: Dado un ítem con movimientos, cuando se intenta borrar, entonces se rechaza.
+- HU09a CA4 [normal]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle.
+- HU09b CA1 [normal]: Dado un impuesto y un período, cuando se carga, entonces aparece en 'Para pagar'.
+- HU09b CA2 [error]: Dado un período ya cargado, cuando se repite, entonces se rechaza.
+- HU09b CA3 [borde]: Dado un importe cero, cuando se carga, entonces se pide confirmación.
+- HU09b CA4 [normal]: igual a HU09a CA4, para la carga.
+- HU09d CA1 [normal]: Dados impuestos pendientes, cuando se abre 'Para pagar', entonces se listan por vencimiento.
+- HU09d CA2 [normal]: Dado un servicio, cuando se abre su cuenta corriente, entonces se ven cargas y pagos.
+- HU09d CA3 [borde]: Dado un servicio sin movimientos, cuando se abre, entonces muestra saldo cero.
+- HU09d CA4 [error]: Dado un usuario sin permiso 'ver' en Impuestos y servicios, cuando abre 'Para pagar', entonces se rechaza.
+
+**3. Tabla de tests** (`src/backend/Rupi.Api.Tests/ImpuestosTests.cs`, contra PostgreSQL real)
+
+| Test | Criterio | Tipo | Nombre | Estado |
+|---|---|---|---|---|
+| T-HU09a-1 | HU09a CA1 | normal | `HU09a_AgregaImpuestoServicioSu_Administrador_QuedaDisponible` | Verde |
+| T-HU09a-2 | HU09a CA2 | error | `HU09a_Agrega_ItemRepetido_Rechaza` | Verde |
+| T-HU09a-3 | HU09a CA3 | borde | `HU09a_IntentaBorrar_ItemMovimientos_Rechaza` | Verde |
+| T-HU09a-4 | HU09a CA4 | normal | `HU09a_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada` | Verde |
+| T-HU09b-1 | HU09b CA1 | normal | `HU09b_Carga_ImpuestoPeriodo_AparecePagar` | Verde |
+| T-HU09b-2 | HU09b CA2 | error | `HU09b_Repite_PeriodoYaCargado_Rechaza` | Verde |
+| T-HU09b-3 | HU09b CA3 | borde | `HU09b_Carga_ImporteCero_PideConfirmacion` | Verde |
+| T-HU09b-4 | HU09b CA4 | normal | `HU09b_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada` | Verde |
+| T-HU09d-1 | HU09d CA1 | normal | `HU09d_AbrePagar_ImpuestosPendientes_ListanVencimiento` | Verde |
+| T-HU09d-2 | HU09d CA2 | normal | `HU09d_AbreSuCuentaCorriente_Servicio_VenCargasPagos` | Verde |
+| T-HU09d-3 | HU09d CA3 | borde | `HU09d_Abre_ServicioSinMovimientos_MuestraSaldoCero` | Verde |
+| T-HU09d-4 | HU09d CA4 | error | `HU09d_AbrePagar_UsuarioSinPermisoVer_Rechaza` | Verde |
+| extra (D5) | RNF02 | error | `HU09_ModificaImpuestos_UsuarioSoloVer_BackendRechaza` | Verde |
+| extra | validación | error | `HU09_Guarda_DatosNoValidos_SenalaCampo` | Verde |
+
+Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la implementación. Las filas de HU09c de la matriz siguen sin test (historia no hecha).
+
+**4. Notas de desarrollo.**
+- Tablas: `tax_services` y `tax_service_charges` (sin cambios en `schema.sql`). `business_units` se lee con la entidad `UnidadDeNegocio` de HU12.
+- Endpoints:
+  - `GET /api/tax-services` (ver): activos, ordenados por unidad y nombre, con `businessUnitName`. `?incluirInactivos=true` incluye los inactivos.
+  - `POST /api/tax-services` (modificar): `{ businessUnitId, name, serviceType }`. 201 `{ id, mensaje }`; 409 si ya existe en esa unidad; 400 `{ mensaje, errores: [{ campo, mensaje }] }` (también si la unidad no existe o está inactiva, campo `businessUnitId`).
+  - `POST /api/tax-services/{id}/deactivate` (modificar): "quitar". 200 `{ mensaje }`; 409 si tiene movimientos (viene `movimientos` con la cantidad) o si ya estaba inactivo; 404 si no existe.
+  - `POST /api/tax-services/{id}/charges` (modificar): `{ period, dueDate, amount, confirmarImporteCero }`. 201 `{ id, mensaje }`; 409 si el período ya está cargado; 409 `{ mensaje, requiereConfirmacion: true }` si el importe es cero sin confirmar (no se guarda nada; se reenvía con `confirmarImporteCero: true`); 409 si el servicio está inactivo; 404 si no existe; 400 por validación.
+  - `GET /api/charges/to-pay` (ver): cargos pendientes (`paid_date` nulo) ordenados por vencimiento y luego por id.
+  - `GET /api/tax-services/{id}/account` (ver): `{ id, name, serviceType, businessUnitId, businessUnitName, isActive, saldo, movimientos: [{ chargeId, fecha, tipo, concepto, importe, saldo }] }`, con `tipo` carga, interes o pago y saldo acumulado.
+- Archivos: `Datos/Impuestos.cs`, `Servicios/ImpuestoService.cs`, `Servicios/ImpuestoValidadores.cs`, `Controllers/ImpuestosController.cs`. Compartidos tocados: `RupiDbContext.cs` (dos DbSet y sus tablas) y `Program.cs` (registro del servicio).
+- audit_log (misma transacción que el cambio, `business_unit_id` = unidad de gestión del servicio): `crear`/`tax_services` con nombre, tipo, unidad y estado; `inactivar`/`tax_services` con antes y después de `is_active`; `crear`/`tax_service_charges` con servicio, período, vencimiento e importe.
+- Carteles: "Se agregó el servicio Luz en Residencia demo 1", "Se quitó el servicio Luz (queda inactivo, no se borra)", "Se cargó Luz 03/2027 por $ 120,00 (vence 20/03/2027)".
+
+**5. No incluye.** HU09c (registrar pago, genera movimiento de caja: depende de las preguntas abiertas de HU04); editar o reactivar un impuesto o servicio; editar o anular una carga; ente y tributo vinculados (fuera, según la spec); pantalla (pendiente, ver 7).
+
+**6. Datos de prueba** (inventados): "Luz" (servicio) y "Tasa municipal demo" (impuesto) en "Residencia demo 1"; Luz 03/2027 vence 20/03/2027 por 120,00; Luz 04/2027 por 125,00; tasa 04/2027 vence 10/04/2027 por 60,00. Los pagos (HU09c) y las unidades de negocio se insertan directo en la base en los tests.
+
+**7. Decisiones tomadas al implementar / Trabajo diferido.**
+- **"Con su cuenta corriente" (HU09a CA1)** (Deducido): el esquema no tiene tabla ni columna de cuenta corriente del servicio; la cuenta corriente se arma con las cargas y pagos de `tax_service_charges`. Al dar de alta el servicio, su cuenta corriente queda disponible vacía y con saldo cero. Pregunta: ¿el alta debía aceptar un saldo inicial (deuda previa)? Hoy no, porque no hay dónde guardarlo.
+- **Ítem repetido (HU09a CA2)** (Deducido): mismo nombre en la misma unidad de gestión, sin distinguir mayúsculas ni espacios de los bordes, comparado contra los activos. El mismo nombre en otra residencia se acepta (cada una paga su luz). Preguntas para Ramiro: ¿"repetido" es por nombre y residencia, o por nombre solo? ¿Se puede volver a agregar un nombre que se quitó? Hoy sí (el quitado no tenía movimientos). Sin índice único en la base (no se agregó: sería cambio de modelo); las altas se serializan con `pg_advisory_xact_lock`.
+- **"Borrar" (HU09a CA3)**: no hay borrado físico; "quitar" inactiva el ítem (`is_active = false`) y deja de aparecer en la lista. Con movimientos (cualquier carga, pagada o no) se rechaza con 409. Pregunta: un servicio que se deja de usar pero tiene historia, ¿no debería poder inactivarse igual (sin borrarse) para que no aparezca al cargar? La spec dice que se rechaza, y así quedó.
+- **Unidad de gestión por defecto**: es `tax_services.business_unit_id`; se exige que exista y esté activa al dar de alta. Su uso como valor por defecto editable del pago es de HU09c.
+- **Período** (Deducido, como `monthly_fees.period`): es un mes y se guarda como su primer día; si llega otro día del mes se toma ese mes (por eso 15/03/2027 repite a 03/2027). Repetido = mismo servicio y mismo mes; se serializa con `FOR UPDATE` sobre el servicio.
+- **Importe cero (HU09b CA3)**: responde 409 con `requiereConfirmacion: true` y no guarda; con `confirmarImporteCero: true` se carga. Importe negativo rechazado (Deducido). Vencimiento obligatorio (columna NOT NULL); no se exige relación entre vencimiento y período (no está en la spec).
+- **Cargar en un servicio inactivo**: se rechaza con 409 (Deducido).
+- **Pendiente / "Para pagar"** (Deducido): cargo con `paid_date` nulo. Pregunta para HU09c/HU04: si se anula el movimiento de caja de un pago, ¿el cargo vuelve a "Para pagar"? Hoy no se mira `cash_movements.is_voided`.
+- **Cuenta corriente (HU09d CA2)** (Deducido): carga con fecha = período; pago con fecha = `paid_date` e importe = `paid_amount`; si el pago supera la carga, el excedente aparece como línea "interes" (HU09c, PDF p. 58), así el saldo no queda negativo. Saldo = cargas + intereses − pagos. Cómo registre HU09c el interés puede cambiar esto.
+- **Permisos** (Estimado): todo con el módulo `impuestos` (código ya usado por la pantalla de usuarios); consultar con "ver", agregar, quitar y cargar con "modificar".
+- **Pantalla**: pendiente (no se hizo en esta pasada). Debe validar con formulario reactivo, pedir confirmación antes de quitar y ante importe cero (reenviando con `confirmarImporteCero`), y mostrar el cartel con el `mensaje` del backend.
+- Preguntas abiertas de la spec: ninguna en HU09a, HU09b ni HU09d.
