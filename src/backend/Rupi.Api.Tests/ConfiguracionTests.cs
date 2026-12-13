@@ -159,7 +159,12 @@ public class ConfiguracionTests : IDisposable
 
         // Agregar monedas exige "modificar" en Configuración (RNF02) y el código es de 3 letras.
         Assert.Equal(HttpStatusCode.Forbidden, (await caja.PostAsJsonAsync("/api/currencies", new { code = "EUR", name = "Euro" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/currencies", new { code = "US", name = "Corta" })).StatusCode);
+        var corta = await admin.PostAsJsonAsync("/api/currencies", new { code = "US", name = "Corta" });
+        Assert.Equal(HttpStatusCode.BadRequest, corta.StatusCode);
+        // Cada error señala su campo (pantalla P-11: el error se muestra junto al campo), con el nombre del JSON del pedido.
+        var error = (await Json(corta)).GetProperty("errores")[0];
+        Assert.Equal("code", error.GetProperty("campo").GetString());
+        Assert.Contains("3 letras", error.GetProperty("mensaje").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/currencies", new { code = "USD", name = "Repetida" })).StatusCode);
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM currencies"));
     }
