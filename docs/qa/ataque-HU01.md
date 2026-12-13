@@ -37,3 +37,13 @@ Concepto para tu final: esto es seguridad en profundidad: la interfaz ayuda al u
 ## Plan de automatización (pendiente de aprobación)
 - Schemathesis contra `/openapi/v1.json`: requiere que el Dev exponga OpenAPI en desarrollo (`AddOpenApi`/`MapOpenApi`). Pedido vía coordinador.
 - OWASP ZAP baseline contra la app levantada en el CI: agrega un job a `.github/workflows/ci.yml`. Por la regla 3 de `docs/roles.md` nadie toca el CI sin pedido explícito de Ramiro: lo dejo propuesto.
+
+## Ruta nueva: GET /api/usuarios (lista paginada, PR 29)
+
+Pruebas en `ListadoUsuariosAtaqueTests.cs` (25 casos, todos verdes, sin defectos nuevos):
+sin token 401 y usuario común 403 (aunque tenga permiso del módulo); `pagina` 0, negativa, texto, decimal,
+fuera de rango, desbordada o con inyección SQL devuelve 400 con `mensaje`; `tamano` inválido 400; `tamano` extremo
+se acota a 1..100; parámetros repetidos o ajenos no dan 500; página altísima devuelve lista vacía rápido;
+páginas sin duplicados y ordenadas; la respuesta no contiene contraseña ni hash.
+Nota: `pagina=` vacío se toma como ausente (comportamiento estándar de ASP.NET), usa el valor por defecto.
+Demo para el profesor: `GET /api/usuarios?pagina=-1` y `?tamano=999999` desde F12 o Postman.
