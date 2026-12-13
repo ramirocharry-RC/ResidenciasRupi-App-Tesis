@@ -10,7 +10,7 @@ import { Habitaciones } from './habitaciones';
 interface Pedido { metodo: string; url: string; cuerpo: unknown; }
 type Responder = (p: Pedido) => Response | Promise<Response> | undefined;
 
-const SESION: Sesion = { token: 't', usuario: 'admin_test', esAdministrador: true, modulos: [] };
+const SESION: Sesion = { usuario: 'admin_test', esAdministrador: true, modulos: [] };
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
 
@@ -107,6 +107,21 @@ describe('Pantalla Habitaciones y camas (HU14)', () => {
     f.componentInstance.periodo.setValue({ desde: '2026-03-01', hasta: '2026-03-31' });
     await f.componentInstance.consultarOcupacion();
     expect(pedidos.at(-1)?.url).toBe('/api/beds/occupancy?from=2026-03-01&to=2026-03-31');
+  });
+
+  it('un 401 del servidor cierra la sesión y no muestra un cartel técnico', async () => {
+    backend(() => json({ mensaje: 'Iniciá sesión para continuar' }, 401));
+    await pantalla();
+    expect(TestBed.inject(AuthService).sesion()).toBeNull();
+    expect(abrir.mock.calls.at(-1)?.[0]).toBe('Tu sesión venció. Ingresá de nuevo.');
+  });
+
+  it('los pedidos llevan X-Rupi-Csrf y la cookie (sin Authorization)', async () => {
+    const encabezados: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', (_u: string, init?: RequestInit) => { encabezados.push((init?.headers ?? {}) as Record<string, string>); return Promise.resolve(json(OCUPACION)); });
+    await pantalla();
+    expect(encabezados[0]['X-Rupi-Csrf']).toBe('1');
+    expect(encabezados[0]['Authorization']).toBeUndefined();
   });
 
   it('valida el período: las dos fechas son obligatorias y desde no puede ser posterior a hasta', async () => {
