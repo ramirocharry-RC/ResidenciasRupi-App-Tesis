@@ -183,8 +183,13 @@ export class Residencias {
     if (!u || this.servicio.ocupado()) return;
     const r = await this.servicio.inactivar(u.id);
     this.aConfirmar.set(null);
-    if (r.ok) await this.cargar();
-    // 409 (residentes activos o ya inactiva): el mensaje del backend queda visible y la unidad sigue en la lista.
-    else this.aviso.set(r.mensaje);
+    if (r.ok) {
+      await this.cargar();
+      return;
+    }
+    // Error: el mensaje del backend queda visible. Ante un 409 se recarga la lista: con residentes activos
+    // la unidad sigue activa; si otra sesión ya la inactivó ("ya está inactiva"), deja de mostrarse como activa.
+    this.aviso.set(r.mensaje);
+    if (r.estado === 409) await this.cargar();
   }
 }

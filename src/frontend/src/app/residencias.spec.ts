@@ -225,6 +225,28 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     expect(fila.textContent).toContain('activa');
   });
 
+  it('si otra sesión ya la inactivó (409 "ya está inactiva") muestra el mensaje y recarga la lista', async () => {
+    const aviso = 'La residencia Residencia demo 1 ya está inactiva';
+    let posts = 0;
+    const pedidos = backend((p) => {
+      if (p.metodo === 'POST') { posts++; return json({ mensaje: aviso }, 409); }
+      // Antes del POST la pantalla tenía la lista vieja; después, el backend ya no la cuenta entre las activas.
+      return json(posts > 0 ? [kiosco] : [activa1, kiosco]);
+    });
+    const f = await pantalla();
+    boton(f, 'Inactivar').click();
+    await listo(f);
+    await f.componentInstance.confirmarInactivar();
+    await listo(f);
+    const post = pedidos.findIndex((p) => p.metodo === 'POST');
+    expect(pedidos.slice(post + 1).some((p) => p.metodo === 'GET')).toBe(true);
+    expect(abrir.mock.calls.at(-1)![0]).toBe(aviso);
+    expect(abrir.mock.calls.at(-1)![2]?.panelClass).toBe('cartel-error');
+    expect(texto(f)).toContain(aviso);
+    const filas = [...(f.nativeElement as HTMLElement).querySelectorAll('tr.fila-unidad')];
+    expect(filas.some((fila) => fila.textContent?.includes('Residencia demo 1'))).toBe(false);
+  });
+
   it('el doble clic en confirmar Inactivar envía un solo pedido', async () => {
     let liberar!: () => void;
     const pedidos = backend((p) => p.metodo === 'POST'
