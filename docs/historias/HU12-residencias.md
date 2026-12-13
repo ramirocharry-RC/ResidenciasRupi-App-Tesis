@@ -1,0 +1,64 @@
+### HU12 · Residencias / unidades de negocio: HU12a Crear unidad de negocio · HU12b Inactivar residencia conservando historial
+
+| Campo | Valor |
+|---|---|
+| Épica | E1 Usuarios, estructura y configuración · F1.2 Residencias, habitaciones y camas |
+| Casos de uso | CU04 (HU12a), CU05 (HU12b) |
+| Spec | [Spec-E1-Usuarios.md](../specs/Spec-E1-Usuarios.md), secciones HU12a y HU12b |
+| Módulo / permiso | residencias · ver para consultar, modificar para crear e inactivar |
+| Estado | Backend implementado con tests en verde (rama feat/hu12-residencias). Pantalla pendiente. Falta revisión (QA y código) y aprobación de Ramiro |
+
+**1. Historia.** Como Administrador (o usuario con permiso modificar en Residencias) quiero dar de alta residencias y kioscos e inactivarlos sin borrarlos, para que aparezcan en los selectores mientras están en uso y su historial siga disponible cuando cierran.
+
+**2. Criterios de aceptación** (copiados de la spec)
+- HU12a CA1 [normal]: Dado el Administrador, cuando crea una residencia o kiosco con nombre y tipo, entonces queda activa en los selectores.
+- HU12a CA2 [error]: Dado un nombre repetido, cuando se guarda, entonces se rechaza.
+- HU12a CA3 [borde]: Dado un tipo no válido, cuando se guarda, entonces se señala el campo.
+- HU12a CA4 [normal]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle.
+- HU12b CA1 [normal]: Dada una residencia sin residentes activos, cuando se inactiva, entonces deja de aparecer en Camas y conserva su historial.
+- HU12b CA2 [error]: Dada una residencia con residentes activos, cuando se intenta inactivar, entonces se avisa y no se inactiva.
+- HU12b CA3 [borde]: Dada una residencia inactiva, cuando se consultan informes históricos, entonces sus datos siguen visibles.
+- HU12b CA4 [normal]: igual a HU12a CA4, para la inactivación.
+
+**3. Tabla de tests** (`src/backend/Rupi.Api.Tests/ResidenciasTests.cs`, contra PostgreSQL real)
+
+| Test | Criterio | Tipo | Nombre | Estado |
+|---|---|---|---|---|
+| T-HU12a-1 | HU12a CA1 | normal | `HU12a_CreaResidenciaKioscoNombre_Administrador_QuedaActivaSelectores` | Verde |
+| T-HU12a-2 | HU12a CA2 | error | `HU12a_Guarda_NombreRepetido_Rechaza` | Verde |
+| T-HU12a-3 | HU12a CA3 | borde | `HU12a_Guarda_TipoNoValido_SenalaCampo` | Verde |
+| T-HU12a-4 | HU12a CA4 | normal | `HU12a_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada` | Verde |
+| T-HU12b-1 | HU12b CA1 | normal | `HU12b_Inactiva_ResidenciaSinResidentesActivos_DejaAparecerCamasConserva` | Verde |
+| T-HU12b-2 | HU12b CA2 | error | `HU12b_IntentaInactivar_ResidenciaResidentesActivos_AvisaNoInactiva` | Verde |
+| T-HU12b-3 | HU12b CA3 | borde | `HU12b_ConsultanInformesHistoricos_ResidenciaInactiva_SusDatosSiguenVisibles` | Verde (con límite, ver 7) |
+| T-HU12b-4 | HU12b CA4 | normal | `HU12b_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada` | Verde |
+| extra (D5) | RNF02 | error | `HU12_ModificaResidencias_UsuarioSinPermisoModificar_BackendRechaza` | Verde |
+
+Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la implementación.
+
+**4. Notas de desarrollo.**
+- Tabla: `business_units` (sin cambios en `schema.sql`). Para contar residentes activos se leen `residents`, `bed_assignments`, `beds` y `rooms` con SQL de solo lectura (no se mapean como entidades para no pisar HU14).
+- Endpoints:
+  - `GET /api/business-units` (ver): selector, solo unidades activas, ordenadas por nombre. Con `?incluirInactivas=true` incluye las inactivas.
+  - `GET /api/business-units/{id}` (ver): una unidad, activa o inactiva.
+  - `POST /api/business-units` (modificar): `{ name, unitType }`. 201 con `{ id, mensaje }`; 409 si el nombre ya existe; 400 con `{ mensaje, errores: [{ campo, mensaje }] }`.
+  - `POST /api/business-units/{id}/deactivate` (modificar): 200 con `{ mensaje }`; 409 si tiene residentes activos (el mensaje dice cuántos y viene `residentesActivos`) o si ya estaba inactiva; 404 si no existe.
+- Archivos: `Datos/Residencias.cs` (entidad `UnidadDeNegocio`), `Servicios/ResidenciaService.cs`, `Servicios/ResidenciaValidadores.cs`, `Controllers/ResidenciasController.cs`. Compartidos tocados: `RupiDbContext.cs` (un DbSet y su tabla) y `Program.cs` (registro del servicio).
+- audit_log: `crear` con nombre, tipo y estado; `inactivar` con `{"antes":{"is_active":true},"despues":{"is_active":false}}`. En ambos `business_unit_id` = la unidad. El alta o la inactivación y su fila de auditoría van en la misma transacción.
+
+**5. No incluye.** Alta masiva; borrado físico; reactivar; editar nombre o tipo; pantalla (pendiente, ver 7).
+
+**6. Datos de prueba** (inventados): "Residencia demo 1" (residencia), "Kiosco demo" (kiosco), tipo "hotel" y nombre vacío (rechazados); residencia con 2 residentes históricos (asignación terminada) que se inactiva; residencia con 2 residentes activos que no se inactiva. Residentes, habitaciones, camas y movimientos de caja se insertan directo en la base en los tests (sus ABM son otras historias).
+
+**7. Decisiones tomadas al implementar / Trabajo diferido.**
+- **Nombre repetido** (Deducido, por analogía con `user_name` de HU01): se compara sin distinguir mayúsculas y sin espacios de los bordes, y también contra las unidades inactivas (si no, un informe histórico mostraría dos unidades con el mismo nombre). Pregunta para Ramiro: ¿se puede reutilizar el nombre de una residencia inactiva?
+- **Sin índice único en la base**: `schema.sql` no tiene UNIQUE en `business_units.name` y no se agregó (sería un cambio de modelo sin decisión registrada). Las altas se serializan con `pg_advisory_xact_lock` para que dos "Guardar" simultáneos no dupliquen. Propuesta: índice único `lower(trim(name))`, a decidir. La concurrencia no tiene test propio.
+- **Tipo**: solo `residencia` o `kiosco` exactos (en minúscula), como `ck_unit_type`. El error señala el campo `unitType`.
+- **Residente activo de una residencia** (Deducido; los residentes no tienen columna de residencia en el esquema): residente con `is_active` y asignación de cama vigente (`end_date` nulo) en una cama de una habitación de esa unidad. Pregunta: ¿una reserva de cama para el año siguiente (`bed_reservations`) también impide inactivar? Hoy no la impide.
+- **Cartel de CA2**: "La residencia X tiene N residentes activos: no se puede inactivar" (la spec dice que el cartel indica cuántos, Estimado).
+- **Inactivar una unidad ya inactiva**: 409 "… ya está inactiva", sin nueva fila de auditoría (Deducido).
+- **Permisos** (Estimado): consultar pide "ver" en `residencias`; crear e inactivar, "modificar". Pregunta: los selectores de otros módulos (Caja, Camas) van a necesitar la lista de unidades activas; ¿alcanza con "ver" en el módulo propio o se exige "ver" en Residencias? Hoy se exige "ver" en Residencias.
+- **Límite de HU12b CA1 ("deja de aparecer en Camas")**: la consulta de camas es HU14b y todavía no existe. Se prueba que la unidad inactiva desaparece del selector de unidades activas (`GET /api/business-units`), que es el que alimentará Camas, y que sus habitaciones, camas y asignaciones siguen en la base. Cuando exista HU14b, su consulta debe filtrar unidades inactivas.
+- **Límite de HU12b CA3 ("informes históricos")**: todavía no hay informes ni vistas SQL. Se prueba que la unidad inactiva sigue consultable por id y en la lista con inactivas, y que sus movimientos de caja siguen en la base. Cuando existan los informes, agregar el test contra la vista.
+- **Pantalla P-10 Residencias**: pendiente (no se hizo en esta pasada). Debe validar con formulario reactivo (nombre obligatorio, tipo residencia/kiosco), pedir confirmación antes de inactivar y mostrar el cartel verde con el `mensaje` del backend.
+- Preguntas abiertas de la spec: ninguna en HU12a; HU12b figura como resuelta (Deducido).
