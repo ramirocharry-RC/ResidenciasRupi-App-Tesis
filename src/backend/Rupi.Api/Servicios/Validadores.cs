@@ -13,7 +13,8 @@ public class CrearUsuarioValidator : AbstractValidator<CrearUsuarioRequest>
     public CrearUsuarioValidator()
     {
         RuleFor(x => x.UserName).NotEmpty().WithMessage("El nombre de usuario es obligatorio")
-            .MaximumLength(20).WithMessage("El nombre de usuario admite hasta 20 caracteres");
+            .MaximumLength(20).WithMessage("El nombre de usuario admite hasta 20 caracteres")
+            .Must(n => n is null || !n.Any(char.IsControl)).WithMessage("El nombre de usuario tiene caracteres no permitidos");
         RuleFor(x => x.Password).NotEmpty().WithMessage("La contraseña es obligatoria")
             .MinimumLength(12).WithMessage("La contraseña debe tener al menos 12 caracteres")
             .Must(p => !ClavesComunes.Contiene(p!)).WithMessage("Esa contraseña es muy común: elegí otra");

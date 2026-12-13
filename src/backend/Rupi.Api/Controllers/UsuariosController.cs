@@ -23,6 +23,9 @@ public class UsuariosController(UsuarioService usuarios, IValidator<CrearUsuario
     [HttpPut("{id:int}/permisos")]
     public async Task<IActionResult> Permisos(int id, PermisoRequest[] permisos)
     {
+        if (permisos.Any(p => p is null)) return BadRequest(new { mensaje = "El pedido de permisos tiene un elemento vacío" });
+        var repetido = permisos.GroupBy(p => p.ModuleCode).FirstOrDefault(g => g.Count() > 1);
+        if (repetido is not null) return BadRequest(new { mensaje = $"El módulo {repetido.Key} está repetido en el pedido" });
         foreach (var p in permisos)
         {
             var v = await vPermiso.ValidateAsync(p);

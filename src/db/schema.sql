@@ -205,6 +205,8 @@ ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_concept CHECK (concept_type IN ('
 ALTER TABLE business_units ADD CONSTRAINT ck_unit_type CHECK (unit_type IN ('residencia','kiosco'));
 ALTER TABLE tax_services ADD CONSTRAINT ck_service_type CHECK (service_type IN ('impuesto','servicio'));
 ALTER TABLE payment_applications ADD CONSTRAINT ck_applied_pos CHECK (applied_amount > 0);
+-- El nombre de usuario es único sin distinguir mayúsculas (ADMIN_TEST = admin_test). Decisión deducida 13/12.
+CREATE UNIQUE INDEX ux_users_user_name_lower ON users (lower(user_name));
 CREATE UNIQUE INDEX ux_bed_current_assignment ON bed_assignments(bed_id) WHERE end_date IS NULL;
 CREATE UNIQUE INDEX ux_resident_current_assignment ON bed_assignments(resident_id) WHERE end_date IS NULL;
 CREATE UNIQUE INDEX ux_fee_resident_period_cuota ON monthly_fees(resident_id, period) WHERE concept_type = 'cuota';
