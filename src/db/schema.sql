@@ -216,3 +216,11 @@ CREATE TRIGGER trg_audit_log_inmutable BEFORE UPDATE OR DELETE ON audit_log FOR 
 CREATE INDEX ix_audit_log_fecha ON audit_log(action_at);
 CREATE INDEX ix_audit_log_tabla ON audit_log(table_name, record_id);
 -- La suma de payment_applications de un movimiento no supera su importe: regla de servicio (y trigger opcional), no CHECK.
+
+-- Soporte de seguridad (no es una entidad del negocio): sesiones cerradas. Al salir, el jti del token se
+-- registra hasta que vence, así el servidor lo rechaza aunque todavía no haya caducado (OWASP ASVS 3.3.1).
+CREATE TABLE revoked_tokens (
+  jti varchar(36) PRIMARY KEY,
+  expires_at timestamp NOT NULL
+);
+CREATE INDEX ix_revoked_tokens_vence ON revoked_tokens(expires_at);

@@ -11,7 +11,7 @@ public record Resultado(int Estado, object Cuerpo);
 public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
 {
     private static readonly string HashFicticio =
-        new PasswordHasher<Usuario>().HashPassword(new Usuario(), "contraseña-ficticia-que-nadie-usa");
+        new PasswordHasher<Usuario>(Rupi.Api.Seguridad.ParametrosHash.Opciones()).HashPassword(new Usuario(), "contraseña-ficticia-que-nadie-usa");
 
     private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
@@ -28,7 +28,15 @@ public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
             hasher.VerifyHashedPassword(new Usuario(), HashFicticio, password);
             return null;
         }
-        return hasher.VerifyHashedPassword(u, u.PasswordHash, password) == PasswordVerificationResult.Failed ? null : u;
+        var r = hasher.VerifyHashedPassword(u, u.PasswordHash, password);
+        if (r == PasswordVerificationResult.Failed) return null;
+        if (r == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            // Hash guardado con menos iteraciones: se actualiza ahora que se conoce la contraseña.
+            u.PasswordHash = hasher.HashPassword(u, password);
+            await db.SaveChangesAsync();
+        }
+        return u;
     }
 
     public Task<List<PermisoModulo>> Modulos(int userId) =>

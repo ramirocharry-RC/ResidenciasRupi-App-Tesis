@@ -71,4 +71,18 @@ describe('App', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('al salir avisa al servidor para que invalide el token', async () => {
+    const llamadas: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => { llamadas.push(url); return Promise.resolve(new Response(null, { status: 204 })); });
+    try {
+      const auth = TestBed.inject(AuthService);
+      auth.sesion.set({ token: 't', usuario: 'u', esAdministrador: false, modulos: [] });
+      await auth.cerrarSesion();
+      expect(llamadas).toContain('/api/auth/logout');
+      expect(auth.sesion()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

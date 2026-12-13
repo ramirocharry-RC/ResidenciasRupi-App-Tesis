@@ -21,7 +21,7 @@ public class TokenService(IConfiguration config)
     {
         var minutos = int.TryParse(config["Jwt:Minutos"], out var m) ? m : 60;
         var token = new JwtSecurityToken(
-            claims: [new Claim("sub", u.Id.ToString()), new Claim("name", u.UserName)],
+            claims: [new Claim("sub", u.Id.ToString()), new Claim("name", u.UserName), new Claim("jti", Guid.NewGuid().ToString())],
             expires: DateTime.UtcNow.AddMinutes(minutos),
             signingCredentials: new SigningCredentials(Clave(config), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);

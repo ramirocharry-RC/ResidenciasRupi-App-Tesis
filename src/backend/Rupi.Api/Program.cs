@@ -17,12 +17,14 @@ builder.Services.AddDbContext<RupiDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Rupi")).UseSnakeCaseNamingConvention());
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton(ParametrosHash.Opciones());
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddValidatorsFromAssemblyContaining<CrearUsuarioValidator>();
 builder.Services.AddHostedService<AdminInicial>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
+builder.Services.AddAuthorization();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.MapInboundClaims = false;
@@ -30,6 +32,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     {
         IssuerSigningKey = TokenService.Clave(builder.Configuration),
         ValidateIssuer = false, ValidateAudience = false, ValidateLifetime = true
+    };
+    // Sesión cerrada: si el jti del token está revocado, se rechaza aunque no haya vencido.
+    o.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async ctx =>
+        {
+            var jti = ctx.Principal?.FindFirst("jti")?.Value;
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<RupiDbContext>();
+            if (jti is null || await db.TokensRevocados.AnyAsync(t => t.Jti == jti)) ctx.Fail("Sesión cerrada");
+        }
     };
 });
 
@@ -94,10 +106,21 @@ app.UseExceptionHandler(manejador => manejador.Run(async ctx =>
     ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
     await ctx.Response.WriteAsJsonAsync(new { mensaje = "Ocurrió un error inesperado. Probá de nuevo en unos minutos", codigo });
 }));
+
+// Eventos de seguridad (OWASP ASVS 7.x): 401, 403 y 429 quedan en el registro, sin datos personales ni claves.
+var eventos = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Rupi.Seguridad");
+app.Use(async (ctx, next) =>
+{
+    await next();
+    if (ctx.Response.StatusCode is 401 or 403 or 429)
+        eventos.LogWarning("evento_seguridad estado={Estado} metodo={Metodo} ruta={Ruta} ip={Ip}",
+            ctx.Response.StatusCode, ctx.Request.Method, ctx.Request.Path.Value, ctx.Connection.RemoteIpAddress);
+});
 app.UseRateLimiter();
 // Contrato OpenAPI para pruebas automáticas (Schemathesis, OWASP ZAP). Solo fuera de producción.
 if (!app.Environment.IsProduction()) app.UseSwagger(o => o.RouteTemplate = "openapi/{documentName}.json");
 app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.Run();
 
