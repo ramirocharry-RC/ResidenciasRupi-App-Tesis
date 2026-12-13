@@ -9,13 +9,22 @@ public record Resultado(int Estado, object Cuerpo);
 
 public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
 {
+    private static readonly string HashFicticio =
+        new PasswordHasher<Usuario>().HashPassword(new Usuario(), "contraseña-ficticia-que-nadie-usa");
+
     private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
     public async Task<Usuario?> Autenticar(string? userName, string? password)
     {
         if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(password)) return null;
         var u = await db.Usuarios.FirstOrDefaultAsync(x => x.UserName == userName && x.IsActive);
-        if (u is null) return null;
+        if (u is null)
+        {
+            // Usuario inexistente: se hace igual el trabajo de verificar un hash, para que el tiempo de respuesta
+            // no revele si el usuario existe (OWASP ASVS 2.2.x, enumeración de usuarios).
+            hasher.VerifyHashedPassword(new Usuario(), HashFicticio, password);
+            return null;
+        }
         return hasher.VerifyHashedPassword(u, u.PasswordHash, password) == PasswordVerificationResult.Failed ? null : u;
     }
 

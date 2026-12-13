@@ -1,5 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -29,10 +31,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 
-// Límite de intentos de inicio de sesión: 5 por minuto por IP, luego 429 (spec E1; sin bloqueo de cuenta).
+// Detrás del proxy del hosting (Rupi__ConfiarEnProxy=true) la IP real viene en X-Forwarded-For; sin esto
+// todos los visitantes compartirían la IP del proxy y los límites por IP bloquearían a todos juntos.
+var confiarEnProxy = builder.Configuration.GetValue<bool>("Rupi:ConfiarEnProxy");
+if (confiarEnProxy)
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+
+// Límites de peticiones (Estimado, se ajustan con la prueba de carga): global por IP y, además, 5 intentos de login por minuto.
+var limiteGlobal = builder.Configuration.GetValue<int?>("Rupi:LimiteGlobalPorMinuto") ?? 120;
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limiteGlobal, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -44,6 +61,18 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+if (confiarEnProxy) app.UseForwardedHeaders();
+
+// Manejador global: nunca se ve un error técnico. El detalle va al registro con un código que el usuario puede informar.
+app.UseExceptionHandler(manejador => manejador.Run(async ctx =>
+{
+    var codigo = Guid.NewGuid().ToString("N")[..8];
+    var error = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
+    ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Rupi.Errores")
+        .LogError(error, "Error inesperado {Codigo} en {Metodo} {Ruta}", codigo, ctx.Request.Method, ctx.Request.Path);
+    ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await ctx.Response.WriteAsJsonAsync(new { mensaje = "Ocurrió un error inesperado. Probá de nuevo en unos minutos", codigo });
+}));
 app.UseRateLimiter();
 app.UseAuthentication();
 app.MapControllers();

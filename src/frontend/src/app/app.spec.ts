@@ -26,7 +26,7 @@ describe('App', () => {
     expect(texto).not.toContain('informes');
   });
 
-  it('el cartel es efímero: usa un snackbar con duración (5 s las acciones, 8 s los errores)', () => {
+  it('el cartel es efímero: usa un snackbar con duración (5 s, también los errores)', () => {
     const snack = TestBed.inject(MatSnackBar);
     const abrir = vi.spyOn(snack, 'open');
     const auth = TestBed.inject(AuthService);
@@ -34,6 +34,18 @@ describe('App', () => {
     auth.mostrar({ tipo: 'error', texto: 'Usuario o contraseña incorrectos' });
     expect(abrir.mock.calls[0][2]?.duration).toBe(5000);
     expect(abrir.mock.calls[1][0]).toContain('incorrectos');
-    expect(abrir.mock.calls[1][2]?.duration).toBe(8000);
+    expect(abrir.mock.calls[1][2]?.duration).toBe(5000);
+  });
+
+  it('sin conexión muestra un mensaje amable y no un error técnico', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+    try {
+      const auth = TestBed.inject(AuthService);
+      const abrir = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      expect(await auth.iniciarSesion('admin_demo', 'x')).toBe(false);
+      expect(abrir.mock.calls[0][0]).toContain('No se pudo conectar');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

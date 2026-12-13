@@ -16,11 +16,11 @@ export class AuthService {
 
   /**
    * Cartel con la acción realizada. Es efímero (decisión de Ramiro 13/12): el snackbar de Angular Material
-   * desaparece solo a los 5 segundos (los errores quedan 8).
+   * desaparece solo a los 5 segundos, también los errores.
    */
   mostrar(cartel: Cartel) {
     this.snackBar.open(cartel.texto, 'Cerrar', {
-      duration: cartel.tipo === 'error' ? 8000 : 5000,
+      duration: 5000,
       panelClass: cartel.tipo === 'error' ? 'cartel-error' : 'cartel-ok',
       politeness: 'polite',
     });
@@ -28,13 +28,18 @@ export class AuthService {
 
   private async llamar(metodo: string, url: string, cuerpo?: unknown) {
     const s = this.sesion();
-    const r = await fetch(url, {
-      method: metodo,
-      headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-    });
-    const datos = await r.json().catch(() => ({}));
-    return { ok: r.ok, estado: r.status, datos };
+    try {
+      const r = await fetch(url, {
+        method: metodo,
+        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      });
+      const datos = await r.json().catch(() => ({}));
+      return { ok: r.ok, estado: r.status, datos };
+    } catch {
+      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
+      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
+    }
   }
 
   async iniciarSesion(userName: string, password: string): Promise<boolean> {
