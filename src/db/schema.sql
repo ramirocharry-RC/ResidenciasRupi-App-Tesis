@@ -240,3 +240,7 @@ CREATE TABLE revoked_tokens (
   expires_at timestamp NOT NULL
 );
 CREATE INDEX ix_revoked_tokens_vence ON revoked_tokens(expires_at);
+-- Nombres únicos sin distinguir mayúsculas (decisión de Ramiro 13/12, HU17): grupos, operaciones y cuentas bancarias.
+CREATE UNIQUE INDEX uq_cash_group_name ON cash_operation_groups (lower(btrim(name)));
+CREATE UNIQUE INDEX uq_cash_operation_name ON cash_operations (lower(btrim(name)));
+CREATE UNIQUE INDEX uq_bank_account_name ON bank_accounts (lower(btrim(name)));

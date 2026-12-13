@@ -127,3 +127,12 @@ Trabajo diferido:
 - `GET /api/cash-operation-groups`, `/api/cash-operations` y `/api/bank-accounts` devuelven `{items,total,pagina,tamano}` (20 por defecto, tope 100; página inválida = 400). La pantalla pide `tamano=100`.
 - Siguen sin paginar, a propósito, los selectores `/disponibles` y `/api/currencies` (los usa Caja para armar listas y son catálogos chicos). Pendiente: paginación real con filtro del lado del servidor.
 - Los pedidos salen por `AuthService.llamar` (cookie HttpOnly + `X-Rupi-Csrf`; un 401 cierra la sesión). `pedirApi` con Bearer se eliminó.
+
+## Respuestas de Ramiro a las preguntas abiertas (13/12) y su aplicación
+1. **Operación sin movimientos: solo inactivar.** No se borra nunca (con o sin movimientos). Se sacó `DELETE /api/cash-operations/{id}` (responde 405) y el botón "Eliminar"; se inactiva con `PUT` (`isActive: false`).
+2. **Moneda: no se borra.** Se sacó `DELETE /api/currencies/{id}` (405) y el botón "Eliminar".
+3. **Cabecera (`isHeader`): pendiente de confirmar con Rupi.** No se implementó nada nuevo; sigue como está.
+4. **Inactivar un grupo con operaciones activas: permitido.** Sus operaciones dejan de ofrecerse (test `HU17a_InactivaGrupo_ConOperacionesActivas_Permitido`).
+5. **Nombres únicos sin distinguir mayúsculas** para grupos, operaciones y cuentas bancarias (409 "Ya existe … con el nombre …"). La base lo garantiza con índices únicos sobre `lower(btrim(name))` (`uq_cash_group_name`, `uq_cash_operation_name`, `uq_bank_account_name` en `schema.sql`).
+6. **Código de moneda en uso: no se puede cambiar** (409); el nombre sí.
+7. **Cuentas bancarias en uso: se inactivan, no se borran** (no existe el borrado).
