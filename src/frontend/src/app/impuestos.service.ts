@@ -58,13 +58,19 @@ export class ImpuestosService {
     try { return await accion(); } finally { this.ocupado.set(false); }
   }
 
-  private async lista<T>(url: string, siFalla: string): Promise<T[]> {
+  /** Consulta una lista; si falla muestra el cartel y devuelve el mensaje en `error` (con `datos` vacío). */
+  private async consulta<T>(url: string, siFalla: string): Promise<{ datos: T[]; error: string }> {
     const r = await this.llamar('GET', url);
     if (!r.ok || !Array.isArray(r.datos)) {
-      this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? siFalla });
-      return [];
+      const error = r.datos?.mensaje ?? siFalla;
+      this.auth.mostrar({ tipo: 'error', texto: error });
+      return { datos: [], error };
     }
-    return r.datos as T[];
+    return { datos: r.datos as T[], error: '' };
+  }
+
+  private async lista<T>(url: string, siFalla: string): Promise<T[]> {
+    return (await this.consulta<T>(url, siFalla)).datos;
   }
 
   /** HU09a: impuestos y servicios activos. */
@@ -72,9 +78,12 @@ export class ImpuestosService {
     return this.lista('/api/tax-services', 'No se pudieron cargar los impuestos y servicios');
   }
 
-  /** HU09d CA1: cargos pendientes, ya ordenados por vencimiento por el backend. */
-  paraPagar(): Promise<CargoParaPagar[]> {
-    return this.lista('/api/charges/to-pay', 'No se pudo cargar la lista Para pagar');
+  /**
+   * HU09d CA1: cargos pendientes, ya ordenados por vencimiento por el backend. Si falla, `error` trae el mensaje
+   * para mostrarlo en lugar de "No hay nada para pagar" (una lista vacía no es lo mismo que una que no cargó).
+   */
+  paraPagar(): Promise<{ datos: CargoParaPagar[]; error: string }> {
+    return this.consulta('/api/charges/to-pay', 'No se pudo cargar la lista Para pagar');
   }
 
   /**
