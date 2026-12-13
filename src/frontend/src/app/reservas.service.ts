@@ -29,19 +29,9 @@ export class ReservasService {
   /** Hay una reserva guardándose: el botón se deshabilita y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  /** Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar). */
+  private llamar(metodo: string, url: string, cuerpo?: unknown) {
+    return this.auth.llamar(metodo, url, cuerpo);
   }
 
   /** HU06a3: reservas filtradas por residencia y año (ambos opcionales). Si falla, cartel rojo y lista vacía. */
@@ -49,7 +39,9 @@ export class ReservasService {
     const q = new URLSearchParams();
     if (unitId !== null) q.set('unitId', String(unitId));
     if (year !== null) q.set('year', String(year));
-    const r = await this.llamar('GET', `/api/reservations${q.size ? `?${q}` : ''}`);
+    q.set('tamano', '100'); // página más grande permitida (la paginación real con filtro en servidor va aparte)
+    const r = await this.llamar('GET', `/api/reservations?${q}`);
+    if (r.vencida) return { reservas: [], mensaje: '' };
     if (!r.ok || !Array.isArray(r.datos?.reservas)) {
       const mensaje = r.datos?.mensaje ?? 'No se pudieron cargar las reservas';
       this.auth.mostrar({ tipo: 'error', texto: mensaje });
@@ -59,7 +51,8 @@ export class ReservasService {
   }
 
   /** Solo un 403 es "sin permiso" (sin cartel); cualquier otro fallo muestra el cartel rojo y devuelve 'error'. */
-  private fallo(r: { estado: number; datos: { mensaje?: string } | null }, porDefecto: string): 'sin-permiso' | 'error' {
+  private fallo(r: { estado: number; vencida?: boolean; datos: { mensaje?: string } | null }, porDefecto: string): 'sin-permiso' | 'error' {
+    if (r.vencida) return 'error'; // la sesión ya se cerró: no se agrega otro cartel
     if (r.estado === 403) return 'sin-permiso';
     this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? porDefecto });
     return 'error';
@@ -70,9 +63,9 @@ export class ReservasService {
    * devuelve 'sin-permiso' y la pantalla pide los números a mano.
    */
   async residencias(): Promise<ListaParaElegir<Unidad>> {
-    const r = await this.llamar('GET', '/api/business-units');
-    if (!r.ok || !Array.isArray(r.datos)) return this.fallo(r, 'No se pudieron cargar las residencias');
-    return (r.datos as Unidad[]).filter((u) => u.unitType === 'residencia');
+    const r = await this.llamar('GET', '/api/business-units?tamano=100');
+    if (!r.ok || !Array.isArray(r.datos?.items)) return this.fallo(r, 'No se pudieron cargar las residencias');
+    return (r.datos.items as Unidad[]).filter((u) => u.unitType === 'residencia');
   }
 
   /** Camas libres de una residencia (HU14b). Necesita "ver" en habitaciones: sin ese permiso (403) devuelve 'sin-permiso'. */
@@ -84,12 +77,13 @@ export class ReservasService {
       .map((c) => ({ id: c.id, etiqueta: `${h.numero}-${c.numero}` })));
   }
 
-  /** HU06a1 / HU06a2: registra la reserva (sin seña: pregunta P1). Cartel con el `mensaje` del backend. */
+  /** HU06a1 / HU06a2: registra la reserva (sin seña: la seña es un ingreso de caja, HU04). Cartel con el `mensaje` del backend. */
   async reservar(residentId: number, bedId: number, reservationYear: number): Promise<ResultadoAccion> {
     if (this.ocupado()) return { ok: false, estado: 0, mensaje: '', errores: [] };
     this.ocupado.set(true);
     try {
       const r = await this.llamar('POST', '/api/reservations', { residentId, bedId, reservationYear });
+      if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
       const mensaje = r.datos?.mensaje ?? (r.ok ? 'Se registró la reserva' : 'No se pudo registrar la reserva');
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
       const errores: ErrorCampo[] = Array.isArray(r.datos?.errores) ? r.datos.errores : [];

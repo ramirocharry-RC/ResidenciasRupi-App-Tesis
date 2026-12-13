@@ -9,9 +9,10 @@ export interface Cartel { tipo: 'ok' | 'error'; texto: string; }
 export const SESION_VENCIDA = 'Tu sesión venció. Ingresá de nuevo.';
 
 /** Módulos del sistema (Estimado: salen de los módulos del backlog; la lista final se confirma con el diseño).
- * `auditoria` (HU19): el Administrador puede darle "ver" del historial de acciones a otro usuario. */
+ * `auditoria` (HU19): el Administrador puede darle "ver" del historial de acciones a otro usuario.
+ * `reservas` (HU06a): permiso para reservar camas y consultar reservas. */
 export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes', 'cuotas', 'caja',
-  'impuestos', 'informes', 'empleados', 'configuracion', 'auditoria'];
+  'impuestos', 'informes', 'empleados', 'configuracion', 'auditoria', 'reservas'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

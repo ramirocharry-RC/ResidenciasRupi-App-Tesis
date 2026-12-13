@@ -13,7 +13,7 @@ const fechaCorta = (iso: string) => {
 /**
  * P-06 Reservas de camas (HU06a1 registrar, HU06a2 año siguiente, HU06a3 consultar por residencia y año).
  * Ver: módulo reservas con permiso "ver" (o Administrador). Reservar: permiso "modificar".
- * La seña no se carga todavía (pregunta P1: el backend la rechaza con 422). El backend vuelve a validar todo.
+ * La reserva no lleva plata: la seña es un ingreso de caja (HU04) vinculado al residente. El backend vuelve a validar todo.
  */
 @Component({
   selector: 'app-reservas',
