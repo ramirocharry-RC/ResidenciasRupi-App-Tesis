@@ -63,3 +63,45 @@ jobs:
           if [ -f src/frontend/package.json ]; then
             cd src/frontend && npm ci && npm run lint --if-present && npm test --if-present -- --watch=false && npm run build --if-present
           else echo "Sin frontend todavía"; fi
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_e2e}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test
+      E2E_ADMIN_USER: admin_e2e
+      E2E_ADMIN_PASSWORD: Admin-e2e-12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 10.0.x}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Cargar el esquema
+        run: psql -h localhost -U postgres -d rupi_e2e -v ON_ERROR_STOP=1 -f src/db/schema.sql
+      - name: Levantar la API (datos de prueba, sin secretos reales)
+        env:
+          ASPNETCORE_URLS: http://localhost:5006
+          ConnectionStrings__Rupi: "Host=localhost;Port=5432;Database=rupi_e2e;Username=postgres;Password=test"
+          Jwt__Key: "clave-solo-para-ci-e2e-0123456789-abcdef"
+          Rupi__AdminUser: admin_e2e
+          Rupi__AdminPassword: Admin-e2e-12345
+          Rupi__LimiteGlobalPorMinuto: "1000"
+        run: |
+          dotnet run --project src/backend/Rupi.Api --no-launch-profile -c Release > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5006/api/estado && break; sleep 2; done
+      - name: Levantar Angular y correr las pruebas E2E
+        working-directory: src/frontend
+        run: |
+          npm ci
+          npx ng serve --port 4200 > ../../ng.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4200 >/dev/null && break; sleep 2; done
+          npm run e2e
+      - name: Registros si falla
+        if: failure()
+        run: tail -n 60 api.log ng.log || true

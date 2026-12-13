@@ -34,3 +34,6 @@ Estado: Sprint 0 (preparación). Integrantes: Ramiro Charry, Pablo, Tobías.
 ## Detrás de un proxy (hosting)
 
 `Rupi__ConfiarEnProxy=true` se activa **solo en el hosting** (Render), donde la IP real del cliente llega en `X-Forwarded-For`. En local y en CI queda apagado: si se activara sin proxy, un cliente podría falsear su IP y esquivar el límite de intentos. Con esa opción activa, la API **solo debe ser accesible a través del proxy** (sin puerto público directo): si un cliente llegara a la API sin pasar por el proxy, podría enviar su propio `X-Forwarded-For` y falsear la IP.
+
+## Pruebas E2E (Playwright)
+Con la API en :5006 y Angular en :4200 levantados (ver arriba), `cd src/frontend && E2E_ADMIN_USER=<admin> E2E_ADMIN_PASSWORD=<clave> npm run e2e`. Usa el Chrome instalado. Corren también en el CI (job `e2e`), contra una base PostgreSQL de servicio.
