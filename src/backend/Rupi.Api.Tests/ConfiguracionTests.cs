@@ -122,6 +122,27 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM cash_operations WHERE id={conUso} AND NOT is_active"));
     }
 
+    /// <summary>Mismo invariante que el del grupo: una operación con movimientos no se mueve a un grupo de otro tipo (daría vuelta el signo del histórico).</summary>
+    [Fact]
+    public async Task HU17_Operacion_ConMovimientos_NoSeMueveAGrupoDeOtroTipo()
+    {
+        var admin = await Admin();
+        var ingresos = await CrearGrupo(admin, "Ingresos A", esIngreso: true);
+        var otrosIngresos = await CrearGrupo(admin, "Ingresos B", esIngreso: true);
+        var egresos = await CrearGrupo(admin, "Egresos A", esIngreso: false);
+        var usada = await CrearOperacion(admin, ingresos, "Operación con uso", esEfectivo: true);
+        var libre = await CrearOperacion(admin, ingresos, "Operación sin uso", esEfectivo: true);
+        var moneda = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
+        MovimientoQueUsa(usada, moneda);
+
+        var rechazo = await admin.PutAsJsonAsync($"/api/cash-operations/{usada}", new { cashOperationGroupId = egresos, name = "Operación con uso", isCash = true, isActive = true });
+        Assert.Equal(HttpStatusCode.Conflict, rechazo.StatusCode);
+        Assert.Equal(ingresos, RupiFactory.Escalar<int>($"SELECT cash_operation_group_id FROM cash_operations WHERE id={usada}"));
+        // Mover entre grupos del mismo tipo, o mover una operación sin movimientos a otro tipo, sigue permitido.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operations/{usada}", new { cashOperationGroupId = otrosIngresos, name = "Operación con uso", isCash = true, isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operations/{libre}", new { cashOperationGroupId = egresos, name = "Operación sin uso", isCash = true, isActive = true })).StatusCode);
+    }
+
     /// <summary>Decisión 5.4: inactivar un grupo con operaciones activas está permitido; sus operaciones dejan de ofrecerse.</summary>
     [Fact]
     public async Task HU17a_InactivaGrupo_ConOperacionesActivas_Permitido()
@@ -249,6 +270,25 @@ public class ConfiguracionTests : IDisposable
         Assert.Contains("3 letras", error.GetProperty("mensaje").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/currencies", new { code = "USD", name = "Repetida" })).StatusCode);
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM currencies"));
+    }
+
+    /// <summary>El tipo de un movimiento se deriva del grupo (sin columna is_income): un grupo con movimientos no puede cambiar de ingreso a egreso.</summary>
+    [Fact]
+    public async Task HU17_Grupo_ConMovimientos_NoCambiaDeIngresoAEgreso()
+    {
+        var admin = await Admin();
+        var moneda = (await Json(await admin.PostAsJsonAsync("/api/currencies", new { code = "ARS", name = "Peso" }))).GetProperty("id").GetInt32();
+        var usado = await CrearGrupo(admin, "Grupo con movimientos", esIngreso: true);
+        var libre = await CrearGrupo(admin, "Grupo sin movimientos", esIngreso: true);
+        var op = await CrearOperacion(admin, usado, "Operación usada", true);
+        MovimientoQueUsa(op, moneda);
+
+        var rechazo = await admin.PutAsJsonAsync($"/api/cash-operation-groups/{usado}", new { name = "Grupo con movimientos", isHeader = false, isIncome = false, isActive = true });
+        Assert.Equal(HttpStatusCode.Conflict, rechazo.StatusCode);
+        Assert.True(RupiFactory.Escalar<bool>($"SELECT is_income FROM cash_operation_groups WHERE id={usado}"));
+        // Cambiar otro dato del mismo grupo, o el tipo de un grupo sin movimientos, sigue permitido.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operation-groups/{usado}", new { name = "Grupo renombrado", isHeader = false, isIncome = true, isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operation-groups/{libre}", new { name = "Grupo sin movimientos", isHeader = false, isIncome = false, isActive = true })).StatusCode);
     }
 
     /// <summary>Decisión 5.2: una moneda no se borra. Decisión 5.6: el código de una moneda en uso no se puede cambiar.</summary>
