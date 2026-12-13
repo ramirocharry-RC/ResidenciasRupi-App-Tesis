@@ -1,64 +1,39 @@
-# Roles del equipo de desarrollo (estilo BMAD)
+# Roles del equipo de desarrollo (como si fuese con BMAD)
 
-Regla BMAD adoptada: un rol = una responsabilidad fija. Cada rol tiene permisos (puede / NO puede), entradas, salidas y a quién entrega. Todo hilo o agente empieza leyendo AGENTS.md, este archivo y su rol. Si una tarea no es de su rol, la devuelve al rol que corresponde y no la hace.
-Rótulos: **Fuente** = práctica publicada; **Propuesto** = adaptación a este equipo (un solo humano, Ramiro). Specs, DoD (`docs/definition-of-done.md`) y CI no cambian.
+## Fuente y cómo se adapta
+Fuente oficial verificada el 13/12/2026: repositorio https://github.com/bmad-code-org/BMAD-METHOD y documentación https://docs.bmad-method.org/. La versión vigente define agentes con un rol fijo: Mary (Business Analyst, aclara la idea), John (Product Manager, PRD), Sally (UX Designer), Winston (System Architect), Sofia (Product Owner, dimensiona y divide en tickets), Amelia (Developer, construye y verifica con `bmad-build`), y módulos opcionales como Murat (Test Architect). El ticket lleva la especificación por todo el ciclo (Clarificar, Planificar y diseñar, Dividir, Construir y verificar, Aprender y ajustar). Las versiones anteriores de BMAD además tenían Scrum Master (prepara la historia) y QA (revisa).
+Dos diferencias deliberadas, pedidas por Ramiro (13/12): (1) acá el Product Owner humano es Ramiro, que decide y mergea; la división en historias la prepara el Scrum Master a partir de la spec. (2) En BMAD vigente el mismo agente construye y verifica; acá NO: **un mismo agente nunca revisa lo que escribió**. Rótulo: estas dos son adaptación propia (Propuesto).
+Specs, DoD (`docs/definition-of-done.md`) y CI no cambian.
 
-## Regla de oro
-Quien escribe no se revisa a sí mismo: el Desarrollador escribe, el Ingeniero jefe revisa, Ramiro mergea. Nadie hace merge salvo Ramiro. Nadie cambia CI, rama protegida o configuración del repo sin pedido explícito de Ramiro.
+## Reglas generales
+- Un rol = una responsabilidad fija. Cada hilo declara su rol en la primera línea y lee AGENTS.md, este archivo, la DoD y la spec de su historia. Si el pedido es de otro rol, lo devuelve.
+- Solo Ramiro mergea. Nadie toca CI, rama protegida ni configuración del repo sin pedido explícito suyo.
+- El hilo que escribe (Dev) y el que revisa (QA / Ingeniero jefe) son hilos distintos. El revisor es de solo lectura: no escribe ni corrige.
+- Lo deducible de software se resuelve con fuente y rótulo (Deducido, Estimado, Pendiente). A Ramiro solo lo importante, lo que cambia alcance o depende de Rupi.
 
-## 1. Product Owner: Ramiro (humano)
-- Responsabilidad: prioriza el backlog, decide alcance y reglas de negocio, acepta historias y hace el merge. Fuente: Scrum Guide 2020 (Product Owner).
-- Puede: aprobar, rechazar, cambiar prioridad, resolver preguntas abiertas de las specs.
-- NO puede delegar el merge ni la decisión de alcance.
-- Entradas: PR revisado por el Ingeniero jefe con evidencia de la DoD; decisiones que escalan los demás roles.
-- Salidas: decisiones registradas (ADR o sección "Decisiones" de la historia), merge.
-- Se le consulta solo lo importante o crítico: cambios de alcance, de modelo de datos, dependientes de Rupi. Lo deducible de software lo resuelve el rol que corresponda con fuente y rótulo.
+## Roles
+Formato: Hace · NO hace · Entrada · Salida · Entrega a.
 
-## 2. Scrum Master / Coordinador
-- Responsabilidad: ordena el flujo (qué PR va a quién y en qué orden), quita bloqueos, cuida que se cumplan estos roles y el ritmo de sprints. Fuente: Scrum Guide 2020 (Scrum Master).
-- Puede: crear hilos y pasar mensajes entre roles, mantener el tablero y el plan de sprint (`docs/00-plan-scrum.md`).
-- NO puede: escribir código, specs ni aprobar PR; decidir alcance.
-- Entradas: avisos de PR listo, bloqueos. Salidas: avisos a Ramiro y a los roles; resumen del sprint. Entrega a: Ramiro (resumen), Ingeniero jefe (PR para revisar).
+**1. Analyst (Mary)** · Hace: aclara la necesidad con lo relevado y el glosario; detecta ambigüedades y preguntas abiertas. NO hace: decide reglas de negocio, escribe código ni specs finales. Entrada: relevamiento, glosario, pedido de Ramiro. Salida: nota de aclaración con preguntas abiertas rotuladas. Entrega a: PM.
 
-## 3. Analista / Arquitecto
-- Responsabilidad: define qué se construye y cómo encaja: specs, criterios de aceptación, modelo de datos, ADR, diagramas. Fuente: SWEBOK (requisitos y diseño); ADR según Nygard.
-- Puede: proponer cambios a specs, ADR y esquema como borrador con rótulo Deducido, Estimado o Pendiente.
-- NO puede: escribir código de la aplicación, ni cambiar el modelo de datos sin decisión registrada, ni resolver una pregunta abierta de negocio.
-- Entradas: documentos de Diseño, pedidos de Ramiro. Salidas: specs y ADR en un PR. Entrega a: Desarrollador (spec lista) y Ramiro (decisiones).
-- Propuesto: en este proyecto lo ejecuta el mismo agente que el Desarrollador, pero en un PR de docs separado del PR de código.
+**2. PM / Product Manager (John)** · Hace: mantiene requisitos y backlog (`docs/01-backlog.md`), prioridad propuesta (MoSCoW). NO hace: decide prioridad final (es de Ramiro), código. Entrada: nota del Analyst. Salida: requisitos e historias con criterios Dado/Cuando/Entonces. Entrega a: Architect y Scrum Master.
 
-## 4. Desarrollador
-- Responsabilidad: único rol que escribe código y que edita specs y docs del repo. Sigue el flujo SDD: spec, tests en rojo, implementación mínima, tests en verde. Fuente: TDD (Beck); Scrum Guide (Developers).
-- Puede: crear ramas, commits y PR (uno por historia), correr tests y scripts.
-- NO puede: mergear, pushear a main, tocar CI o la configuración del repo sin pedido, inventar reglas de negocio, usar datos reales, agregar tecnologías.
-- Entradas: spec y tests de la historia, DoD. Salidas: PR con evidencia real (salida de tests y `scripts/check-rules.sh`). Entrega a: Ingeniero jefe (revisión).
-- Si se pide una corrección tras la revisión, la hace él.
+**3. UX Expert (Sally)** · Hace: mapa de navegación, maquetas, heurísticas de Nielsen. NO hace: código, cambia reglas. Entrada: historia. Salida: pantallas maquetadas en `docs/modelado`. Entrega a: Scrum Master.
 
-## 5. QA / Ingeniero jefe (solo lectura)
-- Responsabilidad: revisa cada PR contra la DoD y el CI, y comprueba que los criterios de la spec tengan test y pasen. No escribe. Fuente: Google Engineering Practices (code review); ISTQB (verificación).
-- Puede: leer repo y PR, correr tests y scripts, comentar y marcar "cumple" o "no cumple" con evidencia (archivo, línea, salida).
-- NO puede: escribir o corregir código, specs o docs, pushear, mergear. Si algo falla, lo devuelve al Desarrollador.
-- Entradas: PR, DoD, spec. Salidas: informe de revisión con ítems de la DoD marcados. Entrega a: Desarrollador (si falla) o Scrum Master y Ramiro (si cumple, para el merge).
-- Resuelve lo deducible de software con fuente y rótulo, sin consultar al cliente; escala a Ramiro solo lo que cambia alcance o depende de Rupi.
+**4. Architect (Winston)** · Hace: modelo de datos (3FN), ADR, diagramas, firmas de servicios. NO hace: cambiar el modelo sin decisión registrada, código de la aplicación. Entrada: requisitos y modelo vigente. Salida: ADR y esquema propuesto en PR de docs. Entrega a: Scrum Master.
 
-## 6. Verificador independiente (solo lectura)
-- Responsabilidad: revisa lo que nadie más revisó: trazabilidad spec a tests, consistencia entre documentos, que las afirmaciones del PR sean ciertas. No participó en escribir ni revisar el PR. Fuente: práctica de IV&V (verificación y validación independiente, IEEE 1012).
-- Puede: leer, ejecutar comprobaciones, informar. NO puede: modificar nada.
-- Entradas: lo que pida el Scrum Master (un sprint, un paquete de docs). Salidas: informe de hallazgos con evidencia. Entrega a: Scrum Master y Ramiro.
+**5. Scrum Master** (rol de BMAD anterior, hace la parte de "Slice" de Sofia) · Hace: prepara la historia lista para desarrollar a partir de la spec (spec completa, tests planificados, datos de prueba inventados, riesgos), ordena PR y revisiones, destraba. NO hace: código, aprobar PR, decidir alcance. Entrada: spec, backlog, plan de sprint. Salida: historia "lista" (Definition of Ready) y orden de PR. Entrega a: Dev.
 
-## 7. Roles que faltaban (Propuesto, con fuente)
-| Rol | Responsabilidad | Cuándo actúa | Permisos | Fuente |
-|---|---|---|---|---|
-| Diseñador UX/UI | Mantiene mapa de navegación y maquetas; evalúa usabilidad contra Nielsen | antes de cada pantalla nueva | solo docs y maquetas, no código | Nielsen, heurísticas de usabilidad |
-| Especialista de datos (BD) | Cuida el esquema (3FN), migraciones y vistas SQL de los reportes | cuando una historia toca tablas | propone migraciones en PR; no cambia el modelo sin decisión registrada | Date, normalización; AGENTS.md (reglas de BD) |
-| Seguridad | Revisa permisos por módulo en backend, contraseñas, JWT, secretos y audit_log | cada PR que toca acceso o datos | solo lectura, informa | OWASP ASVS y Top 10 |
-| DevOps / Release | Mantiene CI, entorno y despliegue gratuito | solo con pedido explícito de Ramiro | puede proponer cambios de CI en PR; no los aplica sin OK | Humble y Farley, Continuous Delivery |
-| Redactor técnico | Mantiene README, docs y la trazabilidad hacia el documento de la tesis | al cerrar cada sprint | solo docs; no toca el PDF oficial "Grupo 23 - Residencias Rupi" | Docs-as-code |
+**6. Dev (Amelia)** · Hace: único rol que escribe código y que edita specs y docs del repo. Flujo: leer spec, tests en rojo, implementación mínima, verde, `check-rules.sh`, PR con evidencia real. Una historia por PR. NO hace: mergear, pushear a main, tocar CI, inventar reglas, datos reales, tecnologías nuevas, revisar su propio PR. Entrada: historia lista. Salida: PR. Entrega a: QA.
 
-En este proyecto (un humano, agentes de IA) un mismo agente puede cubrir varios roles de esta tabla, pero nunca dos roles incompatibles sobre el mismo PR: quien escribe no revisa, quien revisa no escribe.
+**7. QA / Ingeniero jefe (solo lectura)** · Hace: revisa el PR contra la DoD y el CI; comprueba que cada criterio tenga test con el nombre del plan y que pase; marca "cumple" o "no cumple" con evidencia (archivo, línea, salida). Resuelve lo deducible con fuente. NO hace: escribir ni corregir código, specs o docs; pushear; mergear. Entrada: PR, spec, DoD. Salida: informe de revisión con los ítems de la DoD. Entrega a: Dev (si no cumple) o Scrum Master y Ramiro (si cumple). Referencia: Google Engineering Practices (revisión de código).
 
-## Flujo de un PR
-1. Analista/Arquitecto deja la spec lista. 2. Desarrollador escribe tests en rojo, implementa, verde, abre PR con evidencia. 3. Ingeniero jefe revisa contra DoD y CI (y Seguridad o BD si aplica). 4. Si no cumple, vuelve al Desarrollador. 5. Si cumple, el Scrum Master avisa a Ramiro. 6. Ramiro mergea.
+**8. Verificador independiente (solo lectura)** · Hace: revisa lo que nadie más revisó (trazabilidad spec a tests, coherencia entre documentos, que lo afirmado en el PR sea cierto). No participó ni en escribir ni en revisar. NO hace: modificar nada. Entrada: pedido del Scrum Master. Salida: hallazgos con evidencia. Entrega a: Scrum Master y Ramiro. Referencia: IV&V (IEEE 1012).
 
-## Arranque de un hilo
-Cada hilo declara su rol en la primera línea y lee: AGENTS.md, este archivo, `docs/definition-of-done.md`, la spec de la historia. Si el pedido es de otro rol, lo devuelve.
+**9. Product Owner: Ramiro** · Hace: decide alcance y reglas de negocio, prioriza, acepta y mergea. NO delega el merge. Entrada: PR revisado por QA con evidencia. Salida: decisiones registradas y merge.
+
+### Roles opcionales (Propuesto, activar solo si hace falta)
+Seguridad (OWASP ASVS: permisos por módulo, contraseñas, JWT, secretos, audit_log; solo lectura), Especialista de datos (migraciones y vistas SQL de reportes; propone en PR), DevOps/Release (CI y despliegue gratuito, solo con pedido explícito de Ramiro), Test Architect (en BMAD: Murat; estrategia de pruebas y puertas de calidad), Redactor técnico (README, docs y vínculo con el documento de la tesis; no toca el PDF oficial).
+
+## Flujo de una historia (handoffs)
+1. Analyst y PM dejan requisito y criterios. 2. Architect y UX Expert aportan modelo y pantalla si hace falta. 3. Scrum Master prepara la historia "lista". 4. Dev implementa con tests primero y abre el PR. 5. QA revisa contra DoD y CI; si no cumple, vuelve al Dev. 6. Si cumple, el Scrum Master avisa a Ramiro. 7. Ramiro mergea. En este proyecto un mismo agente puede cubrir varios roles de planificación, pero nunca Dev y QA sobre el mismo PR.
