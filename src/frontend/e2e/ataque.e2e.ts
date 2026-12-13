@@ -123,6 +123,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
   });
 
   test('servidor caído: mensaje amable, sin pantalla rota', async () => {
+    await conSesion(page); // la prueba anterior cierra la sesión (401): volver a ingresar
     await page.route('**/api/usuarios', (r) => r.abort());
     await crear(page, nombre());
     await expect(page.locator('mat-snack-bar-container').first()).toContainText('No se pudo conectar');
