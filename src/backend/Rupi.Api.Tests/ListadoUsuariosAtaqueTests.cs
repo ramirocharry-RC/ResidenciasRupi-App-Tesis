@@ -88,8 +88,9 @@ public class ListadoUsuariosAtaqueTests : IDisposable
     [Fact]
     public async Task Ataque_Listado_PaginaMuyAlta_DevuelveVaciaRapido()
     {
+        var admin = await Admin(); // el login (PBKDF2) no cuenta en el tiempo medido
         var reloj = System.Diagnostics.Stopwatch.StartNew();
-        var r = await (await Admin()).GetAsync("/api/usuarios?pagina=1000000&tamano=100");
+        var r = await admin.GetAsync("/api/usuarios?pagina=1000000&tamano=100");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal(0, (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").GetArrayLength());
         Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(3));
