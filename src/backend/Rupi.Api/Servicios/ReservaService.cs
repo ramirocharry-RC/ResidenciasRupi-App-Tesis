@@ -28,8 +28,16 @@ public class ReservaService(RupiDbContext db)
         var anio = (short)p.ReservationYear!.Value;
         var camaId = p.BedId!.Value;
         await using var tx = await db.Database.BeginTransactionAsync();
-        // Bloquea la fila de la cama (como HU14): dos reservas simultáneas, o una reserva mientras se deshabilita
-        // o se asigna la cama, no pasan las dos. Las lecturas siguientes ven lo confirmado por la otra transacción.
+        // La residencia de una cama no cambia (rooms.business_unit_id no se modifica), así que se lee sin bloquear para
+        // tomar los bloqueos en el mismo orden que HU06b y HabitacionService.Modificar (residencia y después cama).
+        var unidadDeLaCama = await db.Camas.AsNoTracking().Where(c => c.Id == camaId)
+            .Select(c => (int?)c.Habitacion!.BusinessUnitId).FirstOrDefaultAsync();
+        if (unidadDeLaCama is null) return new Resultado(404, new { mensaje = "La cama no existe o está deshabilitada" });
+
+        // FOR SHARE en la residencia: no se inactiva (HU12b) ni se modifica (HU14) mientras se reserva una de sus camas.
+        // FOR UPDATE en la cama: dos reservas simultáneas, o una reserva mientras se deshabilita o se asigna la cama,
+        // no pasan las dos. Las lecturas siguientes ven lo confirmado por la otra transacción.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM business_units WHERE id = {unidadDeLaCama} FOR SHARE");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM beds WHERE id = {camaId} FOR UPDATE");
 
         var residente = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(r => r.Id == p.ResidentId && r.IsActive);
