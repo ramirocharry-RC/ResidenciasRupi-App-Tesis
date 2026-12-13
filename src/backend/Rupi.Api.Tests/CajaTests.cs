@@ -60,8 +60,9 @@ public class CajaTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var id = await Id(r);
         Assert.Equal(1000.00m, RupiFactory.Escalar<decimal>($"SELECT amount FROM cash_movements WHERE id={id}"));
-        // is_income sale del grupo de la operación y channel de is_cash; ambos se guardan.
-        Assert.True(RupiFactory.Escalar<bool>($"SELECT is_income FROM cash_movements WHERE id={id}"));
+        // El tipo (ingreso o egreso) se deriva del grupo de la operación por join (3FN): no hay columna is_income.
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>($"/api/cash-movements/{id}/receipt")).GetProperty("esIngreso").GetBoolean());
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM information_schema.columns WHERE table_name='cash_movements' AND column_name='is_income'"));
         Assert.Equal("efectivo", RupiFactory.Escalar<string>($"SELECT channel FROM cash_movements WHERE id={id}"));
         Assert.Equal("Cobro de cuota de prueba", RupiFactory.Escalar<string>($"SELECT observations FROM cash_movements WHERE id={id}"));
         Assert.False(RupiFactory.Escalar<bool>($"SELECT is_voided FROM cash_movements WHERE id={id}"));
@@ -89,7 +90,7 @@ public class CajaTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var id = await Id(r);
         Assert.Equal("banco", RupiFactory.Escalar<string>($"SELECT channel FROM cash_movements WHERE id={id}"));
-        Assert.False(RupiFactory.Escalar<bool>($"SELECT is_income FROM cash_movements WHERE id={id}"));
+        Assert.False((await admin.GetFromJsonAsync<JsonElement>($"/api/cash-movements/{id}/receipt")).GetProperty("esIngreso").GetBoolean());
     }
 
     [Fact]

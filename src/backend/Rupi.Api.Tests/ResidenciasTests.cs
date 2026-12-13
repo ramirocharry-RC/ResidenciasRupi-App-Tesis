@@ -207,7 +207,7 @@ public class ResidenciasTests : IDisposable
         var grupo = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Cobranzas',false,true,true) RETURNING id");
         var op = RupiFactory.Escalar<int>($"INSERT INTO cash_operations(cash_operation_group_id,name,is_active,is_cash) VALUES ({grupo},'Cobranza cuota',true,true) RETURNING id");
         var moneda = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
-        RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,receipt_number,is_voided) VALUES ({id},{op},{moneda},'2026-05-05',false,'efectivo',300.00,'15',false) RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,receipt_number,is_voided) VALUES ({id},{op},{moneda},'2026-05-05','efectivo',300.00,'15',false) RETURNING id");
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/business-units/{id}/deactivate", null)).StatusCode);
 
         var porId = await admin.GetAsync($"/api/business-units/{id}");

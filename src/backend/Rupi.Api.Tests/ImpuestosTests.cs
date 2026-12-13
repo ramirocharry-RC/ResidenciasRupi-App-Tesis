@@ -87,7 +87,7 @@ public class ImpuestosTests : IDisposable
         var op = RupiFactory.Escalar<int>($"INSERT INTO cash_operations(cash_operation_group_id,name,is_active,is_cash) VALUES ({grupo},'Pago de servicios',true,true) RETURNING id");
         var moneda = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
         var imp = importe.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var mov = RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,receipt_number,paid_to,is_voided) VALUES ({unidad},{op},{moneda},'{fecha}',false,'efectivo',{imp},'30','Proveedor demo',false) RETURNING id");
+        var mov = RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,receipt_number,paid_to,is_voided) VALUES ({unidad},{op},{moneda},'{fecha}','efectivo',{imp},'30','Proveedor demo',false) RETURNING id");
         RupiFactory.Escalar<int>($"UPDATE tax_service_charges SET cash_movement_id={mov}, paid_amount={imp}, paid_date='{fecha}' WHERE id={cargo} RETURNING id");
     }
 

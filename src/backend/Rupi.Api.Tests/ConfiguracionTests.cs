@@ -48,7 +48,8 @@ public class ConfiguracionTests : IDisposable
     private static void MovimientoQueUsa(int operacionId, int monedaId)
     {
         var unidad = RupiFactory.Escalar<int>("INSERT INTO business_units(name,unit_type,is_active) VALUES ('Residencia demo 1','residencia',true) RETURNING id");
-        RupiFactory.Escalar<int>($@"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,receipt_number,is_voided) VALUES ({unidad},{operacionId},{monedaId},'2027-03-05',false,'efectivo',300.00,'15',false) RETURNING id");
+        RupiFactory.Escalar<int>($@"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,receipt_number,is_voided)
+            VALUES ({unidad},{operacionId},{monedaId},'2027-03-05','efectivo',300.00,'15',false) RETURNING id");
     }
 
     private static List<string> Nombres(JsonElement lista, string propiedad = "name") =>
@@ -248,6 +249,25 @@ public class ConfiguracionTests : IDisposable
         Assert.Contains("3 letras", error.GetProperty("mensaje").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/currencies", new { code = "USD", name = "Repetida" })).StatusCode);
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM currencies"));
+    }
+
+    /// <summary>El tipo de un movimiento se deriva del grupo (sin columna is_income): un grupo con movimientos no puede cambiar de ingreso a egreso.</summary>
+    [Fact]
+    public async Task HU17_Grupo_ConMovimientos_NoCambiaDeIngresoAEgreso()
+    {
+        var admin = await Admin();
+        var moneda = (await Json(await admin.PostAsJsonAsync("/api/currencies", new { code = "ARS", name = "Peso" }))).GetProperty("id").GetInt32();
+        var usado = await CrearGrupo(admin, "Grupo con movimientos", esIngreso: true);
+        var libre = await CrearGrupo(admin, "Grupo sin movimientos", esIngreso: true);
+        var op = await CrearOperacion(admin, usado, "Operación usada", true);
+        MovimientoQueUsa(op, moneda);
+
+        var rechazo = await admin.PutAsJsonAsync($"/api/cash-operation-groups/{usado}", new { name = "Grupo con movimientos", isHeader = false, isIncome = false, isActive = true });
+        Assert.Equal(HttpStatusCode.Conflict, rechazo.StatusCode);
+        Assert.True(RupiFactory.Escalar<bool>($"SELECT is_income FROM cash_operation_groups WHERE id={usado}"));
+        // Cambiar otro dato del mismo grupo, o el tipo de un grupo sin movimientos, sigue permitido.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operation-groups/{usado}", new { name = "Grupo renombrado", isHeader = false, isIncome = true, isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operation-groups/{libre}", new { name = "Grupo sin movimientos", isHeader = false, isIncome = false, isActive = true })).StatusCode);
     }
 
     /// <summary>Decisión 5.2: una moneda no se borra. Decisión 5.6: el código de una moneda en uso no se puede cambiar.</summary>
