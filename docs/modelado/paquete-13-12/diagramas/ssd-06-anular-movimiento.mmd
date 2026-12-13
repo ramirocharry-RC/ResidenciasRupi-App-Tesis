@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor U as Usuario (modifica Caja)
+  participant S as :SistemaRupi
+  U->>S: anularMovimiento(cashMovementId: int)
+  alt movimiento no anulado
+    S-->>U: confirmación (importe en cero, registro de quién y cuándo anuló)
+  else ya anulado
+    S-->>U: error "El movimiento ya está anulado"
+  end

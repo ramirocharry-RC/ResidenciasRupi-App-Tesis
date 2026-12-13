@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> Registrado: registrarMovimiento [campos obligatorios completos]
+  Registrado --> Editado: editarMovimiento [no anulado]
+  Editado --> Editado: editarMovimiento [no anulado]
+  Registrado --> Anulado: anularMovimiento [confirmado]
+  Editado --> Anulado: anularMovimiento [confirmado]
+  Anulado --> [*]
+  note right of Anulado: Importe en cero con registro (voided_at, voided_by). No se borra

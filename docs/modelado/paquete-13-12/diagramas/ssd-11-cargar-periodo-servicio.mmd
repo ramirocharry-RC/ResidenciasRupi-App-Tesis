@@ -1,0 +1,11 @@
+sequenceDiagram
+  actor U as Usuario (modifica Impuestos y servicios)
+  participant S as :SistemaRupi
+  U->>S: cargarPeriodo(taxServiceId: int, period: date, dueDate: date, amount: decimal)
+  alt período nuevo e importe mayor a cero
+    S-->>U: chargeId + cartel "Se cargó Luz 03/2027 por 120,00" (queda en Para pagar)
+  else período repetido
+    S-->>U: cartel de error "Ese período ya está cargado"
+  else importe cero
+    S-->>U: pide confirmación antes de guardar
+  end

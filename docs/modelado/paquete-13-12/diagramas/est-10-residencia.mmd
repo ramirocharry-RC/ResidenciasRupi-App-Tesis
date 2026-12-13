@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> Activa: crearUnidad [nombre y tipo cargados]
+  Activa --> Activa: modificarUnidad
+  Activa --> Inactiva: inactivarUnidad [confirmado]
+  Inactiva --> Activa: reactivarUnidad [pendiente de decidir]
+  note right of Inactiva: Conserva historial. Deja de mostrarse en Camas

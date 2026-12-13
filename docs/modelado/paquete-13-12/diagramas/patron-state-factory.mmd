@@ -1,0 +1,34 @@
+classDiagram
+  class IEstadoCuota {
+    <<interface>>
+    +AplicarCobranza(cuota, monto) EstadoCuota
+    +PuedeEditarse() bool
+  }
+  class EstadoPendiente
+  class EstadoConSaldo
+  class EstadoPagada
+  IEstadoCuota <|.. EstadoPendiente
+  IEstadoCuota <|.. EstadoConSaldo
+  IEstadoCuota <|.. EstadoPagada
+  class CuotaMensual {
+    +Id int
+    +Importe decimal
+    +Aplicado decimal
+    -estado IEstadoCuota
+    +AplicarCobranza(monto decimal)
+  }
+  CuotaMensual --> IEstadoCuota : delega
+  class ICargoFactory {
+    <<interface>>
+    +Crear(residente, periodo) MonthlyFee
+  }
+  class CuotaMensualFactory {
+    +Crear(residente, periodo) MonthlyFee
+    -ArmarConcepto(periodo) string
+  }
+  class CargoAdicionalFactory {
+    +Crear(residente, periodo, tipo, importe) MonthlyFee
+  }
+  ICargoFactory <|.. CuotaMensualFactory
+  ICargoFactory <|.. CargoAdicionalFactory
+  GeneradorDeCuotas --> ICargoFactory

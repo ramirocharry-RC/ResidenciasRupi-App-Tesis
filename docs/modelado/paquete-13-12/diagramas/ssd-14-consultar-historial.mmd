@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor A as Administrador
+  participant S as :SistemaRupi
+  A->>S: consultarHistorial(desde: date, hasta: date, userId: int?, businessUnitId: int?)
+  alt hay registros
+    S-->>A: lista de acciones (usuario, fecha y hora, acción, tabla, detalle antes y después)
+  else sin resultados
+    S-->>A: lista vacía con mensaje
+  end

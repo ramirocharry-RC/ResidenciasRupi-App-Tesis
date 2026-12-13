@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> Libre: crearCama
+  Libre --> Reservada: registrarReserva [sin asignación vigente]
+  Libre --> Ocupada: asignarResidente [sin asignación vigente]
+  Reservada --> Ocupada: asignarResidente [residente = el de la reserva]
+  Reservada --> Libre: cancelarReserva [pendiente de decidir]
+  Ocupada --> Libre: registrarBaja / cambiarCama [end_date cargada]
+  Libre --> Inactiva: inactivarCama [is_active = false]

@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor U as Usuario (ve Informes)
+  participant S as :SistemaRupi
+  U->>S: consultarCuadroDeDeuda(fecha: date, businessUnitId: int?)
+  alt fecha no futura
+    S-->>U: deuda por saldo con detalle de deudores y observaciones
+  else fecha futura
+    S-->>U: cartel de error "La fecha no puede ser futura"
+  end
