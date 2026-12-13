@@ -22,6 +22,7 @@ public class EditarCuotaValidator : AbstractValidator<EditarCuotaRequest>
     {
         RuleFor(x => x.DueDate).NotNull().WithMessage("El vencimiento es obligatorio");
         RuleFor(x => x.Concept).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("El concepto es obligatorio")
-            .Must(c => c is null || c.Trim().Length <= 80).WithMessage("El concepto admite hasta 80 caracteres");
+            .Must(c => c is null || c.Trim().Length <= 80).WithMessage("El concepto admite hasta 80 caracteres")
+            .Must(c => c is null || !c.Any(char.IsControl)).WithMessage("El concepto tiene caracteres no permitidos");
     }
 }

@@ -68,9 +68,16 @@ public class CuotaService(RupiDbContext db)
         var f = await db.CuotasMensuales.FirstOrDefaultAsync(x => x.Id == id);
         if (f is null) return new Resultado(404, new { mensaje = "La cuota no existe" });
         if (f.Status != "pendiente") return new Resultado(409, new { mensaje = "La cuota ya está pagada: no se puede editar" });
+        // La base exige vencimiento >= período (ck_fee_due_after_period): se avisa antes, en español, y no como error 500.
+        if (vence < f.Period)
+            return new Resultado(400, new { mensaje = $"El vencimiento no puede ser anterior al período ({Mes(f.Period)})", errores = new[] { new { campo = "dueDate", mensaje = $"El vencimiento no puede ser anterior al período ({Mes(f.Period)})" } } });
+        concepto = concepto.Trim();
+        // Sin cambios: no se escribe nada en el historial.
+        if (f.DueDate == vence && f.Concept == concepto)
+            return new Resultado(200, new { id = f.Id, mensaje = $"La cuota de {Mes(f.Period)} ya tenía esos datos" });
         var antes = new { vence = f.DueDate, concepto = f.Concept };
         f.DueDate = vence;
-        f.Concept = concepto.Trim();
+        f.Concept = concepto;
         await db.SaveChangesAsync();
         var unidad = await (from a in db.AsignacionesDeCama.AsNoTracking() where a.ResidentId == f.ResidentId && a.EndDate == null
                             join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
