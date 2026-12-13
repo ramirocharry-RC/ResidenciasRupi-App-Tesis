@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { AuthService, MODULOS } from './auth.service';
 
 @Component({
   selector: 'app-usuarios',
-  imports: [ReactiveFormsModule],
+  standalone: false,
   template: `
     <form [formGroup]="form" (ngSubmit)="crear()" class="tarjeta">
       <h2>Crear usuario</h2>

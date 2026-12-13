@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { AppModule } from './app-module';
 import { AuthService } from './auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
   });
 
   it('muestra el formulario de inicio de sesión sin sesión', async () => {
