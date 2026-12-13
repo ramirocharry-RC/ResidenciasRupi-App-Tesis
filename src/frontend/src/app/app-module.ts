@@ -3,12 +3,13 @@ import { BrowserModule } from '@angular/platform-browser';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AccesoModule } from './acceso.module';
 import { UsuariosModule } from './usuarios.module';
+import { ResidenciasModule } from './residencias.module';
 import { App } from './app';
 
 /** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
 @NgModule({
   declarations: [App],
-  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule],
+  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })
