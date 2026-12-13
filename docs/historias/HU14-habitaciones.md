@@ -7,7 +7,7 @@
 | Spec | [Spec-E1-Usuarios.md](../specs/Spec-E1-Usuarios.md), secciones HU14a y HU14b |
 | Prioridad / puntos | Must · 3 + 3 (Estimado) |
 | Depende de | HU01 (permisos). Usa `business_units` (ABM en HU12) y `bed_assignments` (alta en HU06b) |
-| Estado | Backend implementado con tests en verde (Amelia, Dev). Pantalla pendiente. Falta revisión de código, QA e Ingeniero jefe |
+| Estado | Backend y pantalla de Angular implementados con tests en verde (Amelia, Dev). Falta revisión de código, QA e Ingeniero jefe |
 
 **1. Historia.** Como Administrador (o usuario con permiso en el módulo habitaciones) quiero cargar y modificar las habitaciones de cada residencia con sus camas, y consultar qué camas están libres u ocupadas y el porcentaje de ocupación, para saber dónde ubicar a cada residente sin quitar ni asignar camas ocupadas.
 
@@ -41,6 +41,8 @@
 
 Los tests marcados "Unidad" en la matriz se escribieron como integración (API + base real), igual que los de HU01, porque la regla depende de `bed_assignments` en la base.
 
+**3b. Tests de la pantalla** (`src/frontend/src/app/habitaciones.spec.ts`, Vitest con `fetch` simulado, datos inventados): 19 tests en verde. Cubren HU14a CA1-CA6 y HU14b CA1-CA4 desde la interfaz (ocupación del período, camas por género y tipo, estado vacío, cartel rojo con 403), validación del formulario y del período, error del backend junto al campo (400 por campo, 409 número repetido, 409 cama ocupada junto a "Cantidad de camas"), cartel con el `mensaje` del backend, confirmación antes de deshabilitar una cama, doble clic que envía un solo pedido, modo "ver" con botones deshabilitados y visibilidad según permiso dentro de la aplicación.
+
 **4. Notas de desarrollo.**
 - Tablas: `rooms`, `beds`, `bed_assignments` (solo lectura), `business_units` (solo lectura), `audit_log`. Sin cambios en `schema.sql`.
 - Endpoints (módulo `habitaciones`; Administrador siempre puede):
@@ -51,7 +53,10 @@ Los tests marcados "Unidad" en la matriz se escribieron como integración (API +
   - `GET /api/beds/occupancy?from=AAAA-MM-DD&to=AAAA-MM-DD` (ver): `residencias[{id, nombre, camas, ocupadas, porcentaje}]`.
 - Código: `Datos/Habitaciones.cs`, `Servicios/HabitacionService.cs`, `Servicios/HabitacionValidadores.cs`, `Controllers/HabitacionesController.cs`, `Controllers/CamasController.cs`. Se tocó lo mínimo de `RupiDbContext.cs` (DbSet y tablas) y `Program.cs` (registro del servicio).
 
-**5. No incluye.** Plano o fotos de habitaciones; edición desde el tablero de disponibilidad; ABM de residencias (HU12) y asignación de camas a residentes (HU06b). Pantalla de Angular: pendiente (ver 7).
+- Errores de validación (400) de `POST /api/rooms` y `PUT /api/rooms/{id}`: ahora `errores[{campo, mensaje}]` con el nombre del JSON (`number`, `roomType`, `gender`, `bedCount`, `businessUnitId`), igual que HU12a, para mostrarlos junto al campo. Antes era una lista de textos. Ajuste mínimo en `HabitacionesController.cs`; el test `HU14a_Guarda_DatosInvalidosONumeroRepetido_Rechaza` lo verifica.
+- Pantalla "Habitaciones y camas" (`habitaciones.ts`, `habitaciones.service.ts`, `habitaciones.module.ts`; en `app.html` debajo de Residencias): ocupación por residencia del período (por defecto el mes en curso), selector de residencia, resumen de camas por género y tipo de habitación, habitaciones con cada cama libre u ocupada, alta y edición de habitación (número, tipo, género opcional, cantidad de camas) y "Deshabilitar" en las camas libres con confirmación previa. Se ve con permiso "ver" en `habitaciones` (o Administrador); con solo "ver" los botones de modificar quedan deshabilitados.
+
+**5. No incluye.** Plano o fotos de habitaciones; edición desde el tablero de disponibilidad; ABM de residencias (HU12) y asignación de camas a residentes (HU06b); ver o reactivar camas deshabilitadas.
 
 **6. Datos de prueba** (inventados). Los tests crean su propia residencia ("Residencia demo 1", "Residencia demo A/B", "Residencia demo vacía") e insertan residentes y asignaciones directo en la base. Caso de la spec: residencia con 8 camas y 6 ocupadas = 75 %.
 
@@ -70,4 +75,9 @@ Los tests marcados "Unidad" en la matriz se escribieron como integración (API +
 - Códigos HTTP: 400 en validación (como HU01; el documento del Ingeniero jefe sugería 422, Estimado), 404 inexistente, 409 cama ocupada o número repetido.
 - audit_log: `crear` y `modificar` sobre `rooms` (con antes, después, camas deshabilitadas y agregadas) e `inactivar` sobre `beds`, con usuario, fecha y `business_unit_id`, en la misma transacción que el cambio. La respuesta trae el `mensaje` para el cartel.
 - Posible conflicto con HU12: `UnidadDeNegocio` (tabla `business_units`) está mapeada en forma mínima en `Datos/Habitaciones.cs`. Si HU12 crea su propia entidad para la misma tabla, al integrar se deja una sola.
-- **Pendiente:** pantalla de Angular (habitaciones y tablero de camas), con validación en reactive forms y cartel de acción; no se hizo en esta pasada.
+- Pantalla (13/12): no hay maqueta P-xx de habitaciones en `docs/modelado` (P-01 a P-12 no la incluyen). Se siguió el mapa de navegación ("Tablero de camas" y "Ficha de habitación"), el SSD 15 y el estilo de P-10 Residencias. **Pendiente:** maqueta de baja fidelidad y evaluación heurística.
+- El selector de residencia sale de `GET /api/beds/occupancy` (módulo habitaciones), no de `/api/business-units` (módulo residencias): así quien tiene permiso solo en habitaciones puede usar la pantalla. Consecuencia: solo aparecen residencias activas de tipo residencia, no kioscos (coherente con la pregunta abierta sobre habitaciones en kioscos).
+- Período por defecto de la ocupación: el mes en curso (**Estimado**). El porcentaje se muestra con coma decimal.
+- Al bajar la cantidad de camas, el formulario avisa antes de guardar qué camas se deshabilitan (las últimas, como el backend) o que una de ellas está ocupada; igual decide el backend.
+- El 409 de cama ocupada se muestra junto a "Cantidad de camas"; el 409 de número repetido, junto a "Número".
+- Tipo de habitación y género son campos de texto libre (sin lista cerrada) hasta que se responda la pregunta de arriba.
