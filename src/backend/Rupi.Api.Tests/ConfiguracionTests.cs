@@ -122,6 +122,27 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM cash_operations WHERE id={conUso} AND NOT is_active"));
     }
 
+    /// <summary>Mismo invariante que el del grupo: una operación con movimientos no se mueve a un grupo de otro tipo (daría vuelta el signo del histórico).</summary>
+    [Fact]
+    public async Task HU17_Operacion_ConMovimientos_NoSeMueveAGrupoDeOtroTipo()
+    {
+        var admin = await Admin();
+        var ingresos = await CrearGrupo(admin, "Ingresos A", esIngreso: true);
+        var otrosIngresos = await CrearGrupo(admin, "Ingresos B", esIngreso: true);
+        var egresos = await CrearGrupo(admin, "Egresos A", esIngreso: false);
+        var usada = await CrearOperacion(admin, ingresos, "Operación con uso", esEfectivo: true);
+        var libre = await CrearOperacion(admin, ingresos, "Operación sin uso", esEfectivo: true);
+        var moneda = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
+        MovimientoQueUsa(usada, moneda);
+
+        var rechazo = await admin.PutAsJsonAsync($"/api/cash-operations/{usada}", new { cashOperationGroupId = egresos, name = "Operación con uso", isCash = true, isActive = true });
+        Assert.Equal(HttpStatusCode.Conflict, rechazo.StatusCode);
+        Assert.Equal(ingresos, RupiFactory.Escalar<int>($"SELECT cash_operation_group_id FROM cash_operations WHERE id={usada}"));
+        // Mover entre grupos del mismo tipo, o mover una operación sin movimientos a otro tipo, sigue permitido.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operations/{usada}", new { cashOperationGroupId = otrosIngresos, name = "Operación con uso", isCash = true, isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/cash-operations/{libre}", new { cashOperationGroupId = egresos, name = "Operación sin uso", isCash = true, isActive = true })).StatusCode);
+    }
+
     /// <summary>Decisión 5.4: inactivar un grupo con operaciones activas está permitido; sus operaciones dejan de ofrecerse.</summary>
     [Fact]
     public async Task HU17a_InactivaGrupo_ConOperacionesActivas_Permitido()
