@@ -31,4 +31,19 @@ describe('App', () => {
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('.cartel-error')?.textContent).toContain('incorrectos');
   });
+
+  it('el cartel desaparece solo a los 5 segundos', () => {
+    vi.useFakeTimers();
+    try {
+      const auth = TestBed.inject(AuthService);
+      auth.mostrar({ tipo: 'ok', texto: 'Se creó el usuario' });
+      expect(auth.cartel()).not.toBeNull();
+      vi.advanceTimersByTime(4999);
+      expect(auth.cartel()).not.toBeNull();
+      vi.advanceTimersByTime(2);
+      expect(auth.cartel()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

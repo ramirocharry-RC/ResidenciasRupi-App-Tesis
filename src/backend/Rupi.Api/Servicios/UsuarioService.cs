@@ -30,9 +30,12 @@ public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
 
         var u = new Usuario { UserName = userName, IsAdmin = esAdmin, IsActive = true };
         u.PasswordHash = hasher.HashPassword(u, password);
+        // El alta y su fila de auditoría van en una sola transacción: si falla una, no queda la otra.
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.Usuarios.Add(u);
         await db.SaveChangesAsync();
         await Auditar(actorId == 0 ? u.Id : actorId, "crear", "users", u.Id, new { user_name = u.UserName });
+        await tx.CommitAsync();
         return new Resultado(201, new { id = u.Id, mensaje = $"Se creó el usuario {u.UserName} (sin permisos)" });
     }
 
@@ -41,6 +44,7 @@ public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
         var u = await db.Usuarios.FindAsync(userId);
         if (u is null) return new Resultado(404, new { mensaje = "El usuario no existe" });
 
+        await using var tx = await db.Database.BeginTransactionAsync();
         foreach (var p in pedidos)
         {
             var ver = p.CanView || p.CanModify; // modificar implica ver
@@ -52,6 +56,7 @@ public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
         await db.SaveChangesAsync();
         await Auditar(actorId, "modificar", "user_module_permissions", userId,
             pedidos.Select(p => new { modulo = p.ModuleCode, ver = p.CanView || p.CanModify, modificar = p.CanModify }));
+        await tx.CommitAsync();
         return new Resultado(200, new { mensaje = $"Se actualizaron los permisos de {u.UserName}" });
     }
 

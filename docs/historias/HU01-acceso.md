@@ -47,14 +47,16 @@ Ver [plan-HU01.md](../plan/plan-HU01.md).
 
 ## Decisiones tomadas al implementar
 - Estado: implementada (backend, tests y pantallas de inicio de sesión y de usuarios y permisos). Los 14 tests usan los nombres del plan (`docs/testing`) y corren contra PostgreSQL real.
-- Contraseña: 8 o más caracteres con una letra y un número. **Estimado**; las reglas exactas siguen pendientes de Ramiro. Se valida en Angular y en el backend (FluentValidation).
+- Contraseña: 12 o más caracteres y fuera de la lista de claves comunes (spec E1, ingeniero jefe 13/12, **Estimado**; OWASP ASVS 6.2.1, NIST SP 800-63B). Se valida en Angular y en el backend (FluentValidation).
 - `user_name` hasta 20 caracteres (decisión de Ramiro 13/12), validado en formulario y backend.
-- Sesión: JWT propio HS256 de 8 horas (**Estimado**, configurable con `Jwt:Horas`). La clave sale de la variable de entorno `Jwt__Key`; nunca del repositorio.
+- Sesión: JWT propio HS256 de 60 minutos, sin renovación en la v1 (spec E1, **Estimado**, configurable con `Jwt:Minutos`). Límite de 5 intentos de login por minuto por IP, luego 429; sin bloqueo de cuenta. La clave sale de la variable de entorno `Jwt__Key`; nunca del repositorio.
 - Permisos: se consultan en la base en cada llamada, no del token, para que un cambio rija de inmediato. Marcar "modificar" implica "ver". El Administrador tiene acceso total.
 - Administrador inicial: se crea al arrancar si no hay usuarios, con `Rupi__AdminUser` y `Rupi__AdminPassword` (variables de entorno).
 - Lista de módulos de la pantalla de permisos: **Estimado** (usuarios, residencias, habitaciones, residentes, cuotas, caja, impuestos, informes, empleados, configuracion); se confirma con el diseño.
 - audit_log: cada alta de usuario y cada cambio de permisos escribe una fila. El cartel de acción realizada se muestra en la interfaz.
-- Pendiente (preguntas abiertas de la spec, no resueltas): bloqueo por intentos fallidos e inactivar usuarios.
+- El alta de usuario (o el cambio de permisos) y su fila de audit_log se guardan en una sola transacción.
+- Los carteles de acción son efímeros: desaparecen solos a los 5 segundos (Ramiro 13/12).
+- Pendiente: la spec pide el token en cookie HttpOnly, Secure, SameSite=Strict; hoy se envía como Bearer desde la memoria de la página. Se cambia en un PR aparte (toca CSRF y CORS). Inactivar usuarios sigue fuera de alcance.
 
 ## Trabajo diferido / preguntas abiertas
 Las 4 preguntas de `open_questions` de la spec (intentos, contraseñas, duración de sesión, inactivar usuarios).

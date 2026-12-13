@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Rupi.Api.Seguridad;
 using Rupi.Api.Servicios;
 
@@ -9,6 +10,7 @@ namespace Rupi.Api.Controllers;
 public class AuthController(UsuarioService usuarios, TokenService tokens) : ControllerBase
 {
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginRequest pedido)
     {
         var u = await usuarios.Autenticar(pedido.UserName, pedido.Password);
