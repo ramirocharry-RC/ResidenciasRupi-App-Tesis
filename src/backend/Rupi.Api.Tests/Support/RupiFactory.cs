@@ -53,9 +53,15 @@ public class RupiFactory : WebApplicationFactory<Program>
         var c = CreateClient();
         var r = await c.PostAsJsonAsync("/api/auth/login", new { userName = user, password = pass });
         r.EnsureSuccessStatusCode();
-        var j = await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", j.GetProperty("token").GetString());
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenDe(r));
         return c;
+    }
+
+    /// <summary>El token ya no viaja en el cuerpo: sale de la cookie HttpOnly rupi_token de la respuesta de login.</summary>
+    public static string TokenDe(HttpResponseMessage login)
+    {
+        var cookie = login.Headers.GetValues("Set-Cookie").First(x => x.StartsWith("rupi_token=", StringComparison.Ordinal));
+        return cookie["rupi_token=".Length..].Split(';')[0];
     }
 
     public async Task<int> CrearUsuario(HttpClient admin, string user, string pass)

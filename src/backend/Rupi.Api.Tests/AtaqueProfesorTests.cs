@@ -192,7 +192,7 @@ public class AtaqueProfesorTests : IDisposable
     {
         var c = _f.CreateClient();
         var login = await c.PostAsJsonAsync("/api/auth/login", new { userName = RupiFactory.AdminUser, password = RupiFactory.AdminPass });
-        var token = (await login.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString();
+        var token = RupiFactory.TokenDe(login);
         Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync($"/api/prueba/caja?access_token={token}")).StatusCode);
     }
 

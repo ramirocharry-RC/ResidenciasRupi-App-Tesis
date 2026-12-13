@@ -106,13 +106,13 @@ public class SeguridadAsvsTests : IDisposable
         await c.GetAsync("/api/prueba/caja");                                                                            // 401
         var admin = f0.CreateClient();
         var login = await admin.PostAsJsonAsync("/api/auth/login", new { userName = RupiFactory.AdminUser, password = RupiFactory.AdminPass });
-        var token = (await login.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString();
+        var token = RupiFactory.TokenDe(login);
         var cliente = f.CreateClient();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var creado = await cliente.PostAsJsonAsync("/api/usuarios", new { userName = "sin_permiso", password = "Clave-larga-12345" });
         var id = (await creado.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetInt32();
         var sinPermiso = await f.CreateClient().PostAsJsonAsync("/api/auth/login", new { userName = "sin_permiso", password = "Clave-larga-12345" });
-        var tokenSin = (await sinPermiso.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("token").GetString();
+        var tokenSin = RupiFactory.TokenDe(sinPermiso);
         var c2 = f.CreateClient();
         c2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenSin);
         await c2.PostAsJsonAsync("/api/usuarios", new { userName = "otro_test", password = "Clave-larga-12345" });              // 403
