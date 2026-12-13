@@ -21,6 +21,7 @@ builder.Services.AddScoped<ResidenciaService>();
 builder.Services.AddScoped<EmpleadoService>();
 builder.Services.AddScoped<ConfiguracionService>();
 builder.Services.AddScoped<HistorialService>();
+builder.Services.AddScoped<ImpuestoService>();
 builder.Services.AddScoped<HabitacionService>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(ParametrosHash.Opciones());
