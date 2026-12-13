@@ -1,12 +1,14 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { AuthService } from './auth.service';
+import { Login } from './login';
+import { Usuarios } from './usuarios';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [Login, Usuarios],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('rupi-web');
+  protected readonly auth = inject(AuthService);
 }
