@@ -266,4 +266,24 @@ public class ResidentesTests : IDisposable
         }
         Assert.Equal(0, Residentes());
     }
+
+    /// <summary>
+    /// Email con un carácter de control (NUL, BEL): se rechaza con 400 y el campo señalado,
+    /// sin llegar a PostgreSQL (un NUL ahí daba 500). Revisión QA del PR #34.
+    /// </summary>
+    [Theory]
+    [InlineData("a\0b@example.com")]
+    [InlineData("residente\u0007@example.com")]
+    public async Task HU06b_Guarda_EmailConCaracterDeControl_SenalaCampo(string email)
+    {
+        var admin = await Admin();
+        var c1 = Cama(Habitacion(Residencia()), "C1");
+
+        var r = await admin.PostAsJsonAsync("/api/residents", Ficha(c1, email: email));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("email", Campos(await r.Content.ReadFromJsonAsync<JsonElement>()));
+        Assert.Equal(0, Residentes());
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM bed_assignments"));
+    }
 }

@@ -41,6 +41,7 @@ public partial class AltaResidenteValidator : AbstractValidator<AltaResidenteReq
                 .WithMessage("El teléfono solo admite números, espacios, +, guiones y paréntesis (al menos 6 números)"));
         When(x => !string.IsNullOrWhiteSpace(x.Email), () =>
             RuleFor(x => x.Email!).Must(s => s.Trim().Length <= 120).WithMessage("El email admite hasta 120 caracteres")
+                .Must(SinControl).WithMessage("El email tiene caracteres no permitidos")
                 .Must(s => Email().IsMatch(s.Trim())).WithMessage("El email no tiene un formato válido"));
     }
 

@@ -44,8 +44,11 @@ public partial class HabitacionService(RupiDbContext db)
         var h = await db.Habitaciones.FirstOrDefaultAsync(x => x.Id == id);
         if (h is null) return new Resultado(404, new { mensaje = "La habitación no existe" });
         // Bloquea la residencia (número único) y las camas de la habitación (nadie las asigna mientras se quitan).
+        // Orden de bloqueos: residencia y después camas, igual que DeshabilitarCama (si no, deadlock entre los dos).
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM business_units WHERE id = {h.BusinessUnitId} FOR UPDATE");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM beds WHERE room_id = {id} ORDER BY id FOR UPDATE");
+        // Se leyó antes de esperar los bloqueos: se recarga para validar y auditar el "antes" vigente.
+        await db.Entry(h).ReloadAsync();
         if (await NumeroRepetido(h.BusinessUnitId, numero, id)) return Repetida(numero);
 
         var camas = await db.Camas.Where(c => c.RoomId == id).OrderBy(c => c.Id).ToListAsync();
@@ -104,6 +107,11 @@ public partial class HabitacionService(RupiDbContext db)
     public async Task<Resultado> DeshabilitarCama(int actorId, int camaId)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
+        var unidadId = await db.Camas.Where(x => x.Id == camaId).Select(x => (int?)x.Habitacion!.BusinessUnitId).FirstOrDefaultAsync();
+        if (unidadId is null) return new Resultado(404, new { mensaje = "La cama no existe" });
+        // Mismo orden de bloqueos que Modificar: primero la residencia, después la cama. Al auditar, la FK de audit_log
+        // pide la residencia; si la cama se bloqueara primero, un Modificar simultáneo de la habitación haría deadlock.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM business_units WHERE id = {unidadId} FOR UPDATE");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM beds WHERE id = {camaId} FOR UPDATE");
         var c = await db.Camas.Include(x => x.Habitacion).FirstOrDefaultAsync(x => x.Id == camaId);
         if (c is null) return new Resultado(404, new { mensaje = "La cama no existe" });
