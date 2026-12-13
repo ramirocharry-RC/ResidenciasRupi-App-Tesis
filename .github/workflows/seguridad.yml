@@ -1,0 +1,81 @@
+name: Seguridad
+# Fuzzing de la API con Schemathesis y escaneo OWASP ZAP contra la API levantada (QA, Murat; pedido de Ramiro 13/12).
+# Usa el contrato OpenAPI que publica la API fuera de producción en /openapi/v1.json.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  fuzzing-y-zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test
+      URL_API: http://localhost:5080
+      ASPNETCORE_ENVIRONMENT: Development            # publica /openapi/v1.json (en Production no se publica)
+      ASPNETCORE_URLS: http://localhost:5080
+      ConnectionStrings__Rupi: "Host=localhost;Port=5432;Database=rupi_test;Username=postgres;Password=test"
+      Jwt__Key: "clave-solo-para-ci-0123456789-0123456789-abcdef"   # inventada, solo para esta ejecución
+      Rupi__AdminUser: admin_ci
+      Rupi__AdminPassword: "Admin-ci-test-12345"                      # inventada, solo para esta ejecución
+      Rupi__LimiteGlobalPorMinuto: "1000000"          # el fuzzing hace miles de pedidos desde una IP
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 10.0.x}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Cargar el esquema en la base vacía
+        run: psql -h localhost -U postgres -d rupi_test -v ON_ERROR_STOP=1 -f src/db/schema.sql
+      - name: Compilar y levantar la API
+        run: |
+          dotnet build src/backend/Rupi.Api -c Release
+          nohup dotnet src/backend/Rupi.Api/bin/Release/net10.0/Rupi.Api.dll > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf "$URL_API/openapi/v1.json" -o openapi.json && break; sleep 2; done
+          test -s openapi.json
+      - name: Iniciar sesión una vez (el login admite 5 intentos por minuto)
+        run: |
+          TOKEN=$(curl -sf -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
+            -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" | python -c "import sys,json;print(json.load(sys.stdin)['token'])")
+          echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: Fuzzing con Schemathesis (sin errores 5xx)
+        run: |
+          pip install schemathesis==4.35.3
+          # Con sesión de administrador (alcanza todo el API) y sin sesión (debe dar 401, nunca 5xx).
+          schemathesis run openapi.json --url "$URL_API" -H "Authorization: Bearer $TOKEN" --checks not_a_server_error --max-examples 200
+          schemathesis run openapi.json --url "$URL_API" --checks not_a_server_error --max-examples 100
+      - name: Escaneo OWASP ZAP de la API con sesión de administrador
+        run: |
+          mkdir -p zap && chmod 777 zap
+          # Imagen fijada por resumen (la versión "stable" del 13/12/2026). El token se manda en cada pedido (regla "replacer" de ZAP).
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-api-scan.py -t "$URL_API/openapi/v1.json" -f openapi -J zap.json -r zap.html -I \
+            -z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Authorization -config replacer.full_list(0).replacement=Bearer\ $TOKEN"
+      - name: Fallar si ZAP encontró alertas de riesgo alto
+        run: |
+          python - <<'PY'
+          import json, sys
+          alertas = [a for s in json.load(open("zap/zap.json")).get("site", []) for a in s.get("alerts", [])]
+          altas = [a for a in alertas if a.get("riskcode") == "3"]
+          for a in alertas:
+              print(f'riesgo {a.get("riskcode")}: {a.get("name")} ({a.get("count")} casos)')
+          sys.exit(1 if altas else 0)
+          PY
+      - name: Guardar informes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-seguridad
+          path: |
+            zap/zap.html
+            zap/zap.json
+            api.log
