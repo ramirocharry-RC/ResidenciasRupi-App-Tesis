@@ -224,7 +224,7 @@ ALTER TABLE residents ADD CONSTRAINT ck_resident_fee_nonneg CHECK (monthly_fee_a
 ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_amount_nonneg CHECK (amount >= 0);
 ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_due_after_period CHECK (due_date >= period);
 ALTER TABLE resident_account_entries ADD CONSTRAINT ck_entry_amount_pos CHECK (amount > 0);
-ALTER TABLE tax_service_charges ADD CONSTRAINT ck_charge_amounts CHECK (amount > 0 AND (paid_amount IS NULL OR paid_amount >= 0));
+ALTER TABLE tax_service_charges ADD CONSTRAINT ck_charge_amounts CHECK (amount >= 0 AND (paid_amount IS NULL OR paid_amount >= 0));
 ALTER TABLE bed_assignments ADD CONSTRAINT ck_assignment_dates CHECK (end_date IS NULL OR end_date >= start_date);
 ALTER TABLE bed_reservations ADD CONSTRAINT ck_reservation_year CHECK (reservation_year BETWEEN 2000 AND 2100);
 ALTER TABLE rooms ADD CONSTRAINT uq_room_number_per_unit UNIQUE (business_unit_id, number);
