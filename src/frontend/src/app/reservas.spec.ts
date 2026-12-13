@@ -115,7 +115,7 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
     f.componentInstance.filtro.setValue({ unitId: 1, year: ANIO + 1 });
     await f.componentInstance.consultar();
     await listo(f);
-    expect(pedidos.at(-1)).toMatchObject({ metodo: 'GET', url: `/api/reservations?unitId=1&year=${ANIO + 1}` });
+    expect(pedidos.at(-1)).toMatchObject({ metodo: 'GET', url: `/api/reservations?unitId=1&year=${ANIO + 1}&tamano=100` });
   });
 
   it('HU06a3: un filtro sin reservas muestra la lista vacía con el mensaje del backend', async () => {
