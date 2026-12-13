@@ -79,5 +79,5 @@ Límites: el jefe no hace el merge, no cambia reglas de protección ni configura
 
 ## 7. Respuestas de Ramiro (13/12, 04:40)
 - **Vencimiento:** día 10 para todas las cuotas; admite excepción. Se resuelve sin cambiar el diccionario: el día 10 es el valor por defecto (appsettings) y la excepción se hace editando due_date de esa cuota (monthly_fees.due_date ya es propio de cada cuota). Estado: Resuelto (Ramiro); queda abierto solo si la excepción debe ser por residente para todos los meses (se propone: no, solo por cuota).
-- **Hosting:** Ramiro delega la base de datos en el ingeniero jefe: Neon. El API se elige al empezar el Sprint 1.
+- **Hosting:** Base de datos: Neon (Deducido). El API se elige al empezar el Sprint 1.
 - **Aplicar las respuestas a las specs:** sin respuesta todavía; nada se aplicó.
