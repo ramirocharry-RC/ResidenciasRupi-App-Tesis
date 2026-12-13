@@ -329,6 +329,33 @@ public class HabitacionesTests : IDisposable
         Assert.Empty(j.GetProperty("resumen").EnumerateArray());
     }
 
+    /// <summary>
+    /// Complementario (no es un criterio de la matriz), hallazgo de QA en #31 (segunda revisión): si se deshabilitan todas las
+    /// camas de una residencia, sus habitaciones tienen que seguir en la consulta para poder editarlas (y no dar 409 al
+    /// crear otra con el mismo número). Sigue siendo el estado vacío de HU14b CA3 (no hay camas), pero con las habitaciones.
+    /// </summary>
+    [Fact]
+    public async Task HU14b_Consulta_TodasLasCamasDeshabilitadas_EstadoVacioConHabitaciones()
+    {
+        var admin = await Admin();
+        var unidad = Residencia("Residencia demo sin camas activas");
+        var id = await CrearHabitacion(admin, unidad, "H1", "individual", "femenino", 1);
+        var baja = await admin.PostAsync($"/api/beds/{Cama(id, "C1")}/deactivate", null);
+        Assert.Equal(HttpStatusCode.OK, baja.StatusCode);
+
+        var r = await admin.GetAsync($"/api/beds/availability?unitId={unidad}");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(j.GetProperty("vacio").GetBoolean());
+        Assert.Contains("no tiene camas", j.GetProperty("mensaje").GetString());
+        Assert.Empty(j.GetProperty("resumen").EnumerateArray());
+        var h = Assert.Single(j.GetProperty("habitaciones").EnumerateArray());
+        Assert.Equal(id, h.GetProperty("id").GetInt32());
+        Assert.Equal("H1", h.GetProperty("numero").GetString());
+        Assert.Empty(h.GetProperty("camas").EnumerateArray());
+    }
+
     [Fact]
     public async Task HU14b_Consulta_UsuarioSinPermisoVer_Rechaza()
     {

@@ -165,7 +165,10 @@ export const CAMAS_MAXIMO = 20;
                 <tr mat-header-row *matHeaderRowDef="columnasResumen"></tr>
                 <tr mat-row *matRowDef="let r; columns: columnasResumen" class="fila-resumen"></tr>
               </table>
+            }
 
+            <!-- Las habitaciones se ven siempre, aunque no tengan camas habilitadas, para poder editarlas. -->
+            @if (d.habitaciones.length > 0) {
               <table mat-table [dataSource]="d.habitaciones">
                 <ng-container matColumnDef="numero">
                   <th mat-header-cell *matHeaderCellDef>Habitación</th>
@@ -182,6 +185,7 @@ export const CAMAS_MAXIMO = 20;
                 <ng-container matColumnDef="camas">
                   <th mat-header-cell *matHeaderCellDef>Camas</th>
                   <td mat-cell *matCellDef="let h">
+                    @if (h.camas.length === 0) { <span class="sin-camas">sin camas habilitadas</span> }
                     @for (c of h.camas; track c.id) {
                       <span class="cama" [class.libre]="c.estado === 'libre'" [class.ocupada]="c.estado === 'ocupada'">
                         {{ c.numero }} {{ c.estado }}
@@ -304,10 +308,18 @@ export class Habitaciones {
     }
   }
 
+  /** Número del último pedido de camas: una respuesta de un pedido anterior (otra residencia) se descarta. */
+  private pedidoCamas = 0;
+
   /** HU14b CA1 y CA3: camas de la residencia elegida. */
   async cargarCamas() {
+    const pedido = ++this.pedidoCamas;
     const id = this.residencia.value;
-    this.disponibilidad.set(id == null ? null : await this.servicio.disponibilidad(id));
+    // Al cambiar de residencia no se siguen mostrando las camas de la anterior mientras llega la respuesta.
+    if (this.disponibilidad()?.unidad.id !== id) this.disponibilidad.set(null);
+    const d = id == null ? null : await this.servicio.disponibilidad(id);
+    if (pedido !== this.pedidoCamas || this.residencia.value !== id) return; // respuesta vieja: llegó tarde
+    this.disponibilidad.set(d);
   }
 
   abrirAlta() {
