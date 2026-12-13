@@ -24,6 +24,8 @@
     @if (s.esAdministrador) { <app-usuarios /> }
     <!-- P-10 Residencias (HU12): se muestra sola si la sesión tiene "ver" en residencias o es Administrador. -->
     <app-residencias />
+    <!-- P-06 Reservas de camas (HU06a): se muestra sola si la sesión tiene "ver" en reservas o es Administrador. -->
+    <app-reservas />
   } @else {
     <app-login />
   }
