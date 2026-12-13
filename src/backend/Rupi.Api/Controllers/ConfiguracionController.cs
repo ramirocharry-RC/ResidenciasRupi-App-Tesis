@@ -71,8 +71,6 @@ public class OperacionesCajaController(ConfiguracionService config) : Controller
     public async Task<IActionResult> Editar(int id, EditarOperacionRequest? pedido, [FromServices] IValidator<EditarOperacionRequest> v) =>
         await this.Revisar(v, pedido) ?? this.Responder(await config.EditarOperacion(User.Id()!.Value, id, pedido!));
 
-    [HttpDelete("{id:int}"), RequiereModulo("configuracion", Permiso.Modificar)]
-    public async Task<IActionResult> Borrar(int id) => this.Responder(await config.BorrarOperacion(User.Id()!.Value, id));
 }
 
 [ApiController]
@@ -90,8 +88,6 @@ public class MonedasController(ConfiguracionService config) : ControllerBase
     public async Task<IActionResult> Editar(int id, MonedaRequest? pedido, [FromServices] IValidator<MonedaRequest> v) =>
         await this.Revisar(v, pedido) ?? this.Responder(await config.EditarMoneda(User.Id()!.Value, id, pedido!));
 
-    [HttpDelete("{id:int}"), RequiereModulo("configuracion", Permiso.Modificar)]
-    public async Task<IActionResult> Borrar(int id) => this.Responder(await config.BorrarMoneda(id));
 }
 
 [ApiController]
