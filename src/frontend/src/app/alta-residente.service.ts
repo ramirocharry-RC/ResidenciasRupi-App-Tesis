@@ -21,25 +21,15 @@ export class AltaResidenteService {
   /** Hay un alta en curso: el botón se deshabilita y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  /** Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar). */
+  private llamar(metodo: string, url: string, cuerpo?: unknown) {
+    return this.auth.llamar(metodo, url, cuerpo);
   }
 
   /** Camas libres de una residencia activa. Si falla, cartel rojo y lista vacía con el mensaje. */
   async camasLibres(unidadId: number): Promise<CamasLibres> {
     const r = await this.llamar('GET', `/api/residents/available-beds?unitId=${unidadId}`);
+    if (r.vencida) return { camas: [], mensaje: '' };
     if (!r.ok || !Array.isArray(r.datos?.camas)) {
       const mensaje = r.datos?.mensaje ?? 'No se pudieron cargar las camas libres';
       this.auth.mostrar({ tipo: 'error', texto: mensaje });
@@ -54,6 +44,7 @@ export class AltaResidenteService {
     this.ocupado.set(true);
     try {
       const r = await this.llamar('POST', '/api/residents', pedido);
+      if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
       const mensaje = r.datos?.mensaje ?? (r.ok ? 'Se dio de alta al residente' : 'No se pudo dar de alta al residente');
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
       return { ok: r.ok, estado: r.estado, mensaje, errores: Array.isArray(r.datos?.errores) ? r.datos.errores : [] };
