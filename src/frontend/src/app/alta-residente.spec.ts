@@ -11,7 +11,7 @@ import { AltaResidenteModule } from './alta-residente.module';
 interface Pedido { metodo: string; url: string; cuerpo: unknown; }
 type Responder = (p: Pedido) => Response | Promise<Response> | undefined;
 
-const SESION: Sesion = { token: 't', usuario: 'admin_test', esAdministrador: true, modulos: [] };
+const SESION: Sesion = { usuario: 'admin_test', esAdministrador: true, modulos: [] };
 const activa1 = { id: 1, name: 'Residencia demo 1', unitType: 'residencia', isActive: true };
 const kiosco = { id: 2, name: 'Kiosco demo', unitType: 'kiosco', isActive: true };
 const activa3 = { id: 3, name: 'Residencia demo 3', unitType: 'residencia', isActive: true };
@@ -21,6 +21,7 @@ const camaH3C1 = { id: 301, numero: 'C1', habitacionId: 30, habitacion: 'H3', ti
 const camasLibres = (camas: unknown[]) => ({ unidad: { id: 1, nombre: 'Residencia demo 1' }, vacio: camas.length === 0, mensaje: null, camas });
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+const lista = (items: unknown[]) => json({ items, total: items.length, pagina: 1, tamano: 20 });
 
 /** Backend simulado: residencias y camas libres por defecto; `responder` puede atender cualquier pedido antes. */
 function backend(responder: Responder = () => undefined) {
@@ -30,7 +31,7 @@ function backend(responder: Responder = () => undefined) {
     pedidos.push(p);
     const r = responder(p);
     if (r) return Promise.resolve(r);
-    if (p.url.startsWith('/api/business-units')) return Promise.resolve(json([activa1, kiosco]));
+    if (p.url.startsWith('/api/business-units')) return Promise.resolve(lista([activa1, kiosco]));
     if (p.url.startsWith('/api/residents/available-beds')) return Promise.resolve(json(camasLibres([camaH2C1, camaH2C2, camaH3C1])));
     return Promise.resolve(json({ mensaje: 'no esperado' }, 500));
   });
@@ -78,8 +79,22 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     await listo(f);
   }
 
+  it('un 401 del servidor cierra la sesión y no deja un cartel técnico', async () => {
+    backend(() => json({ mensaje: 'Iniciá sesión para continuar' }, 401));
+    await pantalla();
+    expect(TestBed.inject(AuthService).sesion()).toBeNull();
+  });
+
+  it('los pedidos llevan X-Rupi-Csrf y no llevan Authorization', async () => {
+    const encabezados: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', (_u: string, init?: RequestInit) => { encabezados.push((init?.headers ?? {}) as Record<string, string>); return Promise.resolve(lista([activa1])); });
+    await pantalla();
+    expect(encabezados[0]['X-Rupi-Csrf']).toBe('1');
+    expect(encabezados[0]['Authorization']).toBeUndefined();
+  });
+
   it('lista solo residencias activas (sin kioscos) y, al elegir una, sus habitaciones y camas libres encadenadas', async () => {
-    const pedidos = backend((p) => p.url.startsWith('/api/business-units') ? json([activa1, kiosco, activa3]) : undefined);
+    const pedidos = backend((p) => p.url.startsWith('/api/business-units') ? lista([activa1, kiosco, activa3]) : undefined);
     const f = await pantalla();
     expect(texto(f)).toContain('Alta de residente');
     expect(pedidos[0]).toMatchObject({ metodo: 'GET', url: '/api/business-units' });
