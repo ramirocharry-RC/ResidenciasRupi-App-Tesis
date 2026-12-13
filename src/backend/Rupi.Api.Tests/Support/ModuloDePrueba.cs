@@ -14,3 +14,12 @@ public class CajaDePruebaController : ControllerBase
     [HttpPost, RequiereModulo("caja", Permiso.Modificar)]
     public IActionResult Modificar() => Ok();
 }
+
+/// <summary>Endpoint solo de prueba que falla a propósito, para verificar el manejador global de errores.</summary>
+[ApiController]
+[Route("api/prueba/falla")]
+public class FallaDePruebaController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult Falla() => throw new InvalidOperationException("detalle-interno-secreto: tabla users, columna password_hash");
+}
