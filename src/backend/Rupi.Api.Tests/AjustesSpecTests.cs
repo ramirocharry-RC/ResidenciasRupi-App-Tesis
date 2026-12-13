@@ -51,7 +51,7 @@ public class AjustesSpecTests : IDisposable
     public async Task HU01a_IniciaSesion_TokenGenerado_VenceA60Minutos()
     {
         var r = await _f.CreateClient().PostAsJsonAsync("/api/auth/login", new { userName = RupiFactory.AdminUser, password = RupiFactory.AdminPass });
-        var token = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        var token = RupiFactory.TokenDe(r);
         var vence = new JwtSecurityTokenHandler().ReadJwtToken(token).ValidTo;
 
         var minutos = (vence - DateTime.UtcNow).TotalMinutes;

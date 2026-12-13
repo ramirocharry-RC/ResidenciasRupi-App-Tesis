@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 export interface ModuloPermiso { moduleCode: string; canView: boolean; canModify: boolean; }
-export interface Sesion { token: string; usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
+export interface Sesion { usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
 export interface Cartel { tipo: 'ok' | 'error'; texto: string; }
 
 /** Módulos del sistema (Estimado: salen de los módulos del backlog; la lista final se confirma con el diseño). */
@@ -36,11 +36,13 @@ export class AuthService {
   }
 
   private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.sesion();
     try {
+      // El token vive en una cookie HttpOnly que el navegador envía solo: el JavaScript nunca lo ve ni lo guarda.
+      // X-Rupi-Csrf es la defensa anti-CSRF: un formulario de otro sitio no puede mandar encabezados propios.
       const r = await fetch(url, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Rupi-Csrf': '1' },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       });
       const datos = await r.json().catch(() => ({}));

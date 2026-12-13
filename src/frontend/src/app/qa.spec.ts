@@ -42,8 +42,8 @@ describe('QA frontend HU01', () => {
 
   it('la sesión no se guarda en localStorage ni sessionStorage (el token vive solo en memoria)', async () => {
     const auth = TestBed.inject(AuthService);
-    auth.sesion.set({ token: 'token-de-prueba', usuario: 'x_test', esAdministrador: false, modulos: [] });
-    expect(JSON.stringify({ ...localStorage })).not.toContain('token-de-prueba');
-    expect(JSON.stringify({ ...sessionStorage })).not.toContain('token-de-prueba');
+    auth.sesion.set({ usuario: 'x_test', esAdministrador: false, modulos: [] });
+    expect(JSON.stringify({ ...localStorage })).not.toContain('x_test');
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('x_test');
   });
 });
