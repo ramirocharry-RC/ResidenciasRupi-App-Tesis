@@ -217,6 +217,22 @@ CREATE INDEX ix_audit_log_fecha ON audit_log(action_at);
 CREATE INDEX ix_audit_log_tabla ON audit_log(table_name, record_id);
 -- La suma de payment_applications de un movimiento no supera su importe: regla de servicio (y trigger opcional), no CHECK.
 
+-- Restricciones de integridad (Deducido de las reglas del negocio y buenas prácticas; la base es la última defensa).
+ALTER TABLE cash_movements ADD CONSTRAINT ck_cash_amount_pos CHECK (amount > 0);
+ALTER TABLE cash_movements ADD CONSTRAINT ck_cash_voided CHECK (is_voided = (voided_at IS NOT NULL AND voided_by IS NOT NULL) AND (is_voided OR (voided_at IS NULL AND voided_by IS NULL)));
+ALTER TABLE residents ADD CONSTRAINT ck_resident_fee_nonneg CHECK (monthly_fee_amount >= 0);
+ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_amount_nonneg CHECK (amount >= 0);
+ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_due_after_period CHECK (due_date >= period);
+ALTER TABLE resident_account_entries ADD CONSTRAINT ck_entry_amount_pos CHECK (amount > 0);
+ALTER TABLE tax_service_charges ADD CONSTRAINT ck_charge_amounts CHECK (amount > 0 AND (paid_amount IS NULL OR paid_amount >= 0));
+ALTER TABLE bed_assignments ADD CONSTRAINT ck_assignment_dates CHECK (end_date IS NULL OR end_date >= start_date);
+ALTER TABLE bed_reservations ADD CONSTRAINT ck_reservation_year CHECK (reservation_year BETWEEN 2000 AND 2100);
+ALTER TABLE rooms ADD CONSTRAINT uq_room_number_per_unit UNIQUE (business_unit_id, number);
+ALTER TABLE beds ADD CONSTRAINT uq_bed_number_per_room UNIQUE (room_id, number);
+ALTER TABLE currencies ADD CONSTRAINT ck_currency_code_upper CHECK (code = upper(code));
+ALTER TABLE users ADD CONSTRAINT ck_user_name_format CHECK (char_length(user_name) BETWEEN 1 AND 20 AND user_name = btrim(user_name));
+ALTER TABLE payment_applications ADD CONSTRAINT uq_payment_application UNIQUE (cash_movement_id, monthly_fee_id);
+
 -- Soporte de seguridad (no es una entidad del negocio): sesiones cerradas. Al salir, el jti del token se
 -- registra hasta que vence, así el servidor lo rechaza aunque todavía no haya caducado (OWASP ASVS 3.3.1).
 CREATE TABLE revoked_tokens (
