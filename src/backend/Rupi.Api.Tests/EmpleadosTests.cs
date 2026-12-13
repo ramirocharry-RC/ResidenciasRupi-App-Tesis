@@ -174,4 +174,16 @@ public class EmpleadosTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal("documentNumber", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errores")[0].GetProperty("campo").GetString());
     }
+    [Fact]
+    public async Task HU16_GuardaSimultaneo_MismoDocumento_QuedaUnaSolaFicha()
+    {
+        var admin = await Admin();
+        var rs = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            admin.PostAsJsonAsync("/api/empleados", new { firstName = $"Doble{i}", lastName = "Clic", documentNumber = "27555666" })));
+
+        Assert.Equal(1, rs.Count(r => r.StatusCode == HttpStatusCode.Created));
+        Assert.All(rs.Where(r => r.StatusCode != HttpStatusCode.Created), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE document_number='27555666'"));
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='employees'"));
+    }
 }
