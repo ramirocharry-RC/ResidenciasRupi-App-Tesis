@@ -171,11 +171,17 @@ public class HabitacionesTests : IDisposable
         var sinUnidad = await admin.PostAsJsonAsync("/api/rooms", new { businessUnitId = 9999, number = "H5", roomType = "doble", bedCount = 2 });
 
         Assert.Equal(HttpStatusCode.BadRequest, vacio.StatusCode);
+        // Cada error señala su campo con el nombre del JSON del pedido (la pantalla lo muestra junto al campo).
+        Assert.Contains("number", CamposConError(await vacio.Content.ReadFromJsonAsync<JsonElement>()));
         Assert.Equal(HttpStatusCode.BadRequest, sinCamas.StatusCode);
+        Assert.Contains("bedCount", CamposConError(await sinCamas.Content.ReadFromJsonAsync<JsonElement>()));
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, sinUnidad.StatusCode);
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM rooms"));
     }
+
+    private static List<string?> CamposConError(JsonElement j) =>
+        j.GetProperty("errores").EnumerateArray().Select(e => e.GetProperty("campo").GetString()).ToList();
 
     // ---- HU14b Consultar camas y disponibilidad
     [Fact]
