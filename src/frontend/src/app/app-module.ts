@@ -8,12 +8,14 @@ import { EmpleadosModule } from './empleados.module';
 import { ConfiguracionModule } from './configuracion.module';
 import { HistorialModule } from './historial.module';
 import { HabitacionesModule } from './habitaciones.module';
+import { AltaResidenteModule } from './alta-residente.module';
 import { App } from './app';
 
 /** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
 @NgModule({
   declarations: [App],
   imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, EmpleadosModule, ConfiguracionModule, HistorialModule, HabitacionesModule],
+  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, AltaResidenteModule],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })

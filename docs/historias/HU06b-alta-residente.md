@@ -8,7 +8,7 @@
 | Módulo / permiso | residentes · modificar |
 | Prioridad / puntos | Must · 5 (Estimado) |
 | Depende de | HU01 (permisos), HU12 (`business_units`), HU14 (`rooms`, `beds`). Rama apilada sobre feat/hu12 y feat/hu14 |
-| Estado | Backend implementado con tests en verde (Amelia, Dev). Pantalla pendiente. Falta revisión de código, QA, Ingeniero jefe y aprobación de Ramiro |
+| Estado | Backend y pantalla P-03 implementados con tests en verde (Amelia, Dev). Falta revisión de código, QA, Ingeniero jefe y aprobación de Ramiro |
 
 **1. Historia.** Como Administrador (o usuario con permiso modificar en Residentes) quiero dar de alta a un residente con sus datos personales y el valor de la cuota, asignándole una habitación y una cama libres, para que quede activo y la cama ocupada sin que se pueda asignar a otro.
 
@@ -33,7 +33,22 @@
 | extra (D5) | RNF02 | error | Integración | `HU06b_DaAlta_UsuarioSinPermisoModificar_BackendRechaza` | Verde |
 | extra | dinero en decimal | borde | Integración | `HU06b_Guarda_CuotaInvalida_SenalaCampo` | Verde |
 
-Los tests se vieron en rojo (404, sin endpoint) en el commit `test(residentes)` previo a la implementación. Los marcados "Unidad" en la matriz se escribieron como integración, igual que HU01, HU12 y HU14, porque la regla depende de `bed_assignments` en la base. El E2E de CA1 (navegador) queda para cuando exista la pantalla P-03.
+Los tests se vieron en rojo (404, sin endpoint) en el commit `test(residentes)` previo a la implementación. Los marcados "Unidad" en la matriz se escribieron como integración, igual que HU01, HU12 y HU14, porque la regla depende de `bed_assignments` en la base. El E2E de CA1 con navegador (Playwright) todavía no se escribió: queda para QA.
+
+**Pantalla P-03** (`src/frontend/src/app/alta-residente.spec.ts`, Vitest con `fetch` simulado; se vieron en rojo con un esqueleto vacío en el commit `test(residentes): pantalla P-03 ...`)
+
+| Criterio | Test de pantalla | Estado |
+|---|---|---|
+| CA1, CA5 | lista solo residencias activas (sin kioscos) y, al elegir una, sus habitaciones y camas libres encadenadas | Verde |
+| CA5 | residencia sin camas libres: muestra el mensaje del backend y no hay habitaciones para elegir | Verde |
+| CA3 | valida el formulario: obligatorios y formatos de cuota, documento, teléfono y email | Verde |
+| CA1, CA4 | da de alta con la cama elegida, muestra el cartel verde con el mensaje del backend y la cama deja de aparecer | Verde |
+| CA3 | muestra el error del backend junto al campo que señala (400 con errores por campo) | Verde |
+| CA2, CA5 | cama ocupada (409): cartel rojo "Esa cama está ocupada", error junto al campo Cama y la lista se actualiza | Verde |
+| doble envío | el doble clic en Guardar alta envía un solo pedido y el botón queda deshabilitado mientras guarda | Verde |
+| — | Cancelar limpia el formulario sin enviar nada | Verde |
+| E2E del login | ninguna etiqueta contiene "usuario" ni "contraseña" | Verde |
+| RNF02 (interfaz) | el Administrador la ve; con "modificar" en residentes la ve; con solo "ver" o sin el módulo, no | Verde |
 
 **4. Notas de desarrollo.**
 - Tablas: `residents` (alta), `bed_assignments` (alta), `beds`, `rooms` y `business_units` (lectura y bloqueo), `audit_log`. Sin cambios en `schema.sql`.
@@ -44,7 +59,7 @@ Los tests se vieron en rojo (404, sin endpoint) en el commit `test(residentes)` 
 - El residente, su asignación y la fila de `audit_log` van en una sola transacción.
 - Código: `Datos/Residentes.cs` (entidad `Residente`), `Servicios/ResidenteService.cs`, `Servicios/ResidenteValidadores.cs`, `Controllers/ResidentesController.cs`. Se reutilizan `UnidadDeNegocio`, `Habitacion`, `Cama` y `AsignacionDeCama` de HU12/HU14. Compartidos tocados: `RupiDbContext.cs` (DbSet y tabla `residents`), `Program.cs` (registro del servicio) y un comentario de `Datos/Habitaciones.cs` (`AsignacionDeCama` ahora también la crea HU06b).
 
-**5. No incluye.** Cobro de seña y cuota; baja (HU11); búsqueda y observaciones (HU06c); modificar ficha y cambiar de cama (HU06d); pasar a activo a un residente que ya tiene reserva (HU06a); pantalla de Angular (pendiente, ver 7).
+**5. No incluye.** Cobro de seña y cuota; baja (HU11); búsqueda y observaciones (HU06c); modificar ficha y cambiar de cama (HU06d); pasar a activo a un residente que ya tiene reserva (HU06a); listado de residentes en la pantalla (P-03 es solo el formulario de alta).
 
 **6. Datos de prueba** (inventados). Residente Demo, cuota 300,00 (y 300,50 para verificar el decimal), cama H2-C1 libre en "Residencia demo 1"; otra cama ocupada por "Residente Ocupante"; cama deshabilitada; "Residencia demo cerrada" inactiva. Los tests insertan residencia, habitación y camas directo en la base.
 
@@ -60,5 +75,11 @@ Los tests se vieron en rojo (404, sin endpoint) en el commit `test(residentes)` 
 - Mensaje de cama ocupada: "Esa cama está ocupada" (DoD, decisión de Ramiro 13/12). El SSD 03 dice "La cama ya está ocupada".
 - Códigos HTTP: 400 validación (como HU01/HU12/HU14), 404 cama inexistente, 409 cama ocupada, deshabilitada o residencia inactiva.
 - audit_log: una fila `crear` sobre `residents` con usuario, fecha, `business_unit_id` de la cama y el detalle (ficha completa, cuota y la asignación: id, cama, habitación, fecha de ingreso). **Pregunta:** ¿el detalle debe incluir documento, teléfono y email, o alcanza con nombre, cuota y cama?
-- **Pendiente:** pantalla P-03 de Angular (formulario reactivo con los mismos obligatorios y formatos, selector de residencia y de cama con `available-beds`, cartel verde con el `mensaje` del backend y el de "Esa cama está ocupada"). No se hizo en esta pasada.
+- **Pantalla P-03 (hecha).** `alta-residente.ts`, `alta-residente.service.ts`, `alta-residente.module.ts` (NgModule propio, solo módulos de Material que ya usaba la aplicación). Visible para el Administrador o con "modificar" en residentes (los dos endpoints lo piden). Formulario reactivo con los mismos obligatorios, largos y formatos que `AltaResidenteValidator`; lista encadenada Residencia, Habitación, Cama con `available-beds` (solo camas libres; cambiar la residencia o la habitación borra lo elegido debajo); cartel efímero con el `mensaje` del backend; errores 400 junto a su campo; 404/409 de la cama junto al campo Cama, recargando las camas libres sin perder los datos personales; botón deshabilitado mientras guarda. Tras un alta el formulario queda limpio con la misma residencia elegida. Compartidos tocados: `app-module.ts` (importa `AltaResidenteModule`) y `app.html` (un bloque `<app-alta-residente />`). Para listar residencias reutiliza `ResidenciasService.listar` de HU12 sin modificarlo.
+- Pantalla: el selector de residencias filtra `unitType = residencia` (**Estimado**: el campo se llama "Residencia" en P-03; el backend no restringe kioscos, ver la pregunta de Kiosco más arriba).
+- Pantalla: se agregó el campo Email, que la maqueta P-03 no muestra pero el SSD 03 y el backend sí aceptan (opcional).
+- Pantalla: la cuota se escribe con coma o punto decimal, sin separador de miles ("300,50" o "300.50"); se envía como número JSON con hasta 2 decimales, que el backend lee como `decimal` exacto (verificado con 300,50 y 9.999.999.999,99 en la prueba de humo).
+- Pantalla: la fecha de inicio usa el selector de fecha del navegador (`input type="date"`) para no sumar el datepicker de Material al bundle.
+- **Pregunta:** el selector de residencias usa `GET /api/business-units`, que pide "ver" en el módulo residencias. Alguien con "modificar" en residentes pero sin "ver" en residencias ve el formulario con la lista de residencias vacía (y un cartel rojo de permiso). ¿Se le da "ver" en residencias a quien da altas, o `available-beds`/otro endpoint de residentes devuelve también las residencias?
+- Prueba de humo local (13/12, base vacía con schema.sql y las residencias, habitaciones y camas de seed-test.sql, API en :5016): con el mismo cuerpo que arma la pantalla, alta 201 con cuota 300,50 guardada como 300.50, segunda alta en la misma cama 409 "Esa cama está ocupada (C1 de la habitación H2): elegí otra", 400 con `errores` de `firstName` y `email`, y la cama asignada deja de aparecer en `available-beds`. La pantalla en el navegador no se probó a mano (sin E2E todavía).
 - Open questions de la spec: la sección 7 figura como RESUELTO (Deducido); las preguntas de arriba son nuevas, surgidas al implementar.
