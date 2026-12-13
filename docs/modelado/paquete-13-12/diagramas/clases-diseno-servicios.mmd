@@ -1,0 +1,74 @@
+classDiagram
+  class AuthService {
+    <<service>>
+    +IniciarSesion(userName string, password string) LoginResult
+  }
+  class UserService {
+    <<service>>
+    +CrearUsuario(userName string, password string) int
+    +AsignarPermisos(userId int, permisos List~ModulePermission~) void
+  }
+  class PermissionChecker {
+    <<service>>
+    +Puede(userId int, moduleCode string, accion Accion) bool
+  }
+  class ResidentService {
+    <<service>>
+    +RegistrarResidente(ficha ResidentDto, bedId int, startDate date) int
+    +CambiarCama(residentId int, bedId int, fecha date) void
+    +DarDeBaja(residentId int, endDate date) void
+  }
+  class FeeService {
+    <<service>>
+    +GenerarCuotas(period date) GenerationSummary
+    +ActualizarCuotaEnBloque(valorActual decimal, valorNuevo decimal) int
+  }
+  class CollectionService {
+    <<service>>
+    +RegistrarCobranza(dto CollectionDto) int
+    +AplicarCobranza(cashMovementId int, aplicaciones List~Application~) void
+  }
+  class CashService {
+    <<service>>
+    +RegistrarMovimiento(dto CashMovementDto) int
+    +EditarMovimiento(id int, dto CashMovementDto) void
+    +AnularMovimiento(id int, userId int) void
+  }
+  class TaxServiceService {
+    <<service>>
+    +CargarPeriodo(taxServiceId int, period date, amount decimal) int
+    +RegistrarPago(chargeId int, businessUnitId int, paidAmount decimal, paidDate date) void
+  }
+  class ReportService {
+    <<service>>
+    +CuadroDeDeuda(fecha date) DebtReport
+    +ListadoIngresosEgresos(desde date, hasta date) List~CashRow~
+    +ExportarExcel(desde date, hasta date) byte[]
+  }
+  class IRepository~T~ {
+    <<interface>>
+    +ObtenerPorId(id int) T
+    +Agregar(entidad T) void
+  }
+  class CuotaMensual {
+    <<entity>>
+    +AplicarCobranza(monto decimal) void
+  }
+  class CashMovement {
+    <<entity>>
+    +Anular(userId int, ahora datetime) void
+  }
+  class Accion {
+    <<enumeration>>
+    Ver
+    Modificar
+  }
+  UserService --> PermissionChecker
+  ResidentService --> IRepository
+  FeeService --> CuotaMensual
+  CollectionService --> CuotaMensual
+  CashService --> CashMovement
+  CashService --> PermissionChecker
+  TaxServiceService --> CashService
+  ReportService --> IRepository
+  PermissionChecker --> Accion

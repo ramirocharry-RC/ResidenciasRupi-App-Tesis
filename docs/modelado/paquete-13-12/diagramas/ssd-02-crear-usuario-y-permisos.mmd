@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor A as Administrador
+  participant S as :SistemaRupi
+  A->>S: crearUsuario(userName: string, password: string)
+  alt userName libre
+    S-->>A: userId (sin permisos)
+  else userName ya existe
+    S-->>A: error "El usuario ya existe"
+  end
+  A->>S: asignarPermisos(userId: int, permisos: lista de (moduleCode: string, canView: bool, canModify: bool))
+  S-->>A: permisos guardados
+  Note over S: canModify implica canView.<br/>Se validan en el backend en cada operación.

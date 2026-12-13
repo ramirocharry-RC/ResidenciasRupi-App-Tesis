@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> ConReserva: registrarReserva [cama libre]
+  [*] --> Activo: registrarAlta [cama libre]
+  ConReserva --> Activo: registrarAlta [cama reservada para el mismo residente]
+  Activo --> Activo: cambiarCama [cama destino libre]
+  Activo --> Inactivo: registrarBaja [residente confirma baja]
+  Inactivo --> [*]
