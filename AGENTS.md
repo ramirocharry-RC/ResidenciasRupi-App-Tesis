@@ -3,6 +3,7 @@
 Sistema de gestión de Residencias Rupi (Córdoba). Trabajo integrador de Práctica Profesional, Grupo 23. Metodología: Estudio preliminar, Planificación, Relevamiento y Diagnóstico siguen la metodología clásica de Lardent. Desde Diseño en adelante se trabaja con SDD (Spec-Driven Development) y el repositorio en GitHub; el marco de Diseño sigue siendo el clásico y Scrum (sprints) se aplica en Implementación. Con SDD: primero la spec y los criterios, después los tests en rojo, después el código.
 
 ## Antes de tocar nada
+0. Leé `docs/roles.md` (BMAD Method instalado) y declará tu rol: quien escribe no revisa lo suyo; el QA escribe tests, el Ingeniero jefe solo lee; solo Ramiro mergea.
 1. Leé `docs/glosario.md` (vocabulario del dominio) y `docs/definition-of-done.md`.
 2. Leé la spec de la historia en `docs/specs/` y la historia en `docs/historias/`.
 3. Si hay algo en `open_questions` de la spec, NO lo resuelvas por tu cuenta: dejalo anotado en "Decisiones" de la historia y preguntá.
