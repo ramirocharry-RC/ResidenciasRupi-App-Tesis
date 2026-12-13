@@ -114,10 +114,10 @@ export function detalleLegible(r: RegistroHistorial): string {
               } @else if (form.controls.hasta.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" data-campo="usuario">
-              <mat-label>Usuario (id)</mat-label>
+              <mat-label>Quién lo hizo (id)</mat-label>
               <input matInput type="number" min="1" step="1" formControlName="usuario" placeholder="Todos" />
               @if (form.controls.usuario.errors?.['positivo']) {
-                <mat-error>El usuario debe ser un número mayor que 0</mat-error>
+                <mat-error>El id de quién lo hizo debe ser un número mayor que 0</mat-error>
               } @else if (form.controls.usuario.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" data-campo="residencia">
