@@ -40,20 +40,26 @@ jobs:
           nohup dotnet src/backend/Rupi.Api/bin/Release/net10.0/Rupi.Api.dll > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf "$URL_API/openapi/v1.json" -o openapi.json && break; sleep 2; done
           test -s openapi.json
-      - name: Fuzzing con Schemathesis (sin errores 5xx)
+      - name: Iniciar sesión una vez (el login admite 5 intentos por minuto)
         run: |
-          pip install schemathesis==4.35.3
           TOKEN=$(curl -sf -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
             -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" | python -c "import sys,json;print(json.load(sys.stdin)['token'])")
           echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: Fuzzing con Schemathesis (sin errores 5xx)
+        run: |
+          pip install schemathesis==4.35.3
           # Con sesión de administrador (alcanza todo el API) y sin sesión (debe dar 401, nunca 5xx).
           schemathesis run openapi.json --url "$URL_API" -H "Authorization: Bearer $TOKEN" --checks not_a_server_error --max-examples 200
           schemathesis run openapi.json --url "$URL_API" --checks not_a_server_error --max-examples 100
-      - name: Escaneo OWASP ZAP de la API (contra el contrato OpenAPI)
+      - name: Escaneo OWASP ZAP de la API con sesión de administrador
         run: |
           mkdir -p zap && chmod 777 zap
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-api-scan.py -t "$URL_API/openapi/v1.json" -f openapi -J zap.json -r zap.html -I
+          # Imagen fijada por resumen (la versión "stable" del 13/12/2026). El token se manda en cada pedido (regla "replacer" de ZAP).
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-api-scan.py -t "$URL_API/openapi/v1.json" -f openapi -J zap.json -r zap.html -I \
+            -z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Authorization -config replacer.full_list(0).replacement=Bearer\ $TOKEN"
       - name: Fallar si ZAP encontró alertas de riesgo alto
         run: |
           python - <<'PY'
