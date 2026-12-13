@@ -118,11 +118,12 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     await crear(page, nombre());
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     // Esperado por la spec de sesión (token de 60 min, sin renovación): al vencer, volver al inicio de sesión.
-    await expect.soft(page.getByLabel('Usuario'), 'tras un 401 la app debería volver al login').toBeVisible({ timeout: 3000 });
+    await expect.soft(page.getByLabel('Usuario', { exact: true }), 'tras un 401 la app debería volver al login').toBeVisible({ timeout: 3000 });
     await page.unroute('**/api/usuarios');
   });
 
   test('servidor caído: mensaje amable, sin pantalla rota', async () => {
+    await conSesion(page); // la prueba anterior cierra la sesión (401): volver a ingresar
     await page.route('**/api/usuarios', (r) => r.abort());
     await crear(page, nombre());
     await expect(page.locator('mat-snack-bar-container').first()).toContainText('No se pudo conectar');
@@ -132,7 +133,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
   test('botón Atrás después de Salir no vuelve a mostrar la pantalla del administrador', async () => {
     if (!(await page.getByRole('button', { name: 'Salir' }).isVisible())) await ingresar(page);
     await page.getByRole('button', { name: 'Salir' }).click();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
+    await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
     await page.goBack().catch(() => undefined);
     await page.goForward().catch(() => undefined);
     await expect(page.getByText('Administrador: acceso total.')).toHaveCount(0);
