@@ -198,7 +198,7 @@ public class AtaqueProfesorTests : IDisposable
 
     // A7 métodos y rutas
     [Theory]
-    [InlineData("GET", "/api/usuarios")]
+    [InlineData("PATCH", "/api/usuarios")] // GET /api/usuarios ahora es la lista paginada (ver PaginacionTests)
     [InlineData("DELETE", "/api/usuarios/1")]
     [InlineData("PUT", "/api/usuarios")]
     [InlineData("GET", "/api/auth/login")]
