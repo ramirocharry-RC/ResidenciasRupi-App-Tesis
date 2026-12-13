@@ -7,7 +7,7 @@
 | Spec | [Spec-E1-Usuarios.md, sección HU19](../specs/Spec-E1-Usuarios.md) |
 | Puntos | 3 (Estimado) · Must (propuesto) |
 | Módulo / permiso | `auditoria` · ver (por defecto solo el Administrador) |
-| Estado | Backend implementado con tests en verde. Pantalla pendiente. Pendiente de revisión (QA, revisión de código, Ingeniero jefe) y de aprobación de Ramiro |
+| Estado | Backend y pantalla Angular implementados con tests en verde. Pendiente de revisión (QA, revisión de código, Ingeniero jefe) y de aprobación de Ramiro |
 
 **1. Historia.** Como Administrador quiero consultar el historial de acciones (quién hizo qué y cuándo, con el valor anterior y el nuevo) para saber quién fue ante un error (ADR-006).
 
@@ -36,7 +36,7 @@ Los cuatro se vieron en rojo antes del código (commit de tests separado).
 - No hay ninguna ruta para modificar ni borrar registros: PUT/PATCH/DELETE/POST sobre `/api/audit-log` dan 405 y sobre `/api/audit-log/{id}` dan 404, sin efecto. Además la base ya lo rechaza con el trigger `trg_audit_log_inmutable` (ADR-006, ya estaba en main); el test CA4 lo comprueba.
 - Esta historia no modifica datos, así que no escribe filas en audit_log ni muestra cartel de acción; el mensaje de CA3 se muestra cuando no hay resultados.
 
-**5. No incluye.** Revertir acciones desde el historial. Purga o retención del historial (pregunta abierta, ver 7). Pantalla (pendiente, ver 7).
+**5. No incluye.** Revertir acciones desde el historial. Purga o retención del historial (pregunta abierta, ver 7).
 
 **6. Datos de prueba** (inventados, cargados por el test): 3 acciones de 2 usuarios (`admin_test`, `operador_test`) en 2 residencias ("Residencia historial 1" y "2"): una anulación de caja, una modificación de cuota de residente (300,00 → 350,00) a las 23:30 de Córdoba (ya es el día siguiente en UTC) y un alta de habitación.
 
@@ -49,4 +49,6 @@ Los cuatro se vieron en rojo antes del código (commit de tests separado).
 - Residencia: se devuelve `businessUnitId`, no el nombre, porque la entidad de residencias la agregan otras ramas; mostrar el nombre queda para cuando esté en main.
 - Valores no convertibles en la consulta (por ejemplo `from=abc`) dan el 400 automático de ASP.NET Core, con texto en inglés, igual que el resto del API hoy.
 - **Pregunta (CA4):** la protección en la base ya existe (trigger de ADR-006); no se agregó nada al esquema. Confirmar si alcanza o se quiere algo más (por ejemplo, revocar UPDATE/DELETE al usuario de la aplicación).
-- **Pendiente:** pantalla del historial en Angular (filtros, lista, mensaje de vacío) y agregar `auditoria` a la lista de módulos de la pantalla de permisos (hoy Estimado, sin `auditoria`).
+- **Pantalla (hecha).** `src/frontend/src/app/historial.ts` y `historial.module.ts` (NgModule propio, Angular Material, maqueta P-09), pruebas en `historial.spec.ts` (Vitest, vistas en rojo antes del código). Filtros desde, hasta (fechas), usuario y residencia por id (no hay todavía un endpoint para listar usuarios ni residencias); validados en el formulario (hasta ≥ desde, ids enteros > 0) y en el backend. Lista paginada (Anterior/Siguiente, "Página n de m") con fecha y hora de Córdoba tal como la manda el backend, usuario, acción, tabla #registro, residencia #id y "campo: anterior → nuevo" (sí/no para booleanos) o el `detalle` tal cual. Sin resultados muestra el `mensaje` del backend. Los errores (400, 403, sin conexión) van en el cartel efímero con el `mensaje` y, si corresponden a un campo, junto al campo. Botón deshabilitado y un solo pedido mientras consulta. Se ve si la sesión es de Administrador o tiene "ver" en `auditoria`; no consulta sola al abrir: se toca Buscar (**Deducido**).
+- `auditoria` agregado a `MODULOS` (`auth.service.ts`), la lista fija que usa la pantalla de permisos (`usuarios.ts`), para que el Administrador pueda darle "ver" a otro usuario.
+- **Nota:** el backend devuelve `errores` como lista de textos (no `{campo, mensaje}`); la pantalla ubica el campo por el texto del mensaje y también acepta `{campo, mensaje}` si se unifica ese formato.

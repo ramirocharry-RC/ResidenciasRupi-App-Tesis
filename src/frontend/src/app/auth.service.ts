@@ -5,9 +5,10 @@ export interface ModuloPermiso { moduleCode: string; canView: boolean; canModify
 export interface Sesion { token: string; usuario: string; esAdministrador: boolean; modulos: ModuloPermiso[]; }
 export interface Cartel { tipo: 'ok' | 'error'; texto: string; }
 
-/** Módulos del sistema (Estimado: salen de los módulos del backlog; la lista final se confirma con el diseño). */
+/** Módulos del sistema (Estimado: salen de los módulos del backlog; la lista final se confirma con el diseño).
+ * `auditoria` (HU19): el Administrador puede darle "ver" del historial de acciones a otro usuario. */
 export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes', 'cuotas', 'caja',
-  'impuestos', 'informes', 'empleados', 'configuracion'];
+  'impuestos', 'informes', 'empleados', 'configuracion', 'auditoria'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
