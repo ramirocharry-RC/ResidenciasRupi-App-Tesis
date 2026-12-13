@@ -21,6 +21,8 @@ builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddValidatorsFromAssemblyContaining<CrearUsuarioValidator>();
 builder.Services.AddHostedService<AdminInicial>();
 builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
     o.MapInboundClaims = false;
@@ -74,6 +76,8 @@ app.UseExceptionHandler(manejador => manejador.Run(async ctx =>
     await ctx.Response.WriteAsJsonAsync(new { mensaje = "Ocurrió un error inesperado. Probá de nuevo en unos minutos", codigo });
 }));
 app.UseRateLimiter();
+// Contrato OpenAPI para pruebas automáticas (Schemathesis, OWASP ZAP). Solo fuera de producción.
+if (!app.Environment.IsProduction()) app.UseSwagger(o => o.RouteTemplate = "openapi/{documentName}.json");
 app.UseAuthentication();
 app.MapControllers();
 app.Run();
