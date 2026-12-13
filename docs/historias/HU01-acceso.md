@@ -60,3 +60,8 @@ Ver [plan-HU01.md](../plan/plan-HU01.md).
 
 ## Trabajo diferido / preguntas abiertas
 Las 4 preguntas de `open_questions` de la spec (intentos, contraseñas, duración de sesión, inactivar usuarios).
+
+## Seguridad (matriz ASVS del QA)
+- **Salir invalida el token en el servidor** (`POST /api/auth/logout`): el `jti` queda en `revoked_tokens` hasta que vence el token y se rechaza en cada pedido (OWASP ASVS 3.3.1). La tabla es de soporte de seguridad, no una entidad del negocio. Otras sesiones del mismo usuario siguen valiendo.
+- **PBKDF2-HMAC-SHA512 con 210 000 iteraciones** (mínimo OWASP). Los hashes viejos de 100 000 se actualizan solos al ingresar.
+- **Eventos de seguridad** en el registro (categoría `Rupi.Seguridad`): `login_fallido` (usuario recortado y sin caracteres de control, nunca la clave) y los 401, 403 y 429 con método, ruta e IP.

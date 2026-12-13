@@ -63,7 +63,12 @@ export class AuthService {
     return true;
   }
 
-  cerrarSesion() { this.sesion.set(null); this.mostrar({ tipo: 'ok', texto: 'Sesión cerrada' }); }
+  /** Salir: el servidor invalida el token (ya no sirve aunque no haya vencido) y luego se limpia la sesión local. */
+  async cerrarSesion() {
+    await this.llamar('POST', '/api/auth/logout');
+    this.sesion.set(null);
+    this.mostrar({ tipo: 'ok', texto: 'Sesión cerrada' });
+  }
 
   crearUsuario(userName: string, password: string): Promise<number | null> {
     return this.unaSola(() => this.crearUsuarioSinGuarda(userName, password), null);

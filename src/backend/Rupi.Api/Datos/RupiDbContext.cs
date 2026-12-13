@@ -8,11 +8,14 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<PermisoModulo> Permisos => Set<PermisoModulo>();
     public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
+    public DbSet<TokenRevocado> TokensRevocados => Set<TokenRevocado>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Usuario>().ToTable("users");
         b.Entity<PermisoModulo>().ToTable("user_module_permissions");
+        b.Entity<TokenRevocado>().ToTable("revoked_tokens").HasKey(x => x.Jti);
+        b.Entity<TokenRevocado>().Property(x => x.ExpiresAt).HasColumnType("timestamp without time zone");
         b.Entity<RegistroAuditoria>().ToTable("audit_log").Property(x => x.ActionAt).HasColumnType("timestamp without time zone");
     }
 }

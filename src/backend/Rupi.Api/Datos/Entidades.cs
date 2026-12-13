@@ -29,3 +29,9 @@ public class RegistroAuditoria
     public int? BusinessUnitId { get; set; }
     public string? Detail { get; set; }
 }
+
+public class TokenRevocado
+{
+    public string Jti { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+}
