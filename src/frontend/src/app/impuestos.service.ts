@@ -35,20 +35,9 @@ export class ImpuestosService {
   /** Hay un alta, una baja o una carga en curso: los botones se deshabilitan y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  /** Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar). */
+  private llamar(metodo: string, url: string, cuerpo?: unknown) {
+    return this.auth.llamar(metodo, url, cuerpo);
   }
 
   /** Una sola acción que guarda a la vez (protege del doble clic). Si ya hay una en curso, no envía nada. */
@@ -61,12 +50,13 @@ export class ImpuestosService {
   /** Consulta una lista; si falla muestra el cartel y devuelve el mensaje en `error` (con `datos` vacío). */
   private async consulta<T>(url: string, siFalla: string): Promise<{ datos: T[]; error: string }> {
     const r = await this.llamar('GET', url);
-    if (!r.ok || !Array.isArray(r.datos)) {
+    if (r.vencida) return { datos: [], error: '' };
+    if (!r.ok || !Array.isArray(r.datos?.items)) {
       const error = r.datos?.mensaje ?? siFalla;
       this.auth.mostrar({ tipo: 'error', texto: error });
       return { datos: [], error };
     }
-    return { datos: r.datos as T[], error: '' };
+    return { datos: r.datos.items as T[], error: '' };
   }
 
   private async lista<T>(url: string, siFalla: string): Promise<T[]> {
@@ -75,7 +65,7 @@ export class ImpuestosService {
 
   /** HU09a: impuestos y servicios activos. */
   listar(): Promise<ImpuestoServicio[]> {
-    return this.lista('/api/tax-services', 'No se pudieron cargar los impuestos y servicios');
+    return this.lista('/api/tax-services?tamano=100', 'No se pudieron cargar los impuestos y servicios');
   }
 
   /**
@@ -83,7 +73,7 @@ export class ImpuestosService {
    * para mostrarlo en lugar de "No hay nada para pagar" (una lista vacía no es lo mismo que una que no cargó).
    */
   paraPagar(): Promise<{ datos: CargoParaPagar[]; error: string }> {
-    return this.consulta('/api/charges/to-pay', 'No se pudo cargar la lista Para pagar');
+    return this.consulta('/api/charges/to-pay?tamano=100', 'No se pudo cargar la lista Para pagar');
   }
 
   /**
@@ -91,13 +81,14 @@ export class ImpuestosService {
    * sin cartel y la pantalla usa las residencias de los impuestos ya cargados.
    */
   async unidades(): Promise<UnidadGestion[] | null> {
-    const r = await this.llamar('GET', '/api/business-units');
-    return r.ok && Array.isArray(r.datos) ? (r.datos as UnidadGestion[]) : null;
+    const r = await this.llamar('GET', '/api/business-units?tamano=100');
+    return r.ok && Array.isArray(r.datos?.items) ? (r.datos.items as UnidadGestion[]) : null;
   }
 
   /** HU09d CA2 y CA3: cuenta corriente (sin movimientos, saldo cero). */
   async cuenta(id: number): Promise<CuentaCorriente | null> {
     const r = await this.llamar('GET', `/api/tax-services/${id}/account`);
+    if (r.vencida) return null;
     if (!r.ok) {
       this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudo abrir la cuenta corriente' });
       return null;
@@ -105,7 +96,8 @@ export class ImpuestosService {
     return r.datos as CuentaCorriente;
   }
 
-  private resultado(r: { ok: boolean; estado: number; datos: any }, siOk: string, siFalla: string): ResultadoAccion {
+  private resultado(r: { ok: boolean; estado: number; datos: any; vencida?: boolean }, siOk: string, siFalla: string): ResultadoAccion {
+    if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
     const mensaje = r.datos?.mensaje ?? (r.ok ? siOk : siFalla);
     this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
     return { ok: r.ok, estado: r.estado, mensaje, errores: Array.isArray(r.datos?.errores) ? r.datos.errores : [] };
@@ -131,6 +123,7 @@ export class ImpuestosService {
   cargar(id: number, period: string, dueDate: string, amount: number, confirmarImporteCero: boolean): Promise<ResultadoAccion> {
     return this.unaSola(async () => {
       const r = await this.llamar('POST', `/api/tax-services/${id}/charges`, { period, dueDate, amount, confirmarImporteCero });
+      if (r.vencida) return this.resultado(r, '', '');
       if (r.estado === 409 && r.datos?.requiereConfirmacion) {
         return { ok: false, estado: 409, mensaje: r.datos.mensaje ?? 'El importe es cero. ¿Cargarlo igual?', errores: [],
           requiereConfirmacion: true };

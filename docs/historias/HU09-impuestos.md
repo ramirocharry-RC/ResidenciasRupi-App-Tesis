@@ -79,3 +79,8 @@ Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la imp
 - **Residencias del alta** (Deducido): se piden a `GET /api/business-units`, que exige "ver" en residencias. Si el usuario no lo tiene, el selector ofrece las residencias de los ítems ya cargados (sin cartel de error). Pregunta para Ramiro: ¿quien tiene "modificar" en impuestos debería poder ver la lista de residencias sin permiso en residencias?
 - **Tests de la pantalla**: `src/frontend/src/app/impuestos.spec.ts` (Vitest, 25 pruebas: listas, validaciones, error junto al campo, carteles, 409 por movimientos, confirmación al quitar y ante importe cero, cuenta corriente con y sin movimientos, doble clic y permisos; más selector de mes y año, y error de "Para pagar" en lugar de la lista vacía). Vistas en rojo en el commit test previo; las 4 de la segunda revisión, vistas en rojo antes del arreglo.
 - Preguntas abiertas de la spec: ninguna en HU09a, HU09b ni HU09d.
+
+## Adaptación a main (13/12)
+- Pedidos por `AuthService.llamar` (cookie HttpOnly + `X-Rupi-Csrf`; un 401 cierra la sesión). Sin Bearer.
+- `GET /api/tax-services` y `GET /api/charges/to-pay` paginados (20 por defecto, tope 100; página inválida = 400); la pantalla pide `tamano=100`. La cuenta corriente de un servicio (`/account`) no se pagina: tiene una carga por mes.
+- `ck_charge_amounts` pasa a `amount >= 0`: HU09b permite cargar un importe cero con confirmación, y la restricción `> 0` agregada en el PR 28 lo impedía (el test HU09b_Carga_ImporteCero_PideConfirmacion lo detectó).

@@ -16,7 +16,11 @@ public class ImpuestosController(ImpuestoService impuestos, IValidator<CrearImpu
     private const string Modulo = "impuestos";
 
     [HttpGet("tax-services"), RequiereModulo(Modulo, Permiso.Ver)]
-    public async Task<IActionResult> Listar(bool incluirInactivos = false) => Ok(await impuestos.Listar(incluirInactivos));
+    public async Task<IActionResult> Listar(bool incluirInactivos = false, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        return error is not null ? BadRequest(new { mensaje = error }) : Ok(await impuestos.Listar(incluirInactivos, p, t));
+    }
 
     [HttpPost("tax-services"), RequiereModulo(Modulo, Permiso.Modificar)]
     public async Task<IActionResult> Crear(CrearImpuestoServicioRequest pedido)
@@ -52,7 +56,11 @@ public class ImpuestosController(ImpuestoService impuestos, IValidator<CrearImpu
     }
 
     [HttpGet("charges/to-pay"), RequiereModulo(Modulo, Permiso.Ver)]
-    public async Task<IActionResult> ParaPagar() => Ok(await impuestos.ParaPagar());
+    public async Task<IActionResult> ParaPagar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        return error is not null ? BadRequest(new { mensaje = error }) : Ok(await impuestos.ParaPagar(p, t));
+    }
 
     /// <summary>Cada error señala su campo, con el nombre que usa el JSON del pedido (como HU12a).</summary>
     private BadRequestObjectResult Invalido(ValidationResult v) => BadRequest(new

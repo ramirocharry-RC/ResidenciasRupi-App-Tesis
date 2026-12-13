@@ -31,12 +31,17 @@ public class ImpuestoService(RupiDbContext db)
 
     private static string Pesos(decimal importe) => "$ " + importe.ToString("#,##0.00", FormatoPesos);
 
-    public Task<List<ImpuestoServicioDto>> Listar(bool incluirInactivos) =>
-        (from s in db.ImpuestosServicios.AsNoTracking()
-         join u in db.Unidades.AsNoTracking() on s.BusinessUnitId equals u.Id
-         where incluirInactivos || s.IsActive
-         orderby u.Name, s.Name
-         select new ImpuestoServicioDto(s.Id, s.BusinessUnitId, u.Name, s.Name, s.ServiceType, s.IsActive)).ToListAsync();
+    public async Task<ListaPaginada<ImpuestoServicioDto>> Listar(bool incluirInactivos, int pagina, int tamano)
+    {
+        var consulta = from s in db.ImpuestosServicios.AsNoTracking()
+                       join u in db.Unidades.AsNoTracking() on s.BusinessUnitId equals u.Id
+                       where incluirInactivos || s.IsActive
+                       orderby u.Name, s.Name, s.Id
+                       select new ImpuestoServicioDto(s.Id, s.BusinessUnitId, u.Name, s.Name, s.ServiceType, s.IsActive);
+        var total = await consulta.CountAsync();
+        var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
+        return new ListaPaginada<ImpuestoServicioDto>(items, total, pagina, tamano);
+    }
 
     public async Task<Resultado> Crear(int actorId, int unidadId, string nombre, string tipo)
     {
@@ -120,13 +125,18 @@ public class ImpuestoService(RupiDbContext db)
     }
 
     /// <summary>HU09d CA1: cargos pendientes (sin pago) ordenados por vencimiento.</summary>
-    public Task<List<ParaPagarDto>> ParaPagar() =>
-        (from c in db.CargosImpuestos.AsNoTracking()
-         join s in db.ImpuestosServicios.AsNoTracking() on c.TaxServiceId equals s.Id
-         join u in db.Unidades.AsNoTracking() on s.BusinessUnitId equals u.Id
-         where c.PaidDate == null
-         orderby c.DueDate, c.Id
-         select new ParaPagarDto(c.Id, s.Id, s.Name, s.ServiceType, u.Id, u.Name, c.Period, c.DueDate, c.Amount)).ToListAsync();
+    public async Task<ListaPaginada<ParaPagarDto>> ParaPagar(int pagina, int tamano)
+    {
+        var consulta = from c in db.CargosImpuestos.AsNoTracking()
+                       join s in db.ImpuestosServicios.AsNoTracking() on c.TaxServiceId equals s.Id
+                       join u in db.Unidades.AsNoTracking() on s.BusinessUnitId equals u.Id
+                       where c.PaidDate == null
+                       orderby c.DueDate, c.Id
+                       select new ParaPagarDto(c.Id, s.Id, s.Name, s.ServiceType, u.Id, u.Name, c.Period, c.DueDate, c.Amount);
+        var total = await consulta.CountAsync();
+        var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
+        return new ListaPaginada<ParaPagarDto>(items, total, pagina, tamano);
+    }
 
     /// <summary>HU09d CA2 y CA3: cargas y pagos del servicio con saldo acumulado (cargas menos pagos).
     /// Si el pago supera la carga, el excedente figura como interés (HU09c, PDF p. 58), así el saldo no queda negativo.</summary>
