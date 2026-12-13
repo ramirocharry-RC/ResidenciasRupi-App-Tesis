@@ -13,6 +13,15 @@ export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes',
 export class AuthService {
   readonly sesion = signal<Sesion | null>(null);
   private readonly snackBar = inject(MatSnackBar);
+  /** Hay un pedido que guarda en curso: los botones de guardar se deshabilitan y un segundo clic no envía nada. */
+  readonly ocupado = signal(false);
+
+  /** Ejecuta una acción que guarda, una sola vez a la vez (protege del doble clic). Si ya hay una en curso, no hace nada. */
+  private async unaSola<T>(accion: () => Promise<T>, alIgnorar: T): Promise<T> {
+    if (this.ocupado()) return alIgnorar;
+    this.ocupado.set(true);
+    try { return await accion(); } finally { this.ocupado.set(false); }
+  }
 
   /**
    * Cartel con la acción realizada. Es efímero (decisión de Ramiro 13/12): el snackbar de Angular Material
@@ -42,7 +51,11 @@ export class AuthService {
     }
   }
 
-  async iniciarSesion(userName: string, password: string): Promise<boolean> {
+  iniciarSesion(userName: string, password: string): Promise<boolean> {
+    return this.unaSola(() => this.iniciarSesionSinGuarda(userName, password), false);
+  }
+
+  private async iniciarSesionSinGuarda(userName: string, password: string): Promise<boolean> {
     const r = await this.llamar('POST', '/api/auth/login', { userName, password });
     if (!r.ok) { this.mostrar({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudo iniciar sesión' }); return false; }
     this.sesion.set(r.datos as Sesion);
@@ -52,13 +65,21 @@ export class AuthService {
 
   cerrarSesion() { this.sesion.set(null); this.mostrar({ tipo: 'ok', texto: 'Sesión cerrada' }); }
 
-  async crearUsuario(userName: string, password: string): Promise<number | null> {
+  crearUsuario(userName: string, password: string): Promise<number | null> {
+    return this.unaSola(() => this.crearUsuarioSinGuarda(userName, password), null);
+  }
+
+  private async crearUsuarioSinGuarda(userName: string, password: string): Promise<number | null> {
     const r = await this.llamar('POST', '/api/usuarios', { userName, password });
     this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo crear el usuario' });
     return r.ok ? r.datos.id : null;
   }
 
-  async asignarPermisos(id: number, permisos: ModuloPermiso[]) {
+  asignarPermisos(id: number, permisos: ModuloPermiso[]): Promise<void> {
+    return this.unaSola(() => this.asignarPermisosSinGuarda(id, permisos), undefined);
+  }
+
+  private async asignarPermisosSinGuarda(id: number, permisos: ModuloPermiso[]): Promise<void> {
     const r = await this.llamar('PUT', `/api/usuarios/${id}/permisos`, permisos);
     this.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudieron guardar los permisos' });
   }

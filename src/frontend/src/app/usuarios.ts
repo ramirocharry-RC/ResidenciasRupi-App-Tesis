@@ -17,7 +17,7 @@ import { AuthService, MODULOS } from './auth.service';
       @if (form.controls.password.touched && form.controls.password.invalid) {
         <small class="error">La contraseña debe tener 12 caracteres o más</small>
       }
-      <button type="submit" [disabled]="form.invalid">Crear usuario</button>
+      <button type="submit" [disabled]="form.invalid || auth.ocupado()">Crear usuario</button>
     </form>
 
     @if (creadoId() !== null) {
@@ -33,13 +33,13 @@ import { AuthService, MODULOS } from './auth.service';
             </tr>
           }
         </table>
-        <button type="submit">Guardar permisos</button>
+        <button type="submit" [disabled]="auth.ocupado()">Guardar permisos</button>
       </form>
     }
   `,
 })
 export class Usuarios {
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly modulos = MODULOS;
   readonly creadoId = signal<number | null>(null);

@@ -25,14 +25,14 @@ import { AuthService } from './auth.service';
               <mat-error>La contraseña es obligatoria</mat-error>
             }
           </mat-form-field>
-          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">Ingresar</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || auth.ocupado()">Ingresar</button>
         </form>
       </mat-card-content>
     </mat-card>
   `,
 })
 export class Login {
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   readonly form = inject(FormBuilder).nonNullable.group({
     userName: ['', [Validators.required, Validators.maxLength(20)]],
     password: ['', Validators.required],
