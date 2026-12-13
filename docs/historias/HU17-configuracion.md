@@ -62,6 +62,14 @@ Los 8 tests se vieron en rojo (404, sin endpoints) en el commit de tests, antes 
 
 Además, `HU17b_AgregaMoneda_Administrador_QuedaDisponibleCaja` comprueba ahora que el 400 señala el campo (`errores[0].campo = "code"`).
 
+**Tests agregados por la revisión QA del PR #33** (cada uno se vio en rojo antes del arreglo; ver sección 7):
+
+| Test | Dónde | Qué cubre | Estado |
+|---|---|---|---|
+| `HU17a_EditarGrupo_SinIsHeader_Rechaza400SinTocarLaCabecera` | `ConfiguracionTests.cs` | editar un grupo sin `isHeader` da 400 con `errores[{campo: "isHeader"}]` y no pisa la cabecera ni audita | Verde |
+| editar una fila, inactivarla y después guardar no deshace el cambio de estado (revisión QA del PR #33) | `configuracion.spec.ts` | Editar, Inactivar la misma fila y Guardar manda `isActive` nuevo (grupos y cuentas) | Verde |
+| editar una operación, eliminarla (sin movimientos el backend la inactiva) y guardar no la reactiva | `configuracion.spec.ts` | mismo caso con "Eliminar" de operaciones | Verde |
+
 ## 4. Notas de desarrollo
 - Tablas: `cash_operation_groups`, `cash_operations`, `currencies`, `bank_accounts` (sin cambios en `schema.sql`). `cash_movements` solo se consulta (SQL directo) para saber si algo está en uso; no se le agregó entidad, porque es de HU04.
 - Endpoints:
@@ -86,10 +94,10 @@ Decisiones (rótulo entre paréntesis; todas revisables por Ramiro):
 - Las listas para registrar caja (`/disponibles`) ofrecen solo operaciones activas **de grupos activos**: si el grupo deja de ofrecerse, sus operaciones tampoco. Tampoco se puede crear una operación (ni mover una) a un grupo inactivo: 409. (Deducido de CA3.)
 - Quien tiene permiso en Caja puede **leer** los catálogos disponibles (los necesita para registrar movimientos); mantenerlos exige modificar en configuracion. (Deducido.)
 - Código de moneda: 3 letras ASCII, se guarda en mayúsculas (ISO 4217) y es único sin distinguir mayúsculas; repetido → 409. (Estimado en lo de mayúsculas.)
-- `isIncome` (grupo) e `isCash` (operación) son obligatorios en el alta; `isHeader` (cabecera) es opcional y vale `false` si no se envía. Se guardan tal cual: esta historia **no decide** cómo HU04 usa `is_cash`, `channel` ni `is_income` (preguntas abiertas de `spec-HU04-caja.md`). (Deducido.)
-- Menú: sin entidad propia (spec HU17b, resuelto); `GET /api/menu` lee los permisos de la base en cada llamada, así un cambio de permisos se refleja sin volver a iniciar sesión. Para el Administrador devuelve `esAdministrador: true` (acceso total), igual que el login.
+- `isIncome` (grupo) e `isCash` (operación) son obligatorios en el alta; `isHeader` (cabecera) es opcional en el alta y vale `false` si no se envía. En la **edición** de un grupo `isHeader` es obligatorio (400 "Indicá si el grupo es cabecera"), igual que `isIncome` e `isActive`, para no pisar la cabecera con `false` (revisión QA del PR #33). Se guardan tal cual: esta historia **no decide** cómo HU04 usa `is_cash`, `channel` ni `is_income` (preguntas abiertas de `spec-HU04-caja.md`). (Deducido.)
+- Menú: sin entidad propia (spec HU17b, resuelto); `GET /api/menu` lee los permisos de la base en cada llamada. La pantalla lo pide **una vez, al iniciar sesión**: si a un usuario le cambian los permisos con la sesión abierta, su menú se actualiza recién al volver a ingresar; mientras tanto el backend ya aplica el permiso nuevo en cada pedido (403 si se lo quitaron). (Corregido por la revisión QA del PR #33: antes decía que se veía sin volver a ingresar.) Para el Administrador devuelve `esAdministrador: true` (acceso total), igual que el login.
 
-Preguntas abiertas (no se resolvieron en el código):
+Preguntas abiertas para Ramiro (no se resolvieron en el código; la revisión QA del PR #33 las volvió a marcar y siguen abiertas):
 1. ¿Una operación sin movimientos se puede borrar físicamente (como dicen el SSD 16 y el prototipo) o solo se inactiva (como está hoy)?
 2. ¿Una moneda sin movimientos se puede borrar físicamente, o se agrega `currencies.is_active` para poder inactivarla? Hoy no se puede ni borrar ni inactivar.
 3. ¿Qué significa "cabecera" (`is_header`) en un grupo y cambia algo al registrar caja (por ejemplo, que no se ofrezca para imputar)? Hoy solo se guarda.
@@ -105,6 +113,12 @@ Decisiones de la pantalla P-11 (frontend):
 - En "Eliminar" no se pide confirmación: hoy el backend nunca borra físicamente (rechaza o inactiva, y se puede volver a activar). Si se decide el borrado físico (pregunta 1), hay que agregar un diálogo de confirmación.
 - El grupo de una operación se elige solo entre los grupos activos (más el que ya tenía, al editar), porque el backend rechaza uno inactivo.
 
+Arreglos de la revisión QA del PR #33 (informe de QA del 2026-12-13, PRs 30 a 37):
+- **Editar un grupo sin `isHeader`** (`ConfiguracionService.EditarGrupo`): se pisaba con `false` y quedaba auditado como cambio. Ahora `EditarGrupoValidator` exige `IsHeader` (NotNull) y responde 400 con `errores[{ campo: "isHeader", mensaje: "Indicá si el grupo es cabecera" }]`; el servicio ya no usa `?? false`. La pantalla siempre lo envía, así que no cambia nada para ella.
+- **Editar, después Activar/Inactivar la misma fila y Guardar** (`configuracion.ts`): el PUT mandaba el `isActive` viejo y deshacía el cambio. Ahora, si el cambio de estado sale bien y esa fila está abierta en el formulario, la edición toma el estado nuevo y conserva lo que se escribió. Lo mismo con "Eliminar" de una operación sin movimientos (el backend la inactiva): la edición abierta queda con `isActive` en `false`. Este segundo caso no estaba en el informe; es el mismo defecto por otro botón.
+- **Comentario de `menu.service.ts`**: decía que un cambio de permisos se ve sin volver a ingresar, pero el menú se pide solo al iniciar sesión. Se corrigió el comentario (y la nota de Menú de arriba); no se agregó recarga del menú.
+
 Trabajo diferido:
+- Recargar el menú con la sesión abierta (por ejemplo, ante un 403) para que un cambio de permisos se vea sin volver a ingresar. La revisión QA lo ofreció como alternativa; no se hizo.
 - El botón "Eliminar" de monedas hoy siempre recibe 409 (pregunta 2); se dejó para que la pantalla muestre el motivo. Si se decide que las monedas no se borran nunca, conviene quitarlo.
 - Prueba de humo en el navegador (e2e con Playwright) de P-11: no se corrió (en este entorno no hay Chrome).
