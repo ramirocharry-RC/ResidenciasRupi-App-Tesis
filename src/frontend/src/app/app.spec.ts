@@ -48,4 +48,27 @@ describe('App', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('el doble clic envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
+    let pedidos = 0;
+    let liberar!: () => void;
+    vi.stubGlobal('fetch', () => {
+      pedidos++;
+      return new Promise((resolver) => {
+        liberar = () => resolver(new Response(JSON.stringify({ mensaje: 'x' }), { status: 401 }));
+      });
+    });
+    try {
+      const auth = TestBed.inject(AuthService);
+      const a = auth.iniciarSesion('admin_demo', 'x');
+      const b = auth.iniciarSesion('admin_demo', 'x');
+      expect(pedidos).toBe(1);
+      expect(auth.ocupado()).toBe(true);
+      liberar();
+      await Promise.all([a, b]);
+      expect(auth.ocupado()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
