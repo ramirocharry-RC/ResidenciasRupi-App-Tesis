@@ -55,6 +55,25 @@ public class ConfiguracionTests : IDisposable
     private static List<string> Nombres(JsonElement lista, string propiedad = "name") =>
         lista.EnumerateArray().Select(e => e.GetProperty(propiedad).GetString()!).ToList();
 
+    // ---- Paginación de las listas de administración (regla del PR 29)
+    [Fact]
+    public async Task Robustez_ListasDeConfiguracion_PaginanConTotalYTopeDe100()
+    {
+        var admin = await Admin();
+        for (var i = 1; i <= 3; i++) await CrearGrupo(admin, $"Grupo pag {i}", esIngreso: true);
+        foreach (var url in new[] { "/api/cash-operation-groups", "/api/cash-operations", "/api/bank-accounts" })
+        {
+            var dos = await Json(await admin.GetAsync(url + "?tamano=2"));
+            Assert.Equal(2, dos.GetProperty("tamano").GetInt32());
+            Assert.Equal(100, (await Json(await admin.GetAsync(url + "?tamano=100000"))).GetProperty("tamano").GetInt32());
+            Assert.Equal(20, (await Json(await admin.GetAsync(url))).GetProperty("tamano").GetInt32());
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync(url + "?pagina=0")).StatusCode);
+        }
+        var grupos = await Json(await admin.GetAsync("/api/cash-operation-groups?tamano=2"));
+        Assert.Equal(2, grupos.GetProperty("items").GetArrayLength());
+        Assert.Equal(3, grupos.GetProperty("total").GetInt32());
+    }
+
     // ---- HU17a Operaciones y grupos de caja
     [Fact]
     public async Task HU17a_DefineOperacionSuGrupo_Administrador_QuedaDisponibleRegistrarCaja()

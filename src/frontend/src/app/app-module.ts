@@ -11,8 +11,7 @@ import { App } from './app';
 /** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
 @NgModule({
   declarations: [App],
-  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, EmpleadosModule],
-  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ConfiguracionModule],
+  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, EmpleadosModule, ConfiguracionModule],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })

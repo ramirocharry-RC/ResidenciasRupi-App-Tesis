@@ -11,20 +11,20 @@ interface Pedido { metodo: string; url: string; cuerpo: unknown; autorizacion: s
 type Respuesta = { estado: number; datos?: unknown };
 type Ruta = Respuesta | ((cuerpo: unknown) => Respuesta | Promise<Respuesta>);
 
-const ADMIN: Sesion = { token: 't-admin', usuario: 'admin_demo', esAdministrador: true, modulos: [] };
+const ADMIN: Sesion = { usuario: 'admin_demo', esAdministrador: true, modulos: [] };
 
 const DATOS: Record<string, Ruta> = {
   'GET /api/menu': { estado: 200, datos: { esAdministrador: true, modulos: [] } },
-  'GET /api/cash-operation-groups': { estado: 200, datos: [
+  'GET /api/cash-operation-groups?tamano=100': { estado: 200, datos: { total: 3, pagina: 1, tamano: 100, items: [
     { id: 1, name: 'Cobranzas', isHeader: false, isIncome: true, isActive: true },
     { id: 2, name: 'Mantenimiento', isHeader: false, isIncome: false, isActive: true },
     { id: 3, name: 'Grupo viejo', isHeader: false, isIncome: false, isActive: false },
-  ] },
-  'GET /api/cash-operations': { estado: 200, datos: [
+  ] } },
+  'GET /api/cash-operations?tamano=100': { estado: 200, datos: { total: 1, pagina: 1, tamano: 100, items: [
     { id: 1, cashOperationGroupId: 1, groupName: 'Cobranzas', name: 'Cobranza cuota', isCash: true, isIncome: true, isActive: true },
-  ] },
+  ] } },
   'GET /api/currencies': { estado: 200, datos: [{ id: 1, code: 'ARS', name: 'Peso' }, { id: 2, code: 'USD', name: 'Dólar' }] },
-  'GET /api/bank-accounts': { estado: 200, datos: [{ id: 1, name: 'Cuenta Banco A', isActive: true }] },
+  'GET /api/bank-accounts?tamano=100': { estado: 200, datos: { total: 1, pagina: 1, tamano: 100, items: [{ id: 1, name: 'Cuenta Banco A', isActive: true }] } },
 };
 
 /** Reemplaza fetch por una API simulada; devuelve la lista de pedidos que recibió. */
@@ -35,7 +35,7 @@ function simularApi(rutas: Record<string, Ruta> = {}): Pedido[] {
     const metodo = init?.method ?? 'GET';
     const cuerpo = init?.body ? JSON.parse(init.body as string) : undefined;
     const headers = (init?.headers ?? {}) as Record<string, string>;
-    pedidos.push({ metodo, url, cuerpo, autorizacion: headers['Authorization'] ?? null });
+    pedidos.push({ metodo, url, cuerpo, autorizacion: headers['X-Rupi-Csrf'] ?? null });
     const ruta = todas[`${metodo} ${url}`] ?? { estado: 404, datos: { mensaje: 'No encontrado' } };
     const r = typeof ruta === 'function' ? await ruta(cuerpo) : ruta;
     return new Response(r.datos === undefined ? null : JSON.stringify(r.datos), { status: r.estado });
@@ -89,7 +89,7 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
   it('muestra las listas: operaciones con su grupo, grupos, monedas y cuentas bancarias', async () => {
     const pedidos = simularApi();
     const { f, el } = await abrirPantalla();
-    expect(pedidos.find((p) => p.url === '/api/cash-operations')?.autorizacion).toBe('Bearer t-admin');
+    expect(pedidos.find((p) => p.url.startsWith('/api/cash-operations?'))?.autorizacion).toBe('1');
     const op = fila(el, 'Cobranza cuota');
     expect(texto(op)).toContain('Cobranzas');
     expect(texto(op)).toContain('efectivo');
@@ -272,7 +272,7 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
   });
 
   it('con solo "ver" en configuracion muestra las listas sin formularios ni acciones', async () => {
-    const lectura: Sesion = { token: 't-lec', usuario: 'lectura_test', esAdministrador: false,
+    const lectura: Sesion = { usuario: 'lectura_test', esAdministrador: false,
       modulos: [{ moduleCode: 'configuracion', canView: true, canModify: false }] };
     simularApi({ 'GET /api/menu': { estado: 200, datos: { esAdministrador: false, modulos: lectura.modulos } } });
     const { el } = await abrirPantalla(lectura);
@@ -288,7 +288,7 @@ describe('Menú con GET /api/menu (HU17b CA3)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const delLogin: Sesion = { token: 't-caja', usuario: 'caja_test', esAdministrador: false,
+  const delLogin: Sesion = { usuario: 'caja_test', esAdministrador: false,
     modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] };
 
   async function abrirApp(sesion: Sesion) {
@@ -298,12 +298,12 @@ describe('Menú con GET /api/menu (HU17b CA3)', () => {
     return f.nativeElement as HTMLElement;
   }
 
-  it('la lista de módulos habilitados sale de GET /api/menu (con el token), no solo del login', async () => {
+  it('la lista de módulos habilitados sale de GET /api/menu (por la cookie, con X-Rupi-Csrf), no solo del login', async () => {
     const pedidos = simularApi({ 'GET /api/menu': { estado: 200, datos: { esAdministrador: false, modulos: [
       { moduleCode: 'caja', canView: true, canModify: false },
       { moduleCode: 'configuracion', canView: true, canModify: true }] } } });
     const el = await abrirApp(delLogin);
-    expect(pedidos.find((p) => p.url === '/api/menu')?.autorizacion).toBe('Bearer t-caja');
+    expect(pedidos.find((p) => p.url === '/api/menu')?.autorizacion).toBe('1');
     expect(texto(el)).toContain('configuracion: ver y modificar');
     expect(el.querySelector('app-configuracion')).toBeTruthy();
   });
