@@ -10,15 +10,16 @@ import { Residencias } from './residencias';
 interface Pedido { metodo: string; url: string; cuerpo: unknown; }
 type Responder = (p: Pedido) => Response | Promise<Response>;
 
-const ADMIN: Sesion = { token: 't', usuario: 'admin_test', esAdministrador: false, modulos: [] };
+const ADMIN: Sesion = { usuario: 'admin_test', esAdministrador: false, modulos: [] };
 const activa1 = { id: 1, name: 'Residencia demo 1', unitType: 'residencia', isActive: true };
 const kiosco = { id: 2, name: 'Kiosco demo', unitType: 'kiosco', isActive: true };
 const cerrada = { id: 3, name: 'Residencia demo cerrada', unitType: 'residencia', isActive: false };
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+const lista = (items: unknown[]) => json({ items, total: items.length, pagina: 1, tamano: 20 });
 
 /** Simula el backend: guarda los pedidos y responde según la función dada (por defecto, la lista de activas). */
-function backend(responder: Responder = () => json([activa1, kiosco])) {
+function backend(responder: Responder = () => json({ items: [activa1, kiosco], total: 2, pagina: 1, tamano: 20 })) {
   const pedidos: Pedido[] = [];
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     const p = { metodo: init?.method ?? 'GET', url, cuerpo: init?.body ? JSON.parse(init.body as string) : undefined };
@@ -130,7 +131,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     backend((p) => p.metodo === 'POST'
       ? json({ mensaje: 'El tipo debe ser residencia o kiosco',
           errores: [{ campo: 'unitType', mensaje: 'El tipo debe ser residencia o kiosco' }] }, 400)
-      : json([activa1]));
+      : lista([activa1]));
     const f = await pantalla();
     boton(f, 'Nueva residencia').click();
     await listo(f);
@@ -143,7 +144,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
   });
 
   it('nombre repetido (409): cartel rojo con el mensaje y el error junto al campo Nombre', async () => {
-    backend((p) => p.metodo === 'POST' ? json({ mensaje: 'La residencia o kiosco Residencia demo 1 ya existe' }, 409) : json([activa1]));
+    backend((p) => p.metodo === 'POST' ? json({ mensaje: 'La residencia o kiosco Residencia demo 1 ya existe' }, 409) : lista([activa1]));
     const f = await pantalla();
     boton(f, 'Nueva residencia').click();
     await listo(f);
@@ -160,7 +161,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     let liberar!: () => void;
     const pedidos = backend((p) => p.metodo === 'POST'
       ? new Promise<Response>((r) => { liberar = () => r(json({ id: 9, mensaje: 'Se creó el kiosco Kiosco 2' }, 201)); })
-      : json([activa1]));
+      : lista([activa1]));
     const f = await pantalla();
     boton(f, 'Nueva residencia').click();
     await listo(f);
@@ -210,7 +211,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
 
   it('con residentes activos (409) muestra el mensaje del backend y la residencia sigue activa', async () => {
     const aviso = 'La residencia Residencia demo 1 tiene 2 residentes activos: no se puede inactivar';
-    backend((p) => p.metodo === 'POST' ? json({ mensaje: aviso, residentesActivos: 2 }, 409) : json([activa1, kiosco]));
+    backend((p) => p.metodo === 'POST' ? json({ mensaje: aviso, residentesActivos: 2 }, 409) : lista([activa1, kiosco]));
     const f = await pantalla();
     boton(f, 'Inactivar').click();
     await listo(f);
@@ -251,7 +252,7 @@ describe('Pantalla P-10 Residencias (HU12)', () => {
     let liberar!: () => void;
     const pedidos = backend((p) => p.metodo === 'POST'
       ? new Promise<Response>((r) => { liberar = () => r(json({ mensaje: 'Se inactivó la residencia Residencia demo 1' })); })
-      : json([activa1]));
+      : lista([activa1]));
     const f = await pantalla();
     boton(f, 'Inactivar').click();
     await listo(f);

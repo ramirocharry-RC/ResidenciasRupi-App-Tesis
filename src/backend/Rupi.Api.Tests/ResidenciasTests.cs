@@ -32,7 +32,25 @@ public class ResidenciasTests : IDisposable
     {
         var r = await c.GetAsync("/api/business-units" + consulta);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        return (await r.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
+    }
+
+    // ---- Paginación (regla del PR 29: 20 por defecto, tope 100, página inválida = 400)
+    [Fact]
+    public async Task Robustez_ListadoUnidades_PaginaConTotalYTopeDe100()
+    {
+        var admin = await Admin();
+        for (var i = 1; i <= 3; i++) await CrearUnidad(admin, $"Unidad pag {i}");
+        var dos = await (await admin.GetAsync("/api/business-units?tamano=2")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, dos.GetProperty("items").GetArrayLength());
+        Assert.Equal(3, dos.GetProperty("total").GetInt32());
+        Assert.Equal(2, dos.GetProperty("tamano").GetInt32());
+        var tope = await (await admin.GetAsync("/api/business-units?tamano=100000")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(100, tope.GetProperty("tamano").GetInt32());
+        var porDefecto = await (await admin.GetAsync("/api/business-units")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(20, porDefecto.GetProperty("tamano").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/business-units?pagina=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/business-units?pagina=abc")).StatusCode);
     }
 
     /// <summary>Habitación con camas en la unidad (directo en la base: el ABM de habitaciones es otra historia).</summary>
