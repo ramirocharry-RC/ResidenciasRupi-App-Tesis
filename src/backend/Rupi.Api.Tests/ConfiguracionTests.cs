@@ -119,6 +119,26 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM cash_operations"));
     }
 
+    /// <summary>Revisión QA del PR #33: editar un grupo sin "isHeader" no debe pisar la cabecera con false (ni auditarlo
+    /// como cambio). Se rechaza con 400 y el error señala el campo, como el resto de los datos obligatorios de la edición.</summary>
+    [Fact]
+    public async Task HU17a_EditarGrupo_SinIsHeader_Rechaza400SinTocarLaCabecera()
+    {
+        var admin = await Admin();
+        var r0 = await admin.PostAsJsonAsync("/api/cash-operation-groups", new { name = "Ingresos varios", isHeader = true, isIncome = true });
+        Assert.Equal(HttpStatusCode.Created, r0.StatusCode);
+        var grupo = (await Json(r0)).GetProperty("id").GetInt32();
+
+        var r = await admin.PutAsJsonAsync($"/api/cash-operation-groups/{grupo}", new { name = "Ingresos varios", isIncome = true, isActive = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var error = (await Json(r)).GetProperty("errores")[0];
+        Assert.Equal("isHeader", error.GetProperty("campo").GetString());
+        Assert.Equal("Indicá si el grupo es cabecera", error.GetProperty("mensaje").GetString());
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM cash_operation_groups WHERE id={grupo} AND is_header"));
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operation_groups' AND record_id={grupo} AND action<>'crear'"));
+    }
+
     [Fact]
     public async Task HU17a_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada()
     {

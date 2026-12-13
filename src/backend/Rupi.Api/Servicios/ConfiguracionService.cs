@@ -41,7 +41,7 @@ public class ConfiguracionService(RupiDbContext db)
 
         var cambios = new Cambios();
         cambios.Anotar("name", g.Name, p.Name!.Trim(), v => g.Name = v);
-        cambios.Anotar("is_header", g.IsHeader, p.IsHeader ?? false, v => g.IsHeader = v);
+        cambios.Anotar("is_header", g.IsHeader, p.IsHeader!.Value, v => g.IsHeader = v);
         cambios.Anotar("is_income", g.IsIncome, p.IsIncome!.Value, v => g.IsIncome = v);
         var accion = cambios.Anotar("is_active", g.IsActive, p.IsActive!.Value, v => g.IsActive = v);
         return await GuardarCambios(actorId, "cash_operation_groups", g.Id, cambios, accion, $"el grupo {g.Name}");

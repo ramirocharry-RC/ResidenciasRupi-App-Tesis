@@ -33,6 +33,8 @@ public class EditarGrupoValidator : AbstractValidator<EditarGrupoRequest>
     public EditarGrupoValidator()
     {
         RuleFor(x => x.Name).Nombre("del grupo", 100);
+        // En la edición la cabecera es obligatoria: si faltara, el servicio la pisaría con false (revisión QA del PR #33).
+        RuleFor(x => x.IsHeader).NotNull().WithMessage("Indicá si el grupo es cabecera");
         RuleFor(x => x.IsIncome).NotNull().WithMessage("Indicá si el grupo es de ingreso o de egreso");
         RuleFor(x => x.IsActive).NotNull().WithMessage("Indicá si el grupo está activo");
     }
