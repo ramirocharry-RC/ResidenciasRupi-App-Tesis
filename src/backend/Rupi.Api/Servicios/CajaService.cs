@@ -1,0 +1,186 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Rupi.Api.Datos;
+
+namespace Rupi.Api.Servicios;
+
+public record ComprobanteDto(int Id, string Unidad, DateOnly Fecha, string Operacion, string Grupo, bool EsIngreso, string Canal,
+    string? CuentaBancaria, string Moneda, decimal Importe, decimal ImporteQueSuma, bool Anulado, DateTime? AnuladoEl, string? Planilla,
+    string? PagarA, string Concepto, string? Residente);
+
+/// <summary>HU04: registrar, editar, anular y consultar el comprobante de movimientos de caja. Nada se borra; cada alta, edición y
+/// anulación deja su registro en audit_log. La seña es un ingreso que además acredita al residente (decisión del 13/12).</summary>
+public class CajaService(RupiDbContext db)
+{
+    private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+    private static string Limpio(string? t) => (t ?? "").Trim();
+    private static string? OpcionalLimpio(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
+
+    private static bool EsSena(OperacionCaja o) => o.Name.Trim().Equals("Seña", StringComparison.OrdinalIgnoreCase);
+
+    private static Resultado Invalido(string campo, string mensaje) =>
+        new(400, new { mensaje, errores = new[] { new { campo, mensaje } } });
+
+    private sealed record Datos(OperacionCaja Operacion, GrupoOperacionCaja Grupo, bool EsIngreso, string Canal, int? ResidenteId);
+
+    /// <summary>Reglas que dependen del catálogo: todo debe existir y estar activo; el canal sale de la operación (is_cash);
+    /// el banco pide cuenta y el efectivo pide nº de planilla (AC2, AC3); la seña pide residente.</summary>
+    private async Task<(Resultado? Error, Datos? Datos)> Resolver(MovimientoCajaRequest p, int? residenteExistente = null)
+    {
+        if (!await db.Unidades.AnyAsync(u => u.Id == p.BusinessUnitId && u.IsActive))
+            return (Invalido("businessUnitId", "La unidad de gestión no existe o está inactiva"), null);
+        var op = await db.OperacionesCaja.AsNoTracking().FirstOrDefaultAsync(o => o.Id == p.CashOperationId && o.IsActive);
+        var grupo = op is null ? null : await db.GruposOperacionCaja.AsNoTracking().FirstOrDefaultAsync(g => g.Id == op.CashOperationGroupId && g.IsActive);
+        if (op is null || grupo is null)
+            return (Invalido("cashOperationId", "La operación no existe o está inactiva"), null);
+        if (!await db.Monedas.AnyAsync(m => m.Id == p.CurrencyId))
+            return (Invalido("currencyId", "La moneda no existe"), null);
+
+        var canal = op.IsCash ? "efectivo" : "banco";
+        if (canal == "banco")
+        {
+            if (p.BankAccountId is null || !await db.CuentasBancarias.AnyAsync(c => c.Id == p.BankAccountId && c.IsActive))
+                return (Invalido("bankAccountId", "Elegí una cuenta bancaria activa para el pago bancario"), null);
+        }
+        else if (string.IsNullOrWhiteSpace(p.ReceiptNumber))
+            return (Invalido("receiptNumber", "Falta el nº de planilla (solo el pago bancario puede ir sin planilla)"), null);
+
+        int? residente = residenteExistente;
+        if (EsSena(op) && grupo.IsIncome)
+        {
+            residente ??= p.ResidentId;
+            if (residente is null) return (Invalido("residentId", "La seña necesita el residente que la entrega"), null);
+            if (!await db.Residentes.AnyAsync(r => r.Id == residente && r.IsActive))
+                return (Invalido("residentId", "El residente no existe o está inactivo"), null);
+        }
+        else residente = null;
+        return (null, new Datos(op, grupo, grupo.IsIncome, canal, residente));
+    }
+
+    private static void Copiar(MovimientoCajaRequest p, Datos d, MovimientoCaja m)
+    {
+        m.BusinessUnitId = p.BusinessUnitId!.Value;
+        m.CashOperationId = d.Operacion.Id;
+        m.CurrencyId = p.CurrencyId!.Value;
+        m.MovementDate = p.MovementDate!.Value;
+        m.IsIncome = d.EsIngreso;
+        m.Channel = d.Canal;
+        m.BankAccountId = d.Canal == "banco" ? p.BankAccountId : null;
+        m.Amount = p.Amount!.Value;
+        m.ReceiptNumber = OpcionalLimpio(p.ReceiptNumber);
+        m.PaidTo = OpcionalLimpio(p.PaidTo);
+        m.Observations = Limpio(p.Observations);
+    }
+
+    private static string ConceptoSena(DateOnly fecha) => $"Seña reserva {fecha.Year}";
+
+    public async Task<Resultado> Registrar(int actorId, MovimientoCajaRequest p)
+    {
+        var (error, d) = await Resolver(p);
+        if (error is not null) return error;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var m = new MovimientoCaja { IsVoided = false };
+        Copiar(p, d!, m);
+        db.MovimientosCaja.Add(m);
+        await db.SaveChangesAsync();
+        if (d!.ResidenteId is { } rid)
+        {
+            db.AsientosCuentaResidente.Add(new AsientoCuentaResidente
+            {
+                ResidentId = rid, CashMovementId = m.Id, EntryDate = m.MovementDate, Concept = ConceptoSena(m.MovementDate),
+                EntryType = "pago", Amount = m.Amount
+            });
+            await db.SaveChangesAsync();
+        }
+        await Auditar(actorId, "crear", m, new { m.Amount, m.Channel, m.IsIncome, residente = d.ResidenteId });
+        await tx.CommitAsync();
+        return new Resultado(201, new { id = m.Id, mensaje = $"Se registró el movimiento de {Pesos(m.Amount)}" });
+    }
+
+    public async Task<Resultado> Editar(int actorId, int id, MovimientoCajaRequest p)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Se bloquea la fila para que una edición y una anulación simultáneas no se pisen.
+        await db.Database.ExecuteSqlRawAsync("SELECT id FROM cash_movements WHERE id = {0} FOR UPDATE", id);
+        var m = await db.MovimientosCaja.FirstOrDefaultAsync(x => x.Id == id);
+        if (m is null) return NoExiste();
+        if (m.IsVoided) return new Resultado(409, new { mensaje = "El movimiento está anulado: no se puede editar" });
+        var asiento = await db.AsientosCuentaResidente.FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
+        var (error, d) = await Resolver(p, asiento?.ResidentId);
+        if (error is not null) return error;
+        var antes = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations };
+        Copiar(p, d!, m);
+        if (asiento is not null)
+        {
+            asiento.Amount = m.Amount;
+            asiento.EntryDate = m.MovementDate;
+            asiento.Concept = ConceptoSena(m.MovementDate);
+        }
+        await db.SaveChangesAsync();
+        await Auditar(actorId, "modificar", m, new { antes, despues = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations } });
+        await tx.CommitAsync();
+        return new Resultado(200, new { id = m.Id, mensaje = "Se corrigió el movimiento" });
+    }
+
+    public async Task<Resultado> Anular(int actorId, int id)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlRawAsync("SELECT id FROM cash_movements WHERE id = {0} FOR UPDATE", id);
+        var m = await db.MovimientosCaja.FirstOrDefaultAsync(x => x.Id == id);
+        if (m is null) return NoExiste();
+        if (m.IsVoided) return new Resultado(409, new { mensaje = "El movimiento ya está anulado" });
+        m.IsVoided = true;
+        m.VoidedAt = Ahora();
+        m.VoidedBy = actorId;
+        // Una seña anulada deja de acreditar al residente: se asienta un cargo igual (no se borra ningún asiento).
+        var asiento = await db.AsientosCuentaResidente.AsNoTracking().FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
+        if (asiento is not null)
+            db.AsientosCuentaResidente.Add(new AsientoCuentaResidente
+            {
+                ResidentId = asiento.ResidentId, CashMovementId = id, EntryDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                Concept = $"Anulación {ConceptoSena(asiento.EntryDate).ToLower()}", EntryType = "cargo", Amount = asiento.Amount
+            });
+        await db.SaveChangesAsync();
+        await Auditar(actorId, "anular", m, new { m.Amount });
+        await tx.CommitAsync();
+        return new Resultado(200, new { id = m.Id, mensaje = "Se anuló el movimiento" });
+    }
+
+    public async Task<Resultado> Comprobante(int id)
+    {
+        var q = from m in db.MovimientosCaja.AsNoTracking()
+                where m.Id == id
+                join u in db.Unidades on m.BusinessUnitId equals u.Id
+                join o in db.OperacionesCaja on m.CashOperationId equals o.Id
+                join g in db.GruposOperacionCaja on o.CashOperationGroupId equals g.Id
+                join mo in db.Monedas on m.CurrencyId equals mo.Id
+                join cb in db.CuentasBancarias on m.BankAccountId equals cb.Id into cuentas
+                from cb in cuentas.DefaultIfEmpty()
+                select new { m, Unidad = u.Name, Operacion = o.Name, Grupo = g.Name, Moneda = mo.Code, Cuenta = cb == null ? null : cb.Name };
+        var f = await q.FirstOrDefaultAsync();
+        if (f is null) return NoExiste();
+        var m2 = f.m;
+        var residente = await (from a in db.AsientosCuentaResidente.AsNoTracking()
+                               where a.CashMovementId == id && a.EntryType == "pago"
+                               join r in db.Residentes on a.ResidentId equals r.Id
+                               select r.LastName + ", " + r.FirstName).FirstOrDefaultAsync();
+        return new Resultado(200, new ComprobanteDto(m2.Id, f.Unidad, m2.MovementDate, f.Operacion, f.Grupo, m2.IsIncome, m2.Channel, f.Cuenta,
+            f.Moneda, m2.Amount, m2.IsVoided ? 0m : m2.Amount, m2.IsVoided, m2.VoidedAt, m2.ReceiptNumber, m2.PaidTo, m2.Observations ?? "", residente));
+    }
+
+    private static string Pesos(decimal importe) =>
+        "$ " + importe.ToString("#,##0.00", new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "." });
+
+    private static Resultado NoExiste() => new(404, new { mensaje = "El movimiento no existe" });
+
+    private async Task Auditar(int userId, string accion, MovimientoCaja m, object detalle)
+    {
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = userId, ActionAt = Ahora(), Action = accion, TableName = "cash_movements", RecordId = m.Id,
+            BusinessUnitId = m.BusinessUnitId, Detail = JsonSerializer.Serialize(detalle)
+        });
+        await db.SaveChangesAsync();
+    }
+}

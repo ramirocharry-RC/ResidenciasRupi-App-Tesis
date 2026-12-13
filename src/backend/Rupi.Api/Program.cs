@@ -25,6 +25,7 @@ builder.Services.AddScoped<ImpuestoService>();
 builder.Services.AddScoped<HabitacionService>();
 builder.Services.AddScoped<ResidenteService>();
 builder.Services.AddScoped<ReservaService>();
+builder.Services.AddScoped<CajaService>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(ParametrosHash.Opciones());
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();

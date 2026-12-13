@@ -7,7 +7,7 @@
 | Spec | [spec-HU04-caja.md](../specs/spec-HU04-caja.md) |
 | Prioridad / puntos | Must · 8 |
 | Depende de | HU01 (permisos), HU17 (operaciones, grupos y monedas) |
-| Estado | Piloto SDD: spec y tests definidos, sin código |
+| Estado | Backend hecho (registrar, editar, anular, comprobante y seña) con tests; la pantalla va en otro PR |
 
 ## Historia
 Como administrador, quiero registrar ingresos y egresos de caja (incluidos gastos de mantenimiento), editarlos, anularlos e imprimir el comprobante, para llevar la caja al día.
@@ -52,7 +52,7 @@ Ver [plan-HU04.md](../plan/plan-HU04.md).
 - ANTES de la migración hay que resolver la pregunta abierta del campo "concepto".
 
 ## Decisiones tomadas al implementar
-Decisiones del 13/12 (aún sin implementar; HU04 no empezó):
+Decisiones del 13/12, implementadas en el backend (`CajaTests`):
 - Editar un movimiento modifica la misma fila y deja registro en audit_log.
 - El comprobante es A4 y se imprime desde el navegador.
 - Se guardan `is_income` y `channel`.
@@ -62,3 +62,13 @@ Decisiones del 13/12 (aún sin implementar; HU04 no empezó):
 
 ## Trabajo diferido / preguntas abiertas
 Las 5 de `open_questions` de la spec; en especial "concepto" y "registro adicional al editar".
+
+## Cómo quedó el backend (13/12)
+- Endpoints: `POST /api/cash-movements`, `PUT /api/cash-movements/{id}`, `POST /api/cash-movements/{id}/void` (módulo caja, modificar) y `GET /api/cash-movements/{id}/receipt` (caja, ver). No hay DELETE (405).
+- `cash_movements` suma la columna `is_income` (se guarda; sale del grupo de la operación). `channel` sale de `cash_operations.is_cash`: efectivo exige nº de planilla; banco exige cuenta bancaria activa y no exige planilla. *Deducido de AC2/AC3 y de la decisión 4.*
+- Obligatorios: unidad, operación, moneda, fecha, importe y concepto (`observations`). Importe mayor que cero, hasta 10 enteros y 2 decimales.
+- Editar o anular un movimiento anulado: 409. Editar y anular dejan su registro en `audit_log` (acciones `modificar` y `anular`).
+- Anulado: conserva el importe, el comprobante muestra `anulado` y `importeQueSuma` en 0.
+- Seña (operación llamada «Seña» en un grupo de ingresos): pide `residentId` y, en la misma transacción, acredita un pago en `resident_account_entries` (concepto «Seña reserva <año>», sin cuota). Si se edita, el asiento sigue al movimiento; si se anula, se asienta un cargo igual («Anulación seña reserva <año>») y no se borra nada. *Estimado: la tesis no define la anulación de una seña.*
+- El comprobante es un JSON con todos los datos; el A4 se imprime desde el navegador (pantalla, PR aparte).
+- Sigue fuera: consulta con filtros (HU05) y listado de movimientos.

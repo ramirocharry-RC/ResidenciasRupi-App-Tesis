@@ -107,6 +107,7 @@ CREATE TABLE cash_movements (
   cash_operation_id integer NOT NULL,
   currency_id integer NOT NULL,
   movement_date date NOT NULL,
+  is_income boolean NOT NULL,
   channel varchar(10) NOT NULL,
   bank_account_id integer,
   amount numeric(12,2) NOT NULL,

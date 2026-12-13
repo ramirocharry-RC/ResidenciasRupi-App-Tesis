@@ -36,7 +36,7 @@ public class DbRestriccionesTests : IDisposable
     }
 
     private const string MovimientoValido =
-        "INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,is_voided) VALUES (1,1,1,'2026-12-01','efectivo',{0},false)";
+        "INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,is_voided) VALUES (1,1,1,'2026-12-01',false,'efectivo',{0},false)";
 
     [Theory]
     [InlineData("0")]
@@ -46,7 +46,7 @@ public class DbRestriccionesTests : IDisposable
 
     [Fact]
     public void CajaMovimiento_Anulado_ExigeFechaYUsuarioQueAnula() =>
-        Rechaza("23514", "INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,is_voided) VALUES (1,1,1,'2026-12-01','efectivo',10,true)");
+        Rechaza("23514", "INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,is_voided) VALUES (1,1,1,'2026-12-01',false,'efectivo',10,true)");
 
     [Fact]
     public void Residente_ConCuotaMensualNegativa_SeRechaza() =>

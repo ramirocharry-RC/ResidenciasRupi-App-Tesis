@@ -48,8 +48,7 @@ public class ConfiguracionTests : IDisposable
     private static void MovimientoQueUsa(int operacionId, int monedaId)
     {
         var unidad = RupiFactory.Escalar<int>("INSERT INTO business_units(name,unit_type,is_active) VALUES ('Residencia demo 1','residencia',true) RETURNING id");
-        RupiFactory.Escalar<int>($@"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,receipt_number,is_voided)
-            VALUES ({unidad},{operacionId},{monedaId},'2027-03-05','efectivo',300.00,'15',false) RETURNING id");
+        RupiFactory.Escalar<int>($@"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,is_income,channel,amount,receipt_number,is_voided) VALUES ({unidad},{operacionId},{monedaId},'2027-03-05',false,'efectivo',300.00,'15',false) RETURNING id");
     }
 
     private static List<string> Nombres(JsonElement lista, string propiedad = "name") =>
