@@ -161,6 +161,7 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
   });
 
   it('las operaciones y las monedas no se borran: no hay botón Eliminar, solo Editar e Inactivar (decisión de Ramiro 13/12)', async () => {
+    simularApi();
     const { f, el } = await abrirPantalla();
     expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.trim() === 'Eliminar')).toBe(false);
     await irA(f, 'Monedas');

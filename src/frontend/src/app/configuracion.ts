@@ -21,8 +21,8 @@ const nombre = (largo: number) => ['', [Validators.required, noVacio, Validators
 
 /**
  * P-11 Configuración (HU17a, HU17b): catálogos de caja. Grupos y operaciones (con su grupo), monedas y cuentas
- * bancarias, cada uno con lista, alta, edición e inactivación; operaciones y monedas además con "Eliminar", que el
- * backend rechaza (409) si están en uso. Sin permiso de modificar en configuracion solo se ven las listas.
+ * bancarias, cada uno con lista, alta, edición e inactivación; las operaciones y las monedas no se borran
+ * (decisión de Ramiro 13/12): las operaciones solo se inactivan y las monedas solo se corrigen. Sin permiso de modificar en configuracion solo se ven las listas.
  */
 @Component({
   selector: 'app-configuracion',
@@ -72,7 +72,6 @@ const nombre = (largo: number) => ['', [Validators.required, noVacio, Validators
                     <td class="acciones">
                       <button mat-button type="button" [disabled]="ocupado()" (click)="editarOperacion(o)">Editar</button>
                       <button mat-button type="button" [disabled]="ocupado()" (click)="cambiarEstadoOperacion(o)">{{ o.isActive ? 'Inactivar' : 'Activar' }}</button>
-                      <button mat-button type="button" [disabled]="ocupado()" (click)="eliminarOperacion(o)">Eliminar</button>
                     </td>
                   }
                 </tr>
@@ -148,7 +147,6 @@ const nombre = (largo: number) => ['', [Validators.required, noVacio, Validators
                   @if (puedeModificar()) {
                     <td class="acciones">
                       <button mat-button type="button" [disabled]="ocupado()" (click)="editarMoneda(m)">Editar</button>
-                      <button mat-button type="button" [disabled]="ocupado()" (click)="eliminarMoneda(m)">Eliminar</button>
                     </td>
                   }
                 </tr>
@@ -376,19 +374,6 @@ export class Configuracion implements OnInit {
       () => this.cargarOperaciones());
   }
 
-  /**
-   * Con movimientos de caja el backend la rechaza (409, "está en uso"); sin movimientos la inactiva (no la borra),
-   * así que si estaba abierta en el formulario la edición queda con isActive en false.
-   */
-  eliminarOperacion(o: Operacion) {
-    return this.unaSola(async () => {
-      if (!(await this.enviar('DELETE', `/api/cash-operations/${o.id}`, undefined, 'No se pudo completar la acción'))) return;
-      const e = this.editando();
-      if (e?.seccion === 'operaciones' && e.id === o.id) this.editando.set({ ...e, isActive: false });
-      await this.cargarOperaciones();
-    });
-  }
-
   // ---------------- Monedas (HU17b)
 
   guardarMoneda() {
@@ -399,11 +384,6 @@ export class Configuracion implements OnInit {
   editarMoneda(m: Moneda) {
     this.editando.set({ seccion: 'monedas', id: m.id, isActive: true });
     this.formMoneda.setValue({ code: m.code, name: m.name });
-  }
-
-  /** Hoy el backend no borra monedas (409 en uso o "no se borran del catálogo"); se muestra su mensaje. */
-  eliminarMoneda(m: Moneda) {
-    return this.accion('DELETE', `/api/currencies/${m.id}`, undefined, () => this.cargarMonedas());
   }
 
   // ---------------- Cuentas bancarias (HU17b)
