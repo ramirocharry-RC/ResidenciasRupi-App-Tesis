@@ -27,6 +27,9 @@ resultado "apikey en appsettings falla" 1 "$r"
 r=$(nuevo_repo); echo 'var password = "Clave-larga-12345"; // clave inventada de prueba' > "$r/src/backend/Rupi.Api.Tests/T.cs"
 resultado "clave inventada solo en tests pasa" 0 "$r"
 
+r=$(nuevo_repo); printf 'services:\n  api:\n    environment:\n      Jwt__Key: "${JWT_KEY:?definir JWT_KEY}"\n' > "$r/docker-compose.demo.yml"
+resultado "referencia a variable de entorno pasa" 0 "$r"
+
 r=$(nuevo_repo); echo 'decimal importe = 1m; double amount = 2.0;' > "$r/src/backend/Rupi.Api/Dinero.cs"
 resultado "dinero con double falla" 1 "$r"
 
