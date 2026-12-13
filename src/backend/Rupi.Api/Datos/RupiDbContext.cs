@@ -11,6 +11,10 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<TokenRevocado> TokensRevocados => Set<TokenRevocado>();
     public DbSet<UnidadDeNegocio> Unidades => Set<UnidadDeNegocio>();
     public DbSet<Empleado> Empleados => Set<Empleado>();
+    public DbSet<GrupoOperacionCaja> GruposOperacionCaja => Set<GrupoOperacionCaja>();
+    public DbSet<OperacionCaja> OperacionesCaja => Set<OperacionCaja>();
+    public DbSet<Moneda> Monedas => Set<Moneda>();
+    public DbSet<CuentaBancaria> CuentasBancarias => Set<CuentaBancaria>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -20,6 +24,10 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
         b.Entity<TokenRevocado>().Property(x => x.ExpiresAt).HasColumnType("timestamp without time zone");
         b.Entity<UnidadDeNegocio>().ToTable("business_units");
         b.Entity<Empleado>().ToTable("employees");
+        b.Entity<GrupoOperacionCaja>().ToTable("cash_operation_groups");
+        b.Entity<OperacionCaja>().ToTable("cash_operations");
+        b.Entity<Moneda>().ToTable("currencies");
+        b.Entity<CuentaBancaria>().ToTable("bank_accounts");
         b.Entity<RegistroAuditoria>().ToTable("audit_log").Property(x => x.ActionAt).HasColumnType("timestamp without time zone");
     }
 }

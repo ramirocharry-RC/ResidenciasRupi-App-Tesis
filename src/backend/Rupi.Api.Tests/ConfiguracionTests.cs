@@ -124,21 +124,23 @@ public class ConfiguracionTests : IDisposable
     {
         var admin = await Admin();
         var rg = await admin.PostAsJsonAsync("/api/cash-operation-groups", new { name = "Mantenimiento", isHeader = false, isIncome = false });
-        Assert.Contains("Mantenimiento", (await Json(rg)).GetProperty("mensaje").GetString());
-        var grupo = (await Json(rg)).GetProperty("id").GetInt32();
+        var jg = await Json(rg);
+        Assert.Contains("Mantenimiento", jg.GetProperty("mensaje").GetString());
+        var grupo = jg.GetProperty("id").GetInt32();
 
         var ro = await admin.PostAsJsonAsync("/api/cash-operations", new { cashOperationGroupId = grupo, name = "Compra de insumos", isCash = true });
-        Assert.Contains("Compra de insumos", (await Json(ro)).GetProperty("mensaje").GetString());
-        var op = (await Json(ro)).GetProperty("id").GetInt32();
+        var jo = await Json(ro);
+        Assert.Contains("Compra de insumos", jo.GetProperty("mensaje").GetString());
+        var op = jo.GetProperty("id").GetInt32();
 
         var ri = await admin.PutAsJsonAsync($"/api/cash-operations/{op}", new { cashOperationGroupId = grupo, name = "Compra de insumos", isCash = true, isActive = false });
         var cartel = (await Json(ri)).GetProperty("mensaje").GetString()!;
         Assert.Contains("inactivó", cartel);
         Assert.Contains("Compra de insumos", cartel);
 
-        var admin_id = RupiFactory.Escalar<int>($"SELECT id FROM users WHERE user_name='{RupiFactory.AdminUser}'");
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operation_groups' AND action='crear' AND record_id={grupo} AND user_id={admin_id} AND detail LIKE '%Mantenimiento%'"));
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operations' AND action='crear' AND record_id={op} AND user_id={admin_id}"));
+        var adminId = RupiFactory.Escalar<int>($"SELECT id FROM users WHERE user_name='{RupiFactory.AdminUser}'");
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operation_groups' AND action='crear' AND record_id={grupo} AND user_id={adminId} AND detail LIKE '%Mantenimiento%'"));
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operations' AND action='crear' AND record_id={op} AND user_id={adminId}"));
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='cash_operations' AND action='inactivar' AND record_id={op} AND detail LIKE '%antes%' AND detail LIKE '%despues%'"));
     }
 
@@ -209,20 +211,22 @@ public class ConfiguracionTests : IDisposable
     {
         var admin = await Admin();
         var rm = await admin.PostAsJsonAsync("/api/currencies", new { code = "EUR", name = "Euro" });
-        Assert.Contains("EUR", (await Json(rm)).GetProperty("mensaje").GetString());
-        var moneda = (await Json(rm)).GetProperty("id").GetInt32();
+        var jm = await Json(rm);
+        Assert.Contains("EUR", jm.GetProperty("mensaje").GetString());
+        var moneda = jm.GetProperty("id").GetInt32();
 
         var rb = await admin.PostAsJsonAsync("/api/bank-accounts", new { name = "Cuenta Banco A" });
         Assert.Equal(HttpStatusCode.Created, rb.StatusCode);
-        Assert.Contains("Cuenta Banco A", (await Json(rb)).GetProperty("mensaje").GetString());
-        var cuenta = (await Json(rb)).GetProperty("id").GetInt32();
+        var jb = await Json(rb);
+        Assert.Contains("Cuenta Banco A", jb.GetProperty("mensaje").GetString());
+        var cuenta = jb.GetProperty("id").GetInt32();
 
         var ri = await admin.PutAsJsonAsync($"/api/bank-accounts/{cuenta}", new { name = "Cuenta Banco A", isActive = false });
         Assert.Contains("inactivó", (await Json(ri)).GetProperty("mensaje").GetString());
 
-        var admin_id = RupiFactory.Escalar<int>($"SELECT id FROM users WHERE user_name='{RupiFactory.AdminUser}'");
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='currencies' AND action='crear' AND record_id={moneda} AND user_id={admin_id} AND detail LIKE '%EUR%'"));
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='bank_accounts' AND action='crear' AND record_id={cuenta} AND user_id={admin_id}"));
+        var adminId = RupiFactory.Escalar<int>($"SELECT id FROM users WHERE user_name='{RupiFactory.AdminUser}'");
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='currencies' AND action='crear' AND record_id={moneda} AND user_id={adminId} AND detail LIKE '%EUR%'"));
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='bank_accounts' AND action='crear' AND record_id={cuenta} AND user_id={adminId}"));
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='bank_accounts' AND action='inactivar' AND record_id={cuenta} AND detail LIKE '%antes%'"));
     }
 }
