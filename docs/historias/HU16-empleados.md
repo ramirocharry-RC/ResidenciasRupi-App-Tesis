@@ -7,7 +7,7 @@
 | Spec | [Spec-E1-Usuarios.md, sección HU16](../specs/Spec-E1-Usuarios.md) |
 | Prioridad / puntos | Could · 3 (Estimado) |
 | Módulo / permiso | `empleados` · ver para consultar, modificar para guardar e inactivar |
-| Estado | Backend implementado con tests en verde (rama `feat/hu16-empleados`). Pantalla P-12 pendiente. Falta revisión (QA y código) y aprobación de Ramiro. |
+| Estado | Backend y pantalla P-12 implementados con tests en verde (rama `feat/hu16-empleados`). Falta revisión (QA y código) y aprobación de Ramiro. |
 
 **1. Historia.** Como Administrador (o usuario con permiso en Empleados) quiero cargar, consultar, modificar e inactivar la ficha de cada empleado para tener sus datos personales y su cargo en el sistema.
 
@@ -30,6 +30,16 @@
 | extra | CA3 | borde | `HU16_Guarda_CampoMasLargoQueLaBase_SenalaCampo` | Verde (antes rojo) |
 | extra | CA2 | error | `HU16_GuardaSimultaneo_MismoDocumento_QuedaUnaSolaFicha` | Verde; escrito después del código, comprobado en rojo quitando el candado (quedaban 3 a 8 fichas) |
 
+Pantalla P-12 (`src/frontend/src/app/empleados.spec.ts`, Vitest con fetch simulado; 11 tests, vistos en rojo con un componente vacío y en verde después):
+
+| Criterio | Test de la pantalla |
+|---|---|
+| CA1 | muestra la lista (con el token de la sesión); el buscador filtra en el cliente; Editar carga la ficha y guarda con PUT |
+| CA2 | un empleado repetido se rechaza con el cartel rojo "El empleado ya existe" |
+| CA3 | valida el formulario (nombre y apellido obligatorios, solo espacios = vacío, largos del esquema); muestra el error del backend junto al campo |
+| CA4 | al guardar muestra el cartel con el `mensaje` del backend; Inactivar pide confirmación y muestra el cartel |
+| D5 / doble envío | solo ver: sin Nuevo, Editar ni Inactivar; visible para Administrador o permiso en empleados; doble clic = un solo pedido |
+
 **4. Notas de desarrollo.**
 - Tabla `employees` (sin cambios en `src/db/schema.sql`). Entidad `Empleado` en `Datos/Empleados.cs`; reglas en `Servicios/EmpleadoService.cs`; entrada validada con FluentValidation en `Servicios/EmpleadoValidador.cs`; controlador fino `Controllers/EmpleadosController.cs`.
 - Endpoints: `GET /api/empleados` (lista), `GET /api/empleados/{id}` (ficha), `POST /api/empleados` (alta), `PUT /api/empleados/{id}` (modificación), `POST /api/empleados/{id}/inactivar` (baja lógica).
@@ -48,4 +58,5 @@
 - Rutas en español (`/api/empleados`) como el resto del repo (`/api/usuarios`); la spec proponía `/api/employees` como Estimado.
 - Inactivar una ficha ya inactiva responde 200 con "La ficha de … ya estaba inactiva" y no escribe audit_log, porque no cambia ningún dato (Estimado). Modificar una ficha inactiva está permitido (la spec no lo prohíbe). **Pregunta:** ¿se puede editar una ficha inactiva?
 - Largos máximos tomados del esquema (60, 60, 20, 30, 60).
-- Pendiente: pantalla P-12 en Angular (lista con buscar, formulario con errores junto al campo, carteles). No se hizo en esta pasada.
+- Pantalla P-12 hecha (`empleados.ts`, `empleados.module.ts`, NgModule propio con Angular Material, ADR-007/008): lista con buscador simple en el cliente (nombre, apellido o documento, sin distinguir mayúsculas ni acentos), alta y modificación en un formulario reactivo con el error junto al campo (el del formulario y el que devuelve el backend en `errores`), Inactivar con confirmación en la misma tarjeta ("¿Inactivar la ficha de …?"), cartel efímero con el `mensaje` del backend y botones deshabilitados mientras hay un pedido en curso. Se muestra al Administrador o a quien tenga permiso ver en `empleados`; Nuevo, Editar e Inactivar solo con permiso modificar (el backend lo controla igual). Las fichas inactivas se listan con estado "Inactivo" y sin botón Inactivar.
+- Pantalla, Estimado: la confirmación de inactivar es un recuadro dentro de la tarjeta y no un `MatDialog` (más simple de probar y defender); si se prefiere diálogo de Material es un cambio chico. Editar una ficha inactiva queda habilitado porque el backend lo permite (ver pregunta de arriba).

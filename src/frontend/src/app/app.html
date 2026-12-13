@@ -24,6 +24,7 @@
     @if (s.esAdministrador) { <app-usuarios /> }
     <!-- P-10 Residencias (HU12): se muestra sola si la sesión tiene "ver" en residencias o es Administrador. -->
     <app-residencias />
+    @if (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'empleados' && m.canView)) { <app-empleados /> }
   } @else {
     <app-login />
   }
