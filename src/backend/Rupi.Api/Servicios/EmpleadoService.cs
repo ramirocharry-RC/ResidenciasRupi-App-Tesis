@@ -23,7 +23,7 @@ public class EmpleadoService(RupiDbContext db)
         if (await DocumentoRepetido(e.DocumentNumber, null)) return Repetido();
         db.Empleados.Add(e);
         await db.SaveChangesAsync();
-        await Auditar(actorId, "crear", e.Id, Detalle(e));
+        await Auditar(actorId, "crear", e.Id, Campos(e));
         await tx.CommitAsync();
         return new Resultado(201, new { id = e.Id, mensaje = $"Se guardó la ficha de {Nombre(e)}" });
     }
@@ -33,10 +33,20 @@ public class EmpleadoService(RupiDbContext db)
         await using var tx = await db.Database.BeginTransactionAsync();
         var e = await db.Empleados.FirstOrDefaultAsync(x => x.Id == id);
         if (e is null) return NoExiste();
+        var antes = Campos(e); // estado anterior, antes de copiar los cambios
         Copiar(p, e);
         if (await DocumentoRepetido(e.DocumentNumber, id)) return Repetido();
+        var despues = Campos(e);
+        var cambiados = antes.Keys.Where(k => !Equals(antes[k], despues[k])).ToList();
+        // Sin cambios: no se escribe audit_log (como Inactivar sobre una ficha ya inactiva; revisión QA del PR #32).
+        if (cambiados.Count == 0) return new Resultado(200, new { id = e.Id, mensaje = $"La ficha de {Nombre(e)} no tuvo cambios" });
         await db.SaveChangesAsync();
-        await Auditar(actorId, "modificar", e.Id, Detalle(e));
+        // Convención {"antes": ..., "despues": ...} con los campos que cambiaron (como HU12 e HU17), la que lee HU19.
+        await Auditar(actorId, "modificar", e.Id, new
+        {
+            antes = cambiados.ToDictionary(k => k, k => antes[k]),
+            despues = cambiados.ToDictionary(k => k, k => despues[k])
+        });
         await tx.CommitAsync();
         return new Resultado(200, new { id = e.Id, mensaje = $"Se modificó la ficha de {Nombre(e)}" });
     }
@@ -50,7 +60,7 @@ public class EmpleadoService(RupiDbContext db)
         if (!e.IsActive) return new Resultado(200, new { id = e.Id, mensaje = $"La ficha de {Nombre(e)} ya estaba inactiva" });
         e.IsActive = false;
         await db.SaveChangesAsync();
-        await Auditar(actorId, "inactivar", e.Id, new { nombre = Nombre(e) });
+        await Auditar(actorId, "inactivar", e.Id, new { antes = new { is_active = true }, despues = new { is_active = false } });
         await tx.CommitAsync();
         return new Resultado(200, new { id = e.Id, mensaje = $"Se inactivó la ficha de {Nombre(e)}" });
     }
@@ -78,9 +88,11 @@ public class EmpleadoService(RupiDbContext db)
 
     private static string Nombre(Empleado e) => $"{e.FirstName} {e.LastName}";
 
-    private static object Detalle(Empleado e) => new
+    /// <summary>Campos editables de la ficha con el nombre de su columna (detalle de audit_log).</summary>
+    private static Dictionary<string, string?> Campos(Empleado e) => new()
     {
-        first_name = e.FirstName, last_name = e.LastName, document_number = e.DocumentNumber, phone = e.Phone, position = e.Position
+        ["first_name"] = e.FirstName, ["last_name"] = e.LastName, ["document_number"] = e.DocumentNumber, ["phone"] = e.Phone,
+        ["position"] = e.Position
     };
 
     private static Resultado Repetido() => new(409, new { mensaje = "El empleado ya existe" });

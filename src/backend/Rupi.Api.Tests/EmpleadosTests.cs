@@ -157,6 +157,50 @@ public class EmpleadosTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE first_name='Ana' AND is_active"));
     }
 
+    // Revisión QA (PR #32): el detalle de audit_log sigue la convención {"antes": ..., "despues": ...} (como HU12 e HU17),
+    // para que HU19 muestre "valor anterior → nuevo". Solo van los campos que cambiaron.
+    [Fact]
+    public async Task HU16_ModificaEInactiva_Auditoria_DetalleConAntesYDespues()
+    {
+        var admin = await Admin();
+        var id = await Id(await admin.PostAsJsonAsync("/api/empleados", new
+        {
+            firstName = "Dora", lastName = "Detalle", documentNumber = "28444555", phone = "351-2222222", position = "Mantenimiento"
+        }));
+
+        var cambio = await admin.PutAsJsonAsync($"/api/empleados/{id}", new
+        {
+            firstName = "Dora", lastName = "Detalle", documentNumber = "28444555", phone = "351-2222222", position = "Limpieza"
+        });
+        Assert.Equal(HttpStatusCode.OK, cambio.StatusCode);
+        var detalle = JsonDocument.Parse(RupiFactory.Escalar<string>(
+            $"SELECT detail FROM audit_log WHERE table_name='employees' AND record_id={id} AND action='modificar'")).RootElement;
+        Assert.Equal("Mantenimiento", detalle.GetProperty("antes").GetProperty("position").GetString());
+        Assert.Equal("Limpieza", detalle.GetProperty("despues").GetProperty("position").GetString());
+        Assert.False(detalle.GetProperty("antes").TryGetProperty("phone", out _));
+        Assert.False(detalle.GetProperty("despues").TryGetProperty("first_name", out _));
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/empleados/{id}/inactivar", null)).StatusCode);
+        var baja = JsonDocument.Parse(RupiFactory.Escalar<string>(
+            $"SELECT detail FROM audit_log WHERE table_name='employees' AND record_id={id} AND action='inactivar'")).RootElement;
+        Assert.True(baja.GetProperty("antes").GetProperty("is_active").GetBoolean());
+        Assert.False(baja.GetProperty("despues").GetProperty("is_active").GetBoolean());
+    }
+
+    // Revisión QA (PR #32): un PUT sin cambios no escribe una fila "modificar" en audit_log (como Inactivar sobre una
+    // ficha ya inactiva). Recortar espacios o dejar vacío un opcional que ya era nulo tampoco es un cambio.
+    [Fact]
+    public async Task HU16_Modifica_SinCambios_NoAuditaModificar()
+    {
+        var admin = await Admin();
+        var id = await Id(await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Eva", lastName = "Igual", position = "Limpieza" }));
+
+        var igual = await admin.PutAsJsonAsync($"/api/empleados/{id}", new { firstName = " Eva ", lastName = "Igual", phone = "  ", position = "Limpieza" });
+        Assert.Equal(HttpStatusCode.OK, igual.StatusCode);
+        Assert.False(string.IsNullOrEmpty((await igual.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensaje").GetString()));
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='employees' AND record_id={id} AND action='modificar'"));
+    }
+
     [Fact]
     public async Task HU16_ModificaOInactiva_EmpleadoInexistente_Devuelve404()
     {
