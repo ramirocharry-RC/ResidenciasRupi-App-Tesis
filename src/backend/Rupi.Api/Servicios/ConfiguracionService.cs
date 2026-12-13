@@ -31,11 +31,16 @@ public class ConfiguracionService(RupiDbContext db)
     public async Task<Resultado> CrearGrupo(int actorId, CrearGrupoRequest p)
     {
         var g = new GrupoOperacionCaja { Name = p.Name!.Trim(), IsHeader = p.IsHeader ?? false, IsIncome = p.IsIncome!.Value, IsActive = true };
+        if (await db.GruposOperacionCaja.AnyAsync(x => x.Name.ToLower() == g.Name.ToLower())) return NombreRepetido("un grupo", g.Name);
         await using var tx = await db.Database.BeginTransactionAsync();
-        db.GruposOperacionCaja.Add(g);
-        await db.SaveChangesAsync();
-        await Auditar(actorId, "crear", "cash_operation_groups", g.Id, new { name = g.Name, is_header = g.IsHeader, is_income = g.IsIncome, is_active = true });
-        await tx.CommitAsync();
+        try
+        {
+            db.GruposOperacionCaja.Add(g);
+            await db.SaveChangesAsync();
+            await Auditar(actorId, "crear", "cash_operation_groups", g.Id, new { name = g.Name, is_header = g.IsHeader, is_income = g.IsIncome, is_active = true });
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("un grupo", g.Name); }
         return new Resultado(201, new { id = g.Id, mensaje = $"Se agregó el grupo {g.Name}" });
     }
 
@@ -44,12 +49,15 @@ public class ConfiguracionService(RupiDbContext db)
         var g = await db.GruposOperacionCaja.FindAsync(id);
         if (g is null) return new Resultado(404, new { mensaje = "El grupo no existe" });
 
+        var nombre = p.Name!.Trim();
+        if (await db.GruposOperacionCaja.AnyAsync(x => x.Id != id && x.Name.ToLower() == nombre.ToLower())) return NombreRepetido("un grupo", nombre);
         var cambios = new Cambios();
-        cambios.Anotar("name", g.Name, p.Name!.Trim(), v => g.Name = v);
+        cambios.Anotar("name", g.Name, nombre, v => g.Name = v);
         cambios.Anotar("is_header", g.IsHeader, p.IsHeader!.Value, v => g.IsHeader = v);
         cambios.Anotar("is_income", g.IsIncome, p.IsIncome!.Value, v => g.IsIncome = v);
         var accion = cambios.Anotar("is_active", g.IsActive, p.IsActive!.Value, v => g.IsActive = v);
-        return await GuardarCambios(actorId, "cash_operation_groups", g.Id, cambios, accion, $"el grupo {g.Name}");
+        try { return await GuardarCambios(actorId, "cash_operation_groups", g.Id, cambios, accion, $"el grupo {g.Name}"); }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("un grupo", nombre); }
     }
 
     // ---------------- Operaciones de caja (HU17a)
@@ -81,11 +89,16 @@ public class ConfiguracionService(RupiDbContext db)
         if (!g.IsActive) return GrupoInactivo(g);
 
         var o = new OperacionCaja { CashOperationGroupId = g.Id, Name = p.Name!.Trim(), IsCash = p.IsCash!.Value, IsActive = true };
+        if (await db.OperacionesCaja.AnyAsync(x => x.Name.ToLower() == o.Name.ToLower())) return NombreRepetido("una operación", o.Name);
         await using var tx = await db.Database.BeginTransactionAsync();
-        db.OperacionesCaja.Add(o);
-        await db.SaveChangesAsync();
-        await Auditar(actorId, "crear", "cash_operations", o.Id, new { cash_operation_group_id = g.Id, name = o.Name, is_cash = o.IsCash, is_active = true });
-        await tx.CommitAsync();
+        try
+        {
+            db.OperacionesCaja.Add(o);
+            await db.SaveChangesAsync();
+            await Auditar(actorId, "crear", "cash_operations", o.Id, new { cash_operation_group_id = g.Id, name = o.Name, is_cash = o.IsCash, is_active = true });
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("una operación", o.Name); }
         return new Resultado(201, new { id = o.Id, mensaje = $"Se agregó la operación {o.Name} en el grupo {g.Name}" });
     }
 
@@ -100,29 +113,23 @@ public class ConfiguracionService(RupiDbContext db)
             if (!g.IsActive) return GrupoInactivo(g);
         }
 
+        var nombre = p.Name!.Trim();
+        if (await db.OperacionesCaja.AnyAsync(x => x.Id != id && x.Name.ToLower() == nombre.ToLower())) return NombreRepetido("una operación", nombre);
         var cambios = new Cambios();
         cambios.Anotar("cash_operation_group_id", o.CashOperationGroupId, p.CashOperationGroupId, v => o.CashOperationGroupId = v);
-        cambios.Anotar("name", o.Name, p.Name!.Trim(), v => o.Name = v);
+        cambios.Anotar("name", o.Name, nombre, v => o.Name = v);
         cambios.Anotar("is_cash", o.IsCash, p.IsCash!.Value, v => o.IsCash = v);
         var accion = cambios.Anotar("is_active", o.IsActive, p.IsActive!.Value, v => o.IsActive = v);
-        return await GuardarCambios(actorId, "cash_operations", o.Id, cambios, accion, $"la operación {o.Name}");
+        try { return await GuardarCambios(actorId, "cash_operations", o.Id, cambios, accion, $"la operación {o.Name}"); }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("una operación", nombre); }
     }
 
-    /// <summary>Borrar una operación: si tiene movimientos de caja se rechaza (spec HU17a CA2). Si no tiene, no se borra
-    /// físicamente: se inactiva y deja de ofrecerse (RNF03; pendiente de confirmar con Ramiro, ver la historia).</summary>
-    public async Task<Resultado> BorrarOperacion(int actorId, int id)
-    {
-        var o = await db.OperacionesCaja.FindAsync(id);
-        if (o is null) return new Resultado(404, new { mensaje = "La operación no existe" });
-        if (await MovimientosQueUsan("cash_operation_id", id) > 0)
-            return new Resultado(409, new { mensaje = $"La operación {o.Name} está en uso (tiene movimientos de caja): no se puede borrar, solo inactivar" });
-        if (!o.IsActive) return new Resultado(200, new { mensaje = $"La operación {o.Name} ya estaba inactiva" });
+    /// <summary>Decisión 5.5 (Ramiro, 13/12): los nombres de grupos, operaciones y cuentas son únicos sin distinguir mayúsculas.
+    /// La base lo garantiza con un índice único sobre lower(name); acá se avisa antes con un mensaje claro.</summary>
+    private static Resultado NombreRepetido(string que, string nombre) => new(409, new { mensaje = $"Ya existe {que} con el nombre {nombre}" });
 
-        var cambios = new Cambios();
-        var accion = cambios.Anotar("is_active", true, false, v => o.IsActive = v);
-        await GuardarCambios(actorId, "cash_operations", o.Id, cambios, accion, $"la operación {o.Name}");
-        return new Resultado(200, new { mensaje = $"La operación {o.Name} no tenía movimientos: se inactivó (no se borra del historial)" });
-    }
+    private static bool EsDuplicado(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static Resultado GrupoInactivo(GrupoOperacionCaja g) =>
         new(409, new { mensaje = $"El grupo {g.Name} está inactivo: no se ofrece para operaciones" });
@@ -158,6 +165,9 @@ public class ConfiguracionService(RupiDbContext db)
         if (m is null) return new Resultado(404, new { mensaje = "La moneda no existe" });
         var codigo = p.Code!.Trim().ToUpperInvariant();
         if (await db.Monedas.AnyAsync(x => x.Id != id && x.Code.ToUpper() == codigo)) return MonedaRepetida(codigo);
+        // Decisión 5.6 (Ramiro, 13/12): el código de una moneda en uso no se puede cambiar (el nombre sí).
+        if (codigo != m.Code && await MovimientosQueUsan("currency_id", id) > 0)
+            return new Resultado(409, new { mensaje = $"La moneda {m.Code} está en uso (tiene movimientos de caja): no se puede cambiar su código" });
 
         var cambios = new Cambios();
         cambios.Anotar("code", m.Code, codigo, v => m.Code = v);
@@ -170,17 +180,6 @@ public class ConfiguracionService(RupiDbContext db)
         {
             return MonedaRepetida(codigo);
         }
-    }
-
-    /// <summary>Borrar una moneda: si tiene movimientos de caja se rechaza (spec HU17b CA2). currencies no tiene
-    /// is_active, así que una moneda sin uso tampoco se borra (sin borrado físico; pendiente de decisión, ver la historia).</summary>
-    public async Task<Resultado> BorrarMoneda(int id)
-    {
-        var m = await db.Monedas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (m is null) return new Resultado(404, new { mensaje = "La moneda no existe" });
-        if (await MovimientosQueUsan("currency_id", id) > 0)
-            return new Resultado(409, new { mensaje = $"La moneda {m.Code} está en uso (tiene movimientos de caja): no se puede borrar" });
-        return new Resultado(409, new { mensaje = $"La moneda {m.Code} no tiene movimientos, pero las monedas no se borran del catálogo" });
     }
 
     private static Resultado MonedaRepetida(string codigo) => new(409, new { mensaje = $"La moneda {codigo} ya existe" });
@@ -201,11 +200,16 @@ public class ConfiguracionService(RupiDbContext db)
     public async Task<Resultado> CrearCuentaBancaria(int actorId, CrearCuentaBancariaRequest p)
     {
         var c = new CuentaBancaria { Name = p.Name!.Trim(), IsActive = true };
+        if (await db.CuentasBancarias.AnyAsync(x => x.Name.ToLower() == c.Name.ToLower())) return NombreRepetido("una cuenta bancaria", c.Name);
         await using var tx = await db.Database.BeginTransactionAsync();
-        db.CuentasBancarias.Add(c);
-        await db.SaveChangesAsync();
-        await Auditar(actorId, "crear", "bank_accounts", c.Id, new { name = c.Name, is_active = true });
-        await tx.CommitAsync();
+        try
+        {
+            db.CuentasBancarias.Add(c);
+            await db.SaveChangesAsync();
+            await Auditar(actorId, "crear", "bank_accounts", c.Id, new { name = c.Name, is_active = true });
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("una cuenta bancaria", c.Name); }
         return new Resultado(201, new { id = c.Id, mensaje = $"Se agregó la cuenta bancaria {c.Name}" });
     }
 
@@ -213,10 +217,13 @@ public class ConfiguracionService(RupiDbContext db)
     {
         var c = await db.CuentasBancarias.FindAsync(id);
         if (c is null) return new Resultado(404, new { mensaje = "La cuenta bancaria no existe" });
+        var nombre = p.Name!.Trim();
+        if (await db.CuentasBancarias.AnyAsync(x => x.Id != id && x.Name.ToLower() == nombre.ToLower())) return NombreRepetido("una cuenta bancaria", nombre);
         var cambios = new Cambios();
-        cambios.Anotar("name", c.Name, p.Name!.Trim(), v => c.Name = v);
+        cambios.Anotar("name", c.Name, nombre, v => c.Name = v);
         var accion = cambios.Anotar("is_active", c.IsActive, p.IsActive!.Value, v => c.IsActive = v);
-        return await GuardarCambios(actorId, "bank_accounts", c.Id, cambios, accion, $"la cuenta bancaria {c.Name}");
+        try { return await GuardarCambios(actorId, "bank_accounts", c.Id, cambios, accion, $"la cuenta bancaria {c.Name}"); }
+        catch (DbUpdateException ex) when (EsDuplicado(ex)) { return NombreRepetido("una cuenta bancaria", nombre); }
     }
 
     // ---------------- Comunes
@@ -225,7 +232,6 @@ public class ConfiguracionService(RupiDbContext db)
     /// historia no le agrega una entidad propia.</summary>
     private Task<int> MovimientosQueUsan(string columna, int id) => columna switch
     {
-        "cash_operation_id" => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM cash_movements WHERE cash_operation_id = {id}").SingleAsync(),
         "currency_id" => db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM cash_movements WHERE currency_id = {id}").SingleAsync(),
         _ => throw new ArgumentOutOfRangeException(nameof(columna))
     };
