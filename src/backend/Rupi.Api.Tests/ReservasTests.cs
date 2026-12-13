@@ -51,8 +51,8 @@ public class ReservasTests : IDisposable
 
     private static int Reservas() => RupiFactory.Escalar<int>("SELECT count(*) FROM bed_reservations");
 
-    private static Task<HttpResponseMessage> Reservar(HttpClient c, int residente, int cama, int anio, decimal? sena = null) =>
-        c.PostAsJsonAsync("/api/reservations", new { residentId = residente, bedId = cama, reservationYear = anio, sena });
+    private static Task<HttpResponseMessage> Reservar(HttpClient c, int residente, int cama, int anio) =>
+        c.PostAsJsonAsync("/api/reservations", new { residentId = residente, bedId = cama, reservationYear = anio });
 
     private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
 
@@ -116,18 +116,37 @@ public class ReservasTests : IDisposable
         Assert.Equal(2, Reservas());
     }
 
-    [Fact(Skip = "Bloqueado por pregunta abierta: bed_reservations no tiene columna para el importe de la seña y no se cambia schema.sql sin decisión registrada (ver docs/historias/HU06a-reservas.md, sección 7).")]
-    public async Task HU06a1_Carga_ReservaSena_ImporteSenaQuedaGuardado()
+    /// <summary>La reserva no lleva plata (decisión de Ramiro 13/12): la seña es un ingreso de caja (HU04) con el concepto
+    /// "Seña" y se vincula al residente en su cuenta corriente. Un campo `sena` en el pedido se ignora: ni se guarda ni se rechaza.</summary>
+    [Fact]
+    public async Task HU06a1_PedidoConSena_LaReservaNoLlevaPlata_SeIgnoraElCampo()
     {
         var admin = await Admin();
         var unidad = Residencia();
         var cama = Cama(Habitacion(unidad));
 
-        var r = await Reservar(admin, Residente(), cama, Anio + 1, 15000.50m);
+        var r = await admin.PostAsJsonAsync("/api/reservations",
+            new { residentId = Residente(), bedId = cama, reservationYear = Anio + 1, sena = 15000.50m });
 
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var fila = Assert.Single(await Listar(admin, unidad, Anio + 1));
-        Assert.Equal(15000.50m, fila.GetProperty("sena").GetDecimal());
+        Assert.False(fila.TryGetProperty("sena", out _));
+        Assert.Equal(1, Reservas());
+    }
+
+    [Fact]
+    public async Task Robustez_ListadoReservas_PaginaConTotalYTopeDe100()
+    {
+        var admin = await Admin();
+        var unidad = Residencia();
+        var hab = Habitacion(unidad);
+        for (var i = 1; i <= 3; i++) ReservaEnBase(Residente(), Cama(hab), Anio + 1);
+        var dos = await Json(await admin.GetAsync($"/api/reservations?unitId={unidad}&year={Anio + 1}&tamano=2"));
+        Assert.Equal(2, dos.GetProperty("reservas").GetArrayLength());
+        Assert.Equal(3, dos.GetProperty("total").GetInt32());
+        Assert.Equal(100, (await Json(await admin.GetAsync("/api/reservations?tamano=100000"))).GetProperty("tamano").GetInt32());
+        Assert.Equal(20, (await Json(await admin.GetAsync("/api/reservations"))).GetProperty("tamano").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/reservations?pagina=0")).StatusCode);
     }
 
     [Fact]
@@ -164,18 +183,11 @@ public class ReservasTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, sinResidente.StatusCode);
         Assert.Contains((await Json(sinResidente)).GetProperty("errores").EnumerateArray(), e => e.GetProperty("campo").GetString() == "residentId");
         Assert.Equal(HttpStatusCode.BadRequest, (await Reservar(admin, residente, cama, Anio + 2)).StatusCode); // tope: año en curso o siguiente
-        Assert.Equal(HttpStatusCode.BadRequest, (await Reservar(admin, residente, cama, Anio, 0m)).StatusCode); // seña mayor que 0
-        Assert.Equal(HttpStatusCode.BadRequest, (await Reservar(admin, residente, cama, Anio, 10.555m)).StatusCode); // hasta 2 decimales
         Assert.Equal(HttpStatusCode.NotFound, (await Reservar(admin, 9999, cama, Anio)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Reservar(admin, inactivo, cama, Anio)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Reservar(admin, residente, 9999, Anio)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Reservar(admin, residente, deshabilitada, Anio)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Reservar(admin, residente, deCerrada, Anio)).StatusCode);
-
-        // Seña válida: hasta que se decida dónde se guarda, se rechaza sin crear la reserva (no se pierde el dato en silencio).
-        var conSena = await Reservar(admin, residente, cama, Anio, 15000.50m);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, conSena.StatusCode);
-        Assert.Contains("seña", (await Json(conSena)).GetProperty("mensaje").GetString());
 
         Assert.Equal(0, Reservas());
         Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='bed_reservations'"));

@@ -2,7 +2,7 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
 import { AppModule } from './app-module';
-import { AuthService, Sesion } from './auth.service';
+import { AuthService, MODULOS, Sesion } from './auth.service';
 import { Reservas } from './reservas';
 
 /** Pantalla P-06 Reservas de camas (HU06a1 registrar, HU06a2 año siguiente, HU06a3 consultar). Datos inventados. */
@@ -10,7 +10,7 @@ import { Reservas } from './reservas';
 interface Pedido { metodo: string; url: string; cuerpo: unknown; }
 type Responder = (p: Pedido) => Response | Promise<Response> | undefined;
 
-const BASE: Sesion = { token: 't', usuario: 'reservas_test', esAdministrador: false, modulos: [] };
+const BASE: Sesion = { usuario: 'reservas_test', esAdministrador: false, modulos: [] };
 /** Año en curso en Córdoba (UTC-3), como lo calcula el backend. */
 const ANIO = new Date(Date.now() - 3 * 3600_000).getUTCFullYear();
 
@@ -25,12 +25,13 @@ const disponibilidad = {
 };
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status });
+const lista = (items: unknown[]) => json({ items, total: items.length, pagina: 1, tamano: 20 });
 
 /** Respuestas por defecto del backend simulado; `responder` puede contestar antes (devolviendo algo). */
 function porDefecto(p: Pedido): Response {
-  if (p.url.startsWith('/api/business-units')) return json([residencia1, kiosco]);
+  if (p.url.startsWith('/api/business-units')) return lista([residencia1, kiosco]);
   if (p.url.startsWith('/api/beds/availability')) return json(disponibilidad);
-  if (p.url.startsWith('/api/reservations')) return json({ vacio: false, mensaje: null, reservas: [reserva1] });
+  if (p.url.startsWith('/api/reservations')) return json({ vacio: false, mensaje: null, reservas: [reserva1], total: 1, pagina: 1, tamano: 20 });
   return json({}, 404);
 }
 
@@ -72,6 +73,24 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
     await listo(f);
     return f;
   }
+
+  it("'reservas' es un módulo de permisos (el Administrador puede dárselo a otro usuario)", () => {
+    expect(MODULOS).toContain('reservas');
+  });
+
+  it('un 401 del servidor cierra la sesión y no deja un cartel técnico', async () => {
+    backend(() => json({ mensaje: 'Iniciá sesión para continuar' }, 401));
+    await pantalla();
+    expect(TestBed.inject(AuthService).sesion()).toBeNull();
+  });
+
+  it('los pedidos llevan X-Rupi-Csrf y no llevan Authorization', async () => {
+    const encabezados: Record<string, string>[] = [];
+    vi.stubGlobal('fetch', (_u: string, init?: RequestInit) => { encabezados.push((init?.headers ?? {}) as Record<string, string>); return Promise.resolve(lista([residencia1])); });
+    await pantalla();
+    expect(encabezados[0]['X-Rupi-Csrf']).toBe('1');
+    expect(encabezados[0]['Authorization']).toBeUndefined();
+  });
 
   async function abrirAlta(f: ComponentFixture<Reservas>) {
     boton(f, 'Nueva reserva').click();
@@ -145,7 +164,7 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
     const residencia3 = { ...residencia1, id: 3, name: 'Residencia demo 3' };
     let liberar!: () => void;
     backend((p) => {
-      if (p.url.startsWith('/api/business-units')) return json([residencia1, residencia3]);
+      if (p.url.startsWith('/api/business-units')) return lista([residencia1, residencia3]);
       if (p.url === '/api/beds/availability?unitId=3')
         return new Promise<Response>((r) => { liberar = () => r(json({ ...disponibilidad, habitaciones: [] })); });
       return undefined;
@@ -171,7 +190,7 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
     const residencia3 = { ...residencia1, id: 3, name: 'Residencia demo 3' };
     let liberarVieja!: () => void;
     backend((p) => {
-      if (p.url.startsWith('/api/business-units')) return json([residencia1, residencia3]);
+      if (p.url.startsWith('/api/business-units')) return lista([residencia1, residencia3]);
       if (p.url === '/api/beds/availability?unitId=1')
         return new Promise<Response>((r) => { liberarVieja = () => r(json(disponibilidad)); });
       if (p.url === '/api/beds/availability?unitId=3')
