@@ -126,7 +126,7 @@ public partial class HabitacionService(RupiDbContext db)
         return new Resultado(200, new { id = c.Id, mensaje = $"Se deshabilitó la cama {c.Number} de la habitación {c.Habitacion.Number} (conserva su historial)" });
     }
 
-    /// <summary>Camas activas de una residencia, libres u ocupadas según la asignación vigente, y su resumen por género y tipo de habitación.</summary>
+    /// <summary>Habitaciones de una residencia (siempre, aunque no tengan camas activas) con sus camas activas, libres u ocupadas según la asignación vigente, y el resumen por género y tipo de habitación.</summary>
     public async Task<Resultado> Disponibilidad(int unidadId)
     {
         var unidad = await db.Unidades.AsNoTracking().FirstOrDefaultAsync(u => u.Id == unidadId && u.IsActive);
@@ -153,14 +153,19 @@ public partial class HabitacionService(RupiDbContext db)
                 libres = g.Count(x => x.estado == "libre"), ocupadas = g.Count(x => x.estado == "ocupada")
             }).ToList();
 
+        // Estado vacío (HU14b CA3): la residencia no tiene camas activas. Las habitaciones se devuelven igual, aunque no
+        // tengan camas activas, para poder editarlas (si no, al deshabilitar todas las camas desaparecían de la pantalla).
         var vacio = idsCamas.Count == 0;
+        string? mensaje = !vacio ? null
+            : vista.Count == 0 ? $"La residencia {unidad.Name} no tiene camas cargadas"
+            : $"La residencia {unidad.Name} no tiene camas habilitadas";
         return new Resultado(200, new
         {
             unidad = new { id = unidad.Id, nombre = unidad.Name },
             vacio,
-            mensaje = vacio ? $"La residencia {unidad.Name} no tiene camas cargadas" : null,
+            mensaje,
             resumen,
-            habitaciones = vacio ? [] : vista
+            habitaciones = vista
         });
     }
 
