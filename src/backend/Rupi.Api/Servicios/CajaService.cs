@@ -17,6 +17,8 @@ public class CajaService(RupiDbContext db)
     private static string Limpio(string? t) => (t ?? "").Trim();
     private static string? OpcionalLimpio(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
 
+    /// <summary>La seña se reconoce por el nombre de la operación («Seña», sin distinguir mayúsculas): si el catálogo la renombra, deja de pedir residente.
+    /// Queda documentado en docs/historias/HU04-caja.md; una marca propia en cash_operations sería un cambio de esquema (pendiente de Ramiro).</summary>
     private static bool EsSena(OperacionCaja o) => o.Name.Trim().Equals("Seña", StringComparison.OrdinalIgnoreCase);
 
     private static Resultado Invalido(string campo, string mensaje) =>
@@ -64,7 +66,6 @@ public class CajaService(RupiDbContext db)
         m.CashOperationId = d.Operacion.Id;
         m.CurrencyId = p.CurrencyId!.Value;
         m.MovementDate = p.MovementDate!.Value;
-        m.IsIncome = d.EsIngreso;
         m.Channel = d.Canal;
         m.BankAccountId = d.Canal == "banco" ? p.BankAccountId : null;
         m.Amount = p.Amount!.Value;
@@ -93,7 +94,7 @@ public class CajaService(RupiDbContext db)
             });
             await db.SaveChangesAsync();
         }
-        await Auditar(actorId, "crear", m, new { m.Amount, m.Channel, m.IsIncome, residente = d.ResidenteId });
+        await Auditar(actorId, "crear", m, new { m.Amount, m.Channel, esIngreso = d.EsIngreso, residente = d.ResidenteId });
         await tx.CommitAsync();
         return new Resultado(201, new { id = m.Id, mensaje = $"Se registró el movimiento de {Pesos(m.Amount)}" });
     }
@@ -157,7 +158,7 @@ public class CajaService(RupiDbContext db)
                 join mo in db.Monedas on m.CurrencyId equals mo.Id
                 join cb in db.CuentasBancarias on m.BankAccountId equals cb.Id into cuentas
                 from cb in cuentas.DefaultIfEmpty()
-                select new { m, Unidad = u.Name, Operacion = o.Name, Grupo = g.Name, Moneda = mo.Code, Cuenta = cb == null ? null : cb.Name };
+                select new { m, Unidad = u.Name, Operacion = o.Name, Grupo = g.Name, EsIngreso = g.IsIncome, Moneda = mo.Code, Cuenta = cb == null ? null : cb.Name };
         var f = await q.FirstOrDefaultAsync();
         if (f is null) return NoExiste();
         var m2 = f.m;
@@ -165,7 +166,7 @@ public class CajaService(RupiDbContext db)
                                where a.CashMovementId == id && a.EntryType == "pago"
                                join r in db.Residentes on a.ResidentId equals r.Id
                                select r.LastName + ", " + r.FirstName).FirstOrDefaultAsync();
-        return new Resultado(200, new ComprobanteDto(m2.Id, f.Unidad, m2.MovementDate, f.Operacion, f.Grupo, m2.IsIncome, m2.Channel, f.Cuenta,
+        return new Resultado(200, new ComprobanteDto(m2.Id, f.Unidad, m2.MovementDate, f.Operacion, f.Grupo, f.EsIngreso, m2.Channel, f.Cuenta,
             f.Moneda, m2.Amount, m2.IsVoided ? 0m : m2.Amount, m2.IsVoided, m2.VoidedAt, m2.ReceiptNumber, m2.PaidTo, m2.Observations ?? "", residente));
     }
 

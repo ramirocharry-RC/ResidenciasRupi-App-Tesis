@@ -1,7 +1,8 @@
 namespace Rupi.Api.Datos;
 
 /// <summary>Movimiento de caja (tabla cash_movements). Nunca se borra: anular lo marca (is_voided) y conserva el importe.
-/// is_income sale del grupo de la operación y channel de cash_operations.is_cash; se guardan al registrar (decisión del 13/12).
+/// Ingreso o egreso se deriva por join del grupo de la operación (cash_operation_groups.is_income): no se copia acá (3FN).
+/// channel figura en el diccionario de datos y se guarda (efectivo o banco, según cash_operations.is_cash al registrar).
 /// El concepto se guarda en observations.</summary>
 public class MovimientoCaja
 {
@@ -10,7 +11,6 @@ public class MovimientoCaja
     public int CashOperationId { get; set; }
     public int CurrencyId { get; set; }
     public DateOnly MovementDate { get; set; }
-    public bool IsIncome { get; set; }
     public string Channel { get; set; } = "efectivo";
     public int? BankAccountId { get; set; }
     public decimal Amount { get; set; }

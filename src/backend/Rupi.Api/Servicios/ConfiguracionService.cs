@@ -51,6 +51,10 @@ public class ConfiguracionService(RupiDbContext db)
 
         var nombre = p.Name!.Trim();
         if (await db.GruposOperacionCaja.AnyAsync(x => x.Id != id && x.Name.ToLower() == nombre.ToLower())) return NombreRepetido("un grupo", nombre);
+        // Ingreso o egreso se deriva del grupo: con movimientos de caja no se puede cambiar (el histórico no puede cambiar de signo).
+        if (g.IsIncome != p.IsIncome!.Value
+            && await (from m in db.MovimientosCaja join o in db.OperacionesCaja on m.CashOperationId equals o.Id where o.CashOperationGroupId == id select m.Id).AnyAsync())
+            return new Resultado(409, new { mensaje = $"El grupo {g.Name} tiene movimientos de caja: no se puede cambiar entre ingreso y egreso" });
         var cambios = new Cambios();
         cambios.Anotar("name", g.Name, nombre, v => g.Name = v);
         cambios.Anotar("is_header", g.IsHeader, p.IsHeader!.Value, v => g.IsHeader = v);
