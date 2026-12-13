@@ -15,6 +15,9 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<OperacionCaja> OperacionesCaja => Set<OperacionCaja>();
     public DbSet<Moneda> Monedas => Set<Moneda>();
     public DbSet<CuentaBancaria> CuentasBancarias => Set<CuentaBancaria>();
+    public DbSet<Habitacion> Habitaciones => Set<Habitacion>();
+    public DbSet<Cama> Camas => Set<Cama>();
+    public DbSet<AsignacionDeCama> AsignacionesDeCama => Set<AsignacionDeCama>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -29,5 +32,9 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
         b.Entity<Moneda>().ToTable("currencies");
         b.Entity<CuentaBancaria>().ToTable("bank_accounts");
         b.Entity<RegistroAuditoria>().ToTable("audit_log").Property(x => x.ActionAt).HasColumnType("timestamp without time zone");
+        // HU14 habitaciones y camas
+        b.Entity<Habitacion>().ToTable("rooms").HasMany(h => h.Camas).WithOne(c => c.Habitacion).HasForeignKey(c => c.RoomId);
+        b.Entity<Cama>().ToTable("beds");
+        b.Entity<AsignacionDeCama>().ToTable("bed_assignments");
     }
 }
