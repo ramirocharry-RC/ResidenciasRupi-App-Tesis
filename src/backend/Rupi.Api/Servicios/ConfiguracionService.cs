@@ -16,6 +16,11 @@ public class ConfiguracionService(RupiDbContext db)
 
     // ---------------- Grupos de operaciones (HU17a)
 
+    /// <summary>Lista de administración paginada (20 por defecto, tope 100). Los selectores ("disponibles") siguen completos.</summary>
+    public Task<ListaPaginada<object>> ListaGrupos(int pagina, int tamano) =>
+        Paginacion.Paginar(db.GruposOperacionCaja.AsNoTracking().OrderBy(g => g.Name).ThenBy(g => g.Id),
+            g => (object)new { g.Id, g.Name, g.IsHeader, g.IsIncome, g.IsActive }, pagina, tamano);
+
     public async Task<object> Grupos(bool soloDisponibles) =>
         await db.GruposOperacionCaja.AsNoTracking()
             .Where(g => !soloDisponibles || g.IsActive)
@@ -48,6 +53,17 @@ public class ConfiguracionService(RupiDbContext db)
     }
 
     // ---------------- Operaciones de caja (HU17a)
+
+    public async Task<ListaPaginada<object>> ListaOperaciones(int pagina, int tamano)
+    {
+        var consulta = from o in db.OperacionesCaja.AsNoTracking()
+                       join g in db.GruposOperacionCaja.AsNoTracking() on o.CashOperationGroupId equals g.Id
+                       orderby g.Name, o.Name, o.Id
+                       select new { o.Id, o.CashOperationGroupId, GroupName = g.Name, o.Name, o.IsCash, g.IsIncome, o.IsActive };
+        var total = await consulta.CountAsync();
+        var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
+        return new ListaPaginada<object>(items.Cast<object>().ToList(), total, pagina, tamano);
+    }
 
     public async Task<object> Operaciones(bool soloDisponibles) =>
         await (from o in db.OperacionesCaja.AsNoTracking()
@@ -170,6 +186,10 @@ public class ConfiguracionService(RupiDbContext db)
     private static Resultado MonedaRepetida(string codigo) => new(409, new { mensaje = $"La moneda {codigo} ya existe" });
 
     // ---------------- Cuentas bancarias (HU17b)
+
+    public Task<ListaPaginada<object>> ListaCuentas(int pagina, int tamano) =>
+        Paginacion.Paginar(db.CuentasBancarias.AsNoTracking().OrderBy(c => c.Name).ThenBy(c => c.Id),
+            c => (object)new { c.Id, c.Name, c.IsActive }, pagina, tamano);
 
     public async Task<object> CuentasBancarias(bool soloDisponibles) =>
         await db.CuentasBancarias.AsNoTracking()

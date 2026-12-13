@@ -122,3 +122,8 @@ Trabajo diferido:
 - Recargar el menú con la sesión abierta (por ejemplo, ante un 403) para que un cambio de permisos se vea sin volver a ingresar. La revisión QA lo ofreció como alternativa; no se hizo.
 - El botón "Eliminar" de monedas hoy siempre recibe 409 (pregunta 2); se dejó para que la pantalla muestre el motivo. Si se decide que las monedas no se borran nunca, conviene quitarlo.
 - Prueba de humo en el navegador (e2e con Playwright) de P-11: no se corrió (en este entorno no hay Chrome).
+
+## Paginación y sesión (adaptación a main, 13/12)
+- `GET /api/cash-operation-groups`, `/api/cash-operations` y `/api/bank-accounts` devuelven `{items,total,pagina,tamano}` (20 por defecto, tope 100; página inválida = 400). La pantalla pide `tamano=100`.
+- Siguen sin paginar, a propósito, los selectores `/disponibles` y `/api/currencies` (los usa Caja para armar listas y son catálogos chicos). Pendiente: paginación real con filtro del lado del servidor.
+- Los pedidos salen por `AuthService.llamar` (cookie HttpOnly + `X-Rupi-Csrf`; un 401 cierra la sesión). `pedirApi` con Bearer se eliminó.

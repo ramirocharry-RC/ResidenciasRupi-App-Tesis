@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from './auth.service';
-import { MenuService, pedirApi } from './menu.service';
+import { MenuService } from './menu.service';
 
 export interface Grupo { id: number; name: string; isHeader: boolean; isIncome: boolean; isActive: boolean; }
 export interface Operacion {
@@ -268,16 +268,18 @@ export class Configuracion implements OnInit {
   }
 
   private async cargar<T>(url: string, destino: (datos: T[]) => void): Promise<string | null> {
-    const r = await pedirApi(this.auth.sesion()?.token, 'GET', url);
+    const r = await this.auth.llamar('GET', url);
+    if (r.vencida) return null;
     if (!r.ok) return r.datos?.mensaje ?? 'No se pudo cargar la configuración';
-    destino(Array.isArray(r.datos) ? r.datos : []);
+    // Listas de administración paginadas ({items,...}); la de monedas sigue siendo un arreglo (es un selector de caja).
+    destino(Array.isArray(r.datos) ? r.datos : Array.isArray(r.datos?.items) ? r.datos.items : []);
     return null;
   }
 
-  private cargarGrupos() { return this.cargar<Grupo>('/api/cash-operation-groups', (d) => this.grupos.set(d)); }
-  private cargarOperaciones() { return this.cargar<Operacion>('/api/cash-operations', (d) => this.operaciones.set(d)); }
+  private cargarGrupos() { return this.cargar<Grupo>('/api/cash-operation-groups?tamano=100', (d) => this.grupos.set(d)); }
+  private cargarOperaciones() { return this.cargar<Operacion>('/api/cash-operations?tamano=100', (d) => this.operaciones.set(d)); }
   private cargarMonedas() { return this.cargar<Moneda>('/api/currencies', (d) => this.monedas.set(d)); }
-  private cargarCuentas() { return this.cargar<Cuenta>('/api/bank-accounts', (d) => this.cuentas.set(d)); }
+  private cargarCuentas() { return this.cargar<Cuenta>('/api/bank-accounts?tamano=100', (d) => this.cuentas.set(d)); }
 
   // ---------------- Guardar (una acción a la vez, cartel con el mensaje del backend)
 
@@ -289,7 +291,8 @@ export class Configuracion implements OnInit {
 
   /** Envía el pedido, muestra el cartel y, si el backend señaló campos (400), marca el error junto a cada uno. */
   private async enviar(metodo: string, url: string, cuerpo: unknown, porDefecto: string, form?: FormGroup): Promise<boolean> {
-    const r = await pedirApi(this.auth.sesion()?.token, metodo, url, cuerpo);
+    const r = await this.auth.llamar(metodo, url, cuerpo);
+    if (r.vencida) return false;
     this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos?.mensaje ?? porDefecto });
     if (!r.ok && form && Array.isArray(r.datos?.errores)) {
       for (const e of r.datos.errores as { campo?: string; mensaje?: string }[]) {

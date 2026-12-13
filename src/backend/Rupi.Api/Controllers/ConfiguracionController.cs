@@ -31,7 +31,11 @@ internal static class Validacion
 public class GruposOperacionController(ConfiguracionService config) : ControllerBase
 {
     [HttpGet, RequiereModulo("configuracion", Permiso.Ver)]
-    public async Task<IActionResult> Listar() => Ok(await config.Grupos(soloDisponibles: false));
+    public async Task<IActionResult> Listar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        return error is not null ? BadRequest(new { mensaje = error }) : Ok(await config.ListaGrupos(p, t));
+    }
 
     [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
     public async Task<IActionResult> Disponibles() => Ok(await config.Grupos(soloDisponibles: true));
@@ -50,7 +54,11 @@ public class GruposOperacionController(ConfiguracionService config) : Controller
 public class OperacionesCajaController(ConfiguracionService config) : ControllerBase
 {
     [HttpGet, RequiereModulo("configuracion", Permiso.Ver)]
-    public async Task<IActionResult> Listar() => Ok(await config.Operaciones(soloDisponibles: false));
+    public async Task<IActionResult> Listar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        return error is not null ? BadRequest(new { mensaje = error }) : Ok(await config.ListaOperaciones(p, t));
+    }
 
     [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
     public async Task<IActionResult> Disponibles() => Ok(await config.Operaciones(soloDisponibles: true));
@@ -91,7 +99,11 @@ public class MonedasController(ConfiguracionService config) : ControllerBase
 public class CuentasBancariasController(ConfiguracionService config) : ControllerBase
 {
     [HttpGet, RequiereModulo("configuracion", Permiso.Ver)]
-    public async Task<IActionResult> Listar() => Ok(await config.CuentasBancarias(soloDisponibles: false));
+    public async Task<IActionResult> Listar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        return error is not null ? BadRequest(new { mensaje = error }) : Ok(await config.ListaCuentas(p, t));
+    }
 
     [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
     public async Task<IActionResult> Disponibles() => Ok(await config.CuentasBancarias(soloDisponibles: true));
