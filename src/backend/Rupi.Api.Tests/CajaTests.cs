@@ -246,6 +246,15 @@ public class CajaTests : IDisposable
             $"SELECT count(*) FROM resident_account_entries WHERE resident_id={residente} AND cash_movement_id={id} AND monthly_fee_id IS NULL AND entry_type='pago' AND amount=300 AND concept='Seña reserva 2026'"));
     }
 
+    // La pantalla de caja elige la unidad de gestión: quien tiene "ver" en caja puede listar las unidades (solo leer), pero no crear.
+    [Fact]
+    public async Task Caja_ConSoloVerEnCaja_PuedeListarUnidadesPeroNoCrearlas()
+    {
+        var ver = await ConSoloVer();
+        Assert.Equal(HttpStatusCode.OK, (await ver.GetAsync("/api/business-units?tamano=100")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ver.PostAsJsonAsync("/api/business-units", new { name = "Otra", unitType = "residencia" })).StatusCode);
+    }
+
     [Fact]
     public async Task NoSeBorraNada_NoExisteEndpointDeBorrado()
     {
