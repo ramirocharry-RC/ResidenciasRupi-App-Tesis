@@ -100,7 +100,7 @@ describe('Pantalla P-06 Reservas de camas (HU06a)', () => {
   it('HU06a3: muestra la lista de reservas con residente, residencia, cama, año y fecha', async () => {
     const pedidos = backend();
     const f = await pantalla();
-    expect(pedidos.some((p) => p.metodo === 'GET' && p.url === '/api/reservations')).toBe(true);
+    expect(pedidos.some((p) => p.metodo === 'GET' && p.url === '/api/reservations?tamano=100')).toBe(true);
     const filas = el(f).querySelectorAll('tr.fila-reserva');
     expect(filas.length).toBe(1);
     for (const t of ['Residente Demo Reserva', 'Residencia demo 1', 'H2-C4', String(ANIO + 1), '15/11/2026'])

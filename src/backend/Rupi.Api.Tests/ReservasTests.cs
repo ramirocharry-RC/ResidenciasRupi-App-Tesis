@@ -140,7 +140,7 @@ public class ReservasTests : IDisposable
         var admin = await Admin();
         var unidad = Residencia();
         var hab = Habitacion(unidad);
-        for (var i = 1; i <= 3; i++) ReservaEnBase(Residente(), Cama(hab), Anio + 1);
+        for (var i = 1; i <= 3; i++) ReservaEnBase(Residente(), Cama(hab, $"C{i}"), Anio + 1);
         var dos = await Json(await admin.GetAsync($"/api/reservations?unitId={unidad}&year={Anio + 1}&tamano=2"));
         Assert.Equal(2, dos.GetProperty("reservas").GetArrayLength());
         Assert.Equal(3, dos.GetProperty("total").GetInt32());
