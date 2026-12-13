@@ -26,20 +26,9 @@ export class HabitacionesService {
   /** Hay un alta, un cambio o una cama deshabilitándose: los botones se deshabilitan y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown) {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      // Sin conexión o servidor caído: mensaje amable, nunca un error técnico.
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  /** Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar). */
+  private llamar(metodo: string, url: string, cuerpo?: unknown) {
+    return this.auth.llamar(metodo, url, cuerpo);
   }
 
   /** Una sola acción que guarda a la vez (protege del doble clic). Si ya hay una en curso, no envía nada. */
@@ -53,6 +42,7 @@ export class HabitacionesService {
   private guardar(metodo: string, url: string, cuerpo: unknown, porDefecto: string): Promise<ResultadoAccion> {
     return this.unaSola(async () => {
       const r = await this.llamar(metodo, url, cuerpo);
+      if (r.vencida) return { ok: false, estado: r.estado, mensaje: '', errores: [] };
       const mensaje: string = r.datos?.mensaje ?? (r.ok ? porDefecto : 'No se pudo guardar');
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: mensaje });
       const errores: ErrorCampo[] = Array.isArray(r.datos?.errores)
@@ -65,6 +55,7 @@ export class HabitacionesService {
   /** HU14b CA2: ocupación por residencia en el período. Si falla (por ejemplo 403), cartel rojo y lista vacía. */
   async ocupacion(desde: string, hasta: string): Promise<OcupacionResidencia[]> {
     const r = await this.llamar('GET', `/api/beds/occupancy?from=${desde}&to=${hasta}`);
+    if (r.vencida) return [];
     if (!r.ok || !Array.isArray(r.datos?.residencias)) {
       this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudo consultar la ocupación' });
       return [];
@@ -75,6 +66,7 @@ export class HabitacionesService {
   /** HU14b CA1 y CA3: camas de una residencia, libres u ocupadas, y su resumen por género y tipo. */
   async disponibilidad(unidadId: number): Promise<Disponibilidad | null> {
     const r = await this.llamar('GET', `/api/beds/availability?unitId=${unidadId}`);
+    if (r.vencida) return null;
     if (!r.ok || !r.datos?.unidad) {
       this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudieron cargar las camas' });
       return null;
