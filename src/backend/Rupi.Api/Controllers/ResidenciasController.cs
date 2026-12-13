@@ -12,11 +12,11 @@ namespace Rupi.Api.Controllers;
 public class ResidenciasController(ResidenciaService residencias, IValidator<CrearUnidadRequest> validador) : ControllerBase
 {
     [HttpGet, RequiereModulo("residencias", Permiso.Ver)]
-    public async Task<IActionResult> Listar(bool incluirInactivas = false, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    public async Task<IActionResult> Listar(bool incluirInactivas = false, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null, [FromQuery] string? buscar = null)
     {
         var (p, t, error) = Paginacion.Leer(pagina, tamano);
         if (error is not null) return BadRequest(new { mensaje = error });
-        return Ok(await residencias.Listar(incluirInactivas, p, t));
+        return Ok(await residencias.Listar(incluirInactivas, p, t, buscar));
     }
 
     [HttpGet("{id:int}"), RequiereModulo("residencias", Permiso.Ver)]

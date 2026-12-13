@@ -10,9 +10,18 @@ public class EmpleadoService(RupiDbContext db)
 {
     private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
-    /// <summary>Lista paginada (20 por defecto, tope 100), ordenada por apellido, nombre e id.</summary>
-    public Task<ListaPaginada<Empleado>> Listar(int pagina, int tamano) =>
-        Paginacion.Paginar(db.Empleados.AsNoTracking().OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.Id), e => e, pagina, tamano);
+    /// <summary>Lista paginada (20 por defecto, tope 100), ordenada por apellido, nombre e id.
+    /// Con <paramref name="buscar"/>, filtra en el servidor por nombre, apellido, "nombre apellido", "apellido nombre" o documento (sin distinguir mayúsculas).</summary>
+    public Task<ListaPaginada<Empleado>> Listar(int pagina, int tamano, string? buscar = null)
+    {
+        IQueryable<Empleado> q = db.Empleados.AsNoTracking();
+        var patron = Paginacion.Patron(buscar);
+        if (patron is not null)
+            q = q.Where(e => EF.Functions.ILike(e.FirstName, patron) || EF.Functions.ILike(e.LastName, patron)
+                || EF.Functions.ILike(e.FirstName + " " + e.LastName, patron) || EF.Functions.ILike(e.LastName + " " + e.FirstName, patron)
+                || (e.DocumentNumber != null && EF.Functions.ILike(e.DocumentNumber, patron)));
+        return Paginacion.Paginar(q.OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.Id), e => e, pagina, tamano);
+    }
 
     public Task<Empleado?> Buscar(int id) => db.Empleados.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
 

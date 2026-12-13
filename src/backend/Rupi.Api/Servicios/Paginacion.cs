@@ -26,6 +26,15 @@ public static class Paginacion
         return (p, t, null);
     }
 
+    /// <summary>Texto del buscador como patrón de ILIKE: sin espacios de los bordes, tope de 100 caracteres y los comodines (% _ \) tomados como texto. Vacío: null (sin filtro).</summary>
+    public static string? Patron(string? buscar)
+    {
+        var q = buscar?.Trim();
+        if (string.IsNullOrEmpty(q)) return null;
+        if (q.Length > 100) q = q[..100];
+        return "%" + q.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    }
+
     /// <summary>Cuenta, salta y toma sobre una consulta ya ordenada (el orden es obligatorio para que las páginas sean estables) y recién ahí proyecta.</summary>
     public static async Task<ListaPaginada<R>> Paginar<T, R>(IOrderedQueryable<T> consulta,
         System.Linq.Expressions.Expression<Func<T, R>> proyeccion, int pagina, int tamano)

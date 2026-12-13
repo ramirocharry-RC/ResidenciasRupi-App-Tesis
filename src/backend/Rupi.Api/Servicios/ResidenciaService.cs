@@ -17,9 +17,13 @@ public class ResidenciaService(RupiDbContext db)
     private static UnidadDto Dto(UnidadDeNegocio u) => new(u.Id, u.Name, u.UnitType, u.IsActive);
 
     /// <summary>Selectores: solo las activas, paginadas (20 por defecto, tope 100). Con incluirInactivas, también las inactivas (consultas históricas).</summary>
-    public Task<ListaPaginada<UnidadDto>> Listar(bool incluirInactivas, int pagina, int tamano) =>
-        Paginacion.Paginar(db.Unidades.AsNoTracking().Where(u => incluirInactivas || u.IsActive).OrderBy(u => u.Name).ThenBy(u => u.Id),
-            u => new UnidadDto(u.Id, u.Name, u.UnitType, u.IsActive), pagina, tamano);
+    public Task<ListaPaginada<UnidadDto>> Listar(bool incluirInactivas, int pagina, int tamano, string? buscar = null)
+    {
+        var q = db.Unidades.AsNoTracking().Where(u => incluirInactivas || u.IsActive);
+        var patron = Paginacion.Patron(buscar);
+        if (patron is not null) q = q.Where(u => EF.Functions.ILike(u.Name, patron));
+        return Paginacion.Paginar(q.OrderBy(u => u.Name).ThenBy(u => u.Id), u => new UnidadDto(u.Id, u.Name, u.UnitType, u.IsActive), pagina, tamano);
+    }
 
     public async Task<Resultado> Obtener(int id)
     {
