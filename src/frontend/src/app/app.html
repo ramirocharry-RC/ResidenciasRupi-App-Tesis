@@ -24,6 +24,8 @@
     @if (s.esAdministrador) { <app-usuarios /> }
     <!-- P-10 Residencias (HU12): se muestra sola si la sesión tiene "ver" en residencias o es Administrador. -->
     <app-residencias />
+    <!-- P-03 Alta de residente (HU06b): se muestra sola si la sesión tiene "modificar" en residentes o es Administrador. -->
+    <app-alta-residente />
   } @else {
     <app-login />
   }
