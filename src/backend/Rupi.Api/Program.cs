@@ -65,6 +65,25 @@ builder.Services.AddRateLimiter(o =>
 var app = builder.Build();
 if (confiarEnProxy) app.UseForwardedHeaders();
 
+// Encabezados de seguridad en TODA respuesta (también errores y 404): hallazgos de OWASP ZAP y buenas prácticas OWASP.
+// Es una API JSON: no necesita cargar nada de otros orígenes ni mostrarse dentro de un marco.
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.OnStarting(() =>
+    {
+        var h = ctx.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["Cross-Origin-Resource-Policy"] = "same-origin";
+        h["X-Frame-Options"] = "DENY";
+        h["Referrer-Policy"] = "no-referrer";
+        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        h["Cache-Control"] = "no-store"; // respuestas con datos de personas: nada en caché del navegador ni de intermediarios
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
 // Manejador global: nunca se ve un error técnico. El detalle va al registro con un código que el usuario puede informar.
 app.UseExceptionHandler(manejador => manejador.Run(async ctx =>
 {

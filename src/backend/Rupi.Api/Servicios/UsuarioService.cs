@@ -18,7 +18,9 @@ public class UsuarioService(RupiDbContext db, IPasswordHasher<Usuario> hasher)
     public async Task<Usuario?> Autenticar(string? userName, string? password)
     {
         if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(password)) return null;
-        var u = await db.Usuarios.FirstOrDefaultAsync(x => x.UserName == userName && x.IsActive);
+        // Sin distinguir mayúsculas ni espacios de los bordes, igual que el alta (índice ux_users_user_name_lower).
+        var buscado = userName.Trim().ToLower();
+        var u = await db.Usuarios.FirstOrDefaultAsync(x => x.UserName.ToLower() == buscado && x.IsActive);
         if (u is null)
         {
             // Usuario inexistente: se hace igual el trabajo de verificar un hash, para que el tiempo de respuesta
