@@ -10,6 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Reglas de AGENTS.md (dinero, borrados, secretos)
         run: bash scripts/check-rules.sh
+      - name: Prueba del control de reglas (un secreto plantado tiene que fallar)
+        run: bash scripts/test-check-rules.sh
       - name: Specs con criterios de error y borde
         run: bash scripts/check-specs.sh
   base-de-datos:
