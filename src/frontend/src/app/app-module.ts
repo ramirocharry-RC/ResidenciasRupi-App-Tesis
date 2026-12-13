@@ -1,5 +1,6 @@
 import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AccesoModule } from './acceso.module';
 import { UsuariosModule } from './usuarios.module';
 import { App } from './app';
@@ -7,7 +8,7 @@ import { App } from './app';
 /** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
 @NgModule({
   declarations: [App],
-  imports: [BrowserModule, AccesoModule, UsuariosModule],
+  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })

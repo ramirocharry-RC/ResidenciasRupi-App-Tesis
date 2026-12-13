@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { AppModule } from './app-module';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from './auth.service';
 
 describe('App', () => {
@@ -25,26 +26,14 @@ describe('App', () => {
     expect(texto).not.toContain('informes');
   });
 
-  it('muestra el cartel de error con mensaje genérico', async () => {
+  it('el cartel es efímero: usa un snackbar con duración (5 s las acciones, 8 s los errores)', () => {
+    const snack = TestBed.inject(MatSnackBar);
+    const abrir = vi.spyOn(snack, 'open');
     const auth = TestBed.inject(AuthService);
-    auth.cartel.set({ tipo: 'error', texto: 'Usuario o contraseña incorrectos' });
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.cartel-error')?.textContent).toContain('incorrectos');
-  });
-
-  it('el cartel desaparece solo a los 5 segundos', () => {
-    vi.useFakeTimers();
-    try {
-      const auth = TestBed.inject(AuthService);
-      auth.mostrar({ tipo: 'ok', texto: 'Se creó el usuario' });
-      expect(auth.cartel()).not.toBeNull();
-      vi.advanceTimersByTime(4999);
-      expect(auth.cartel()).not.toBeNull();
-      vi.advanceTimersByTime(2);
-      expect(auth.cartel()).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    auth.mostrar({ tipo: 'ok', texto: 'Se creó el usuario' });
+    auth.mostrar({ tipo: 'error', texto: 'Usuario o contraseña incorrectos' });
+    expect(abrir.mock.calls[0][2]?.duration).toBe(5000);
+    expect(abrir.mock.calls[1][0]).toContain('incorrectos');
+    expect(abrir.mock.calls[1][2]?.duration).toBe(8000);
   });
 });

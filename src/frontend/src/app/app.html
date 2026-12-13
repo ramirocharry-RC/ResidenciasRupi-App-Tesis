@@ -5,10 +5,6 @@
   }
 </header>
 
-@if (auth.cartel(); as c) {
-  <div class="cartel" [class.cartel-error]="c.tipo === 'error'" role="status">{{ c.texto }}</div>
-}
-
 <main>
   @if (auth.sesion(); as s) {
     <section class="tarjeta">
