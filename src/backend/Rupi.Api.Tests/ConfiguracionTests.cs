@@ -102,20 +102,63 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM cash_operations WHERE name='Intrusa'"));
     }
 
+    /// <summary>Decisión 5.1 de Ramiro (13/12): una operación no se borra, solo se inactiva (tenga o no movimientos).</summary>
     [Fact]
-    public async Task HU17a_IntentaBorrar_OperacionUso_Rechaza()
+    public async Task HU17a_Operacion_NoSeBorra_SoloSeInactiva()
     {
         var admin = await Admin();
         var grupo = await CrearGrupo(admin, "Cobranzas", esIngreso: true);
-        var op = await CrearOperacion(admin, grupo, "Cobranza cuota", esEfectivo: true);
+        var sinUso = await CrearOperacion(admin, grupo, "Operación sin uso", esEfectivo: true);
+        var conUso = await CrearOperacion(admin, grupo, "Cobranza cuota", esEfectivo: true);
         var moneda = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
-        MovimientoQueUsa(op, moneda);
+        MovimientoQueUsa(conUso, moneda);
 
-        var r = await admin.DeleteAsync($"/api/cash-operations/{op}");
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/cash-operations/{sinUso}")).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/cash-operations/{conUso}")).StatusCode);
+        Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM cash_operations WHERE is_active"));
 
-        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Contains("en uso", (await Json(r)).GetProperty("mensaje").GetString());
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM cash_operations WHERE id={op} AND is_active"));
+        var r = await admin.PutAsJsonAsync($"/api/cash-operations/{conUso}", new { cashOperationGroupId = grupo, name = "Cobranza cuota", isCash = true, isActive = false });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM cash_operations WHERE id={conUso} AND NOT is_active"));
+    }
+
+    /// <summary>Decisión 5.4: inactivar un grupo con operaciones activas está permitido; sus operaciones dejan de ofrecerse.</summary>
+    [Fact]
+    public async Task HU17a_InactivaGrupo_ConOperacionesActivas_Permitido()
+    {
+        var admin = await Admin();
+        var grupo = await CrearGrupo(admin, "Grupo con operaciones", esIngreso: true);
+        await CrearOperacion(admin, grupo, "Operación del grupo", esEfectivo: true);
+
+        var r = await admin.PutAsJsonAsync($"/api/cash-operation-groups/{grupo}", new { name = "Grupo con operaciones", isHeader = false, isIncome = true, isActive = false });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain("Operación del grupo", Nombres(await Json(await admin.GetAsync("/api/cash-operations/disponibles"))));
+    }
+
+    /// <summary>Decisión 5.5: nombres de grupos, operaciones y cuentas únicos, sin distinguir mayúsculas ni espacios de los bordes.</summary>
+    [Fact]
+    public async Task HU17_Nombres_Unicos_SinDistinguirMayusculas()
+    {
+        var admin = await Admin();
+        var grupo = await CrearGrupo(admin, "Cobranzas", esIngreso: true);
+        var otroGrupo = await CrearGrupo(admin, "Mantenimiento", esIngreso: false);
+        await CrearOperacion(admin, grupo, "Cobranza cuota", esEfectivo: true);
+        var ob = await CrearOperacion(admin, otroGrupo, "Compra de insumos", esEfectivo: true);
+        var rc = await admin.PostAsJsonAsync("/api/bank-accounts", new { name = "Cuenta Banco A" });
+        Assert.Equal(HttpStatusCode.Created, rc.StatusCode);
+        var rb = await admin.PostAsJsonAsync("/api/bank-accounts", new { name = "Cuenta Banco B" });
+        var cuentaB = (await Json(rb)).GetProperty("id").GetInt32();
+
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/cash-operation-groups", new { name = "  COBRANZAS ", isHeader = false, isIncome = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/cash-operations", new { cashOperationGroupId = otroGrupo, name = "cobranza CUOTA", isCash = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/bank-accounts", new { name = "cuenta banco a" })).StatusCode);
+        // Renombrar a uno existente también se rechaza; guardar con su propio nombre (otra capitalización) sí.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/cash-operations/{ob}", new { cashOperationGroupId = otroGrupo, name = "COBRANZA CUOTA", isCash = true, isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/bank-accounts/{cuentaB}", new { name = "Cuenta Banco A", isActive = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/bank-accounts/{cuentaB}", new { name = "CUENTA BANCO B", isActive = true })).StatusCode);
+        Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM cash_operation_groups"));
+        Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM bank_accounts"));
     }
 
     [Fact]
@@ -208,21 +251,41 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM currencies"));
     }
 
+    /// <summary>Decisión 5.2: una moneda no se borra. Decisión 5.6: el código de una moneda en uso no se puede cambiar.</summary>
     [Fact]
-    public async Task HU17b_IntentaBorrar_MonedaUso_Rechaza()
+    public async Task HU17b_Moneda_NoSeBorra_YSuCodigoEnUsoNoCambia()
     {
         var admin = await Admin();
         var rm = await admin.PostAsJsonAsync("/api/currencies", new { code = "ARS", name = "Peso" });
         var moneda = (await Json(rm)).GetProperty("id").GetInt32();
+        var libre = (await Json(await admin.PostAsJsonAsync("/api/currencies", new { code = "USD", name = "Dólar" }))).GetProperty("id").GetInt32();
         var grupo = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Cobranzas',false,true,true) RETURNING id");
         var op = RupiFactory.Escalar<int>($"INSERT INTO cash_operations(cash_operation_group_id,name,is_active,is_cash) VALUES ({grupo},'Cobranza cuota',true,true) RETURNING id");
         MovimientoQueUsa(op, moneda);
 
-        var r = await admin.DeleteAsync($"/api/currencies/{moneda}");
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/currencies/{moneda}")).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/currencies/{libre}")).StatusCode);
+        Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM currencies"));
 
-        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Contains("en uso", (await Json(r)).GetProperty("mensaje").GetString());
-        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM currencies WHERE id={moneda}"));
+        var cambio = await admin.PutAsJsonAsync($"/api/currencies/{moneda}", new { code = "PES", name = "Peso" });
+        Assert.Equal(HttpStatusCode.Conflict, cambio.StatusCode);
+        Assert.Contains("en uso", (await Json(cambio)).GetProperty("mensaje").GetString());
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM currencies WHERE id={moneda} AND code='ARS'"));
+        // El nombre sí se puede corregir; y el código de una moneda sin uso también.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/currencies/{moneda}", new { code = "ARS", name = "Peso argentino" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/currencies/{libre}", new { code = "EUR", name = "Euro" })).StatusCode);
+    }
+
+    /// <summary>Decisión 5.7: una cuenta bancaria en uso se inactiva, no se borra (no existe el borrado).</summary>
+    [Fact]
+    public async Task HU17b_CuentaBancaria_NoSeBorra_SeInactiva()
+    {
+        var admin = await Admin();
+        var cuenta = (await Json(await admin.PostAsJsonAsync("/api/bank-accounts", new { name = "Cuenta Banco A" }))).GetProperty("id").GetInt32();
+
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/bank-accounts/{cuenta}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/bank-accounts/{cuenta}", new { name = "Cuenta Banco A", isActive = false })).StatusCode);
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM bank_accounts WHERE id={cuenta} AND NOT is_active"));
     }
 
     [Fact]

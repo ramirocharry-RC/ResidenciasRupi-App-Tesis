@@ -160,25 +160,12 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
     expect(pedidos.slice(alta + 1).some((p) => p.metodo === 'GET' && p.url === '/api/currencies')).toBe(true);
   });
 
-  it('al eliminar una operación en uso muestra el rechazo (409) en el cartel', async () => {
-    const pedidos = simularApi({ 'DELETE /api/cash-operations/1': { estado: 409, datos: {
-      mensaje: 'La operación Cobranza cuota está en uso (tiene movimientos de caja): no se puede borrar, solo inactivar' } } });
+  it('las operaciones y las monedas no se borran: no hay botón Eliminar, solo Editar e Inactivar (decisión de Ramiro 13/12)', async () => {
     const { f, el } = await abrirPantalla();
-    boton(fila(el, 'Cobranza cuota'), 'Eliminar').click();
-    await asentar(f);
-    expect(pedidos.some((p) => p.metodo === 'DELETE' && p.url === '/api/cash-operations/1')).toBe(true);
-    const ultimo = abrir.mock.calls.at(-1)!;
-    expect(ultimo[0]).toContain('está en uso');
-    expect(ultimo[2]?.panelClass).toBe('cartel-error');
-  });
-
-  it('al eliminar una moneda muestra lo que responde el backend (409)', async () => {
-    simularApi({ 'DELETE /api/currencies/2': { estado: 409, datos: { mensaje: 'La moneda USD está en uso (tiene movimientos de caja): no se puede borrar' } } });
-    const { f, el } = await abrirPantalla();
+    expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.trim() === 'Eliminar')).toBe(false);
     await irA(f, 'Monedas');
-    boton(fila(el, 'USD'), 'Eliminar').click();
-    await asentar(f);
-    expect(abrir.mock.calls.at(-1)?.[0]).toContain('USD está en uso');
+    expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent!.trim() === 'Eliminar')).toBe(false);
+    expect(boton(fila(el, 'USD'), 'Editar')).toBeTruthy();
   });
 
   it('inactivar un grupo envía PUT con isActive en false y muestra el cartel', async () => {
@@ -235,19 +222,13 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
       .toEqual({ name: 'Cuenta Banco A', isActive: false });
   });
 
-  it('editar una operación, eliminarla (sin movimientos el backend la inactiva) y guardar no la reactiva', async () => {
-    const pedidos = simularApi({
-      'DELETE /api/cash-operations/1': { estado: 200, datos: { mensaje: 'La operación Cobranza cuota no tenía movimientos: se inactivó' } },
-      'PUT /api/cash-operations/1': { estado: 200, datos: { mensaje: 'Listo' } },
-    });
+  it('inactivar una operación desde su fila envía PUT con isActive en false', async () => {
+    const pedidos = simularApi({ 'PUT /api/cash-operations/1': { estado: 200, datos: { mensaje: 'Se inactivó la operación Cobranza cuota' } } });
     const { f, el } = await abrirPantalla();
-    boton(fila(el, 'Cobranza cuota'), 'Editar').click();
-    await asentar(f);
-    boton(fila(el, 'Cobranza cuota'), 'Eliminar').click();
-    await asentar(f);
-    boton(el, 'Guardar cambios').click();
+    boton(fila(el, 'Cobranza cuota'), 'Inactivar').click();
     await asentar(f);
     expect(pedidos.find((p) => p.metodo === 'PUT')?.cuerpo).toEqual({ cashOperationGroupId: 1, name: 'Cobranza cuota', isCash: true, isActive: false });
+    expect(pedidos.some((p) => p.metodo === 'DELETE')).toBe(false);
   });
 
   it('el doble clic en Agregar envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
