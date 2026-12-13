@@ -156,7 +156,7 @@ export class Reservas {
   readonly mensajeVacio = signal('No hay reservas');
   readonly residencias = signal<Unidad[]>([]);
   readonly camas = signal<CamaLibre[]>([]);
-  /** Sin permiso para ver residencias o camas: la cama se ingresa por número (pendiente: lista propia de reservas). */
+  /** Sin permiso (403) para ver residencias o camas: la cama se ingresa por número (pendiente: lista propia de reservas). */
   readonly camasALaMano = signal(false);
   readonly mostrandoAlta = signal(false);
   private pedidoCamas = 0;
@@ -192,20 +192,25 @@ export class Reservas {
 
   private async cargarResidencias() {
     const lista = await this.servicio.residencias();
-    this.residencias.set(lista ?? []);
-    if (lista === null) this.camasALaMano.set(true);
+    this.residencias.set(Array.isArray(lista) ? lista : []);
+    if (lista === 'sin-permiso') this.camasALaMano.set(true);
   }
 
-  /** Camas libres de la residencia elegida; si la cama elegida ya no está libre, se limpia. */
+  /**
+   * Camas libres de la residencia elegida. Antes de pedirlas se limpian la lista y la cama elegida, para que no
+   * se pueda reservar una cama de la residencia anterior mientras llega la respuesta. Solo un 403 pasa al modo
+   * "número de cama a mano"; otro error ya mostró su cartel y deja la lista vacía.
+   */
   private async cargarCamas(unitId: number | null) {
     const pedido = ++this.pedidoCamas;
-    if (unitId === null) { this.camas.set([]); return; }
+    this.camas.set([]);
+    if (!this.camasALaMano()) this.form.controls.bedId.setValue(null);
+    if (unitId === null) return;
     const lista = await this.servicio.camasLibres(unitId);
     if (pedido !== this.pedidoCamas) return; // llegó la respuesta de una residencia elegida antes
-    if (lista === null) { this.camasALaMano.set(true); return; }
+    if (lista === 'sin-permiso') { this.camasALaMano.set(true); return; }
+    if (lista === 'error') return;
     this.camas.set(lista);
-    const elegida = this.form.controls.bedId.value;
-    if (elegida !== null && !lista.some((c) => c.id === elegida)) this.form.controls.bedId.setValue(null);
   }
 
   async consultar() {

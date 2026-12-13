@@ -10,6 +10,11 @@ export interface Reserva {
 export interface ListaReservas { reservas: Reserva[]; mensaje: string; }
 /** Cama libre para elegir en el formulario: etiqueta "Habitación-Cama" (por ejemplo H2-C4). */
 export interface CamaLibre { id: number; etiqueta: string; }
+/**
+ * Lista para elegir: los datos, 'sin-permiso' (403: la pantalla pide los números a mano) o 'error'
+ * (cualquier otro fallo: ya se mostró el cartel rojo y la pantalla no cambia de modo).
+ */
+export type ListaParaElegir<T> = T[] | 'sin-permiso' | 'error';
 
 /** Año en curso en Córdoba (UTC-3, sin horario de verano), igual que el backend (ReservaService.Hoy). */
 export const anioEnCurso = () => new Date(Date.now() - 3 * 3600_000).getUTCFullYear();
@@ -53,20 +58,27 @@ export class ReservasService {
     return { reservas: r.datos.reservas as Reserva[], mensaje: r.datos.mensaje ?? 'No hay reservas' };
   }
 
+  /** Solo un 403 es "sin permiso" (sin cartel); cualquier otro fallo muestra el cartel rojo y devuelve 'error'. */
+  private fallo(r: { estado: number; datos: { mensaje?: string } | null }, porDefecto: string): 'sin-permiso' | 'error' {
+    if (r.estado === 403) return 'sin-permiso';
+    this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? porDefecto });
+    return 'error';
+  }
+
   /**
-   * Residencias activas para el filtro y para elegir la cama. Necesita "ver" en residencias: si no lo tiene,
-   * devuelve null sin cartel y la pantalla pide los números a mano.
+   * Residencias activas para el filtro y para elegir la cama. Necesita "ver" en residencias: sin ese permiso (403)
+   * devuelve 'sin-permiso' y la pantalla pide los números a mano.
    */
-  async residencias(): Promise<Unidad[] | null> {
+  async residencias(): Promise<ListaParaElegir<Unidad>> {
     const r = await this.llamar('GET', '/api/business-units');
-    if (!r.ok || !Array.isArray(r.datos)) return null;
+    if (!r.ok || !Array.isArray(r.datos)) return this.fallo(r, 'No se pudieron cargar las residencias');
     return (r.datos as Unidad[]).filter((u) => u.unitType === 'residencia');
   }
 
-  /** Camas libres de una residencia (HU14b). Necesita "ver" en habitaciones: si no lo tiene, devuelve null sin cartel. */
-  async camasLibres(unitId: number): Promise<CamaLibre[] | null> {
+  /** Camas libres de una residencia (HU14b). Necesita "ver" en habitaciones: sin ese permiso (403) devuelve 'sin-permiso'. */
+  async camasLibres(unitId: number): Promise<ListaParaElegir<CamaLibre>> {
     const r = await this.llamar('GET', `/api/beds/availability?unitId=${unitId}`);
-    if (!r.ok || !Array.isArray(r.datos?.habitaciones)) return null;
+    if (!r.ok || !Array.isArray(r.datos?.habitaciones)) return this.fallo(r, 'No se pudieron cargar las camas libres');
     const habitaciones = r.datos.habitaciones as { numero: string; camas: { id: number; numero: string; estado: string }[] }[];
     return habitaciones.flatMap((h) => h.camas.filter((c) => c.estado === 'libre')
       .map((c) => ({ id: c.id, etiqueta: `${h.numero}-${c.numero}` })));
