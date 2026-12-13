@@ -33,7 +33,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** 3 deudores, 1 al día.
 
-**7. Decisiones y preguntas abiertas.** Definición exacta de "deuda sin residencia"
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Deuda sin residencia = suma de las notas marcadas como detalle de deuda (is_debt_detail) de residentes sin cama vigente (PDF p. 52, 103).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -101,7 +101,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Deuda de 1, 2 y 3 meses.
 
-**7. Decisiones y preguntas abiertas.** Tramos de antigüedad (no definidos)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Tramos 0-30, 31-60 y más de 60 días desde el vencimiento (día 10); las cuotas no vencidas no cuentan (PDF p. 106).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 

@@ -35,7 +35,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Residente Demo, cuota 300,00, cama H2-C1 libre.
 
-**7. Decisiones y preguntas abiertas.** Obligatoriedad de documento, teléfono y email (pendiente)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). Obligatorios: nombre, apellido y valor de cuota; documento, teléfono y email opcionales, con formato válido si se cargan (Estimado). Fuente: PDF p. 97.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -147,7 +147,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Residente activo con cama y 1 cuota pagada.
 
-**7. Decisiones y preguntas abiertas.** ¿Qué pasa con cuotas pendientes al dar de baja? No figura
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). La baja no borra ni perdona deuda: queda en la cuenta corriente y se avisa el saldo antes de confirmar; no se generan cuotas nuevas (HU07a CA2); se puede cargar un cobro a un inactivo con saldo (HU07c3 CA3).
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -183,7 +183,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Reserva año 2027, cama H4-C1.
 
-**7. Decisiones y preguntas abiertas.** Importe y política de seña (no relevado)
+**7. Decisiones y preguntas abiertas.** RESUELTO (Deducido). El importe de la seña se escribe a mano (mayor que 0), sin valor fijo, y se registra como concepto (PDF p. 80, 87). Devolución o aplicación de la seña: fuera de esta versión.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
@@ -219,7 +219,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Reserva 2028 sobre cama libre.
 
-**7. Decisiones y preguntas abiertas.** Límite de anticipación (no figura)
+**7. Decisiones y preguntas abiertas.** RESUELTO. Solo el año en curso o el siguiente (PDF p. 80, CU08); el tope exacto es Estimado.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 
