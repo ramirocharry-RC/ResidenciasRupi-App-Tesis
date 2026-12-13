@@ -11,7 +11,7 @@ export interface Empleado {
 /** Datos que envía el formulario (los opcionales vacíos van como texto vacío y el backend los guarda como NULL). */
 export interface DatosEmpleado { firstName: string; lastName: string; documentNumber: string; phone: string; position: string; }
 export interface ErrorCampo { campo: string; mensaje: string; }
-interface Respuesta { ok: boolean; estado: number; datos: { mensaje?: string; errores?: ErrorCampo[] } & Record<string, unknown>; }
+interface Respuesta { ok: boolean; estado: number; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; items?: unknown[] } & Record<string, unknown>; }
 
 /** Largos máximos de la tabla employees (src/db/schema.sql), los mismos que valida el backend. */
 export const LARGOS = { firstName: 60, lastName: 60, documentNumber: 20, phone: 30, position: 60 } as const;
@@ -36,19 +36,9 @@ export class EmpleadosService {
   private readonly auth = inject(AuthService);
   readonly ocupado = signal(false);
 
-  private async llamar(metodo: string, url: string, cuerpo?: unknown): Promise<Respuesta> {
-    const s = this.auth.sesion();
-    try {
-      const r = await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json', ...(s ? { Authorization: `Bearer ${s.token}` } : {}) },
-        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      });
-      const datos = await r.json().catch(() => ({}));
-      return { ok: r.ok, estado: r.status, datos };
-    } catch {
-      return { ok: false, estado: 0, datos: { mensaje: 'No se pudo conectar con el servidor. Probá de nuevo en unos minutos' } };
-    }
+  /** Un solo punto de salida a la API: cookie HttpOnly, X-Rupi-Csrf y cierre de sesión ante un 401 (AuthService.llamar). */
+  private llamar(metodo: string, url: string, cuerpo?: unknown): Promise<Respuesta> {
+    return this.auth.llamar(metodo, url, cuerpo) as Promise<Respuesta>;
   }
 
   /** Guarda una sola vez a la vez y muestra el cartel con el mensaje del backend. Devuelve null si se ignoró (doble clic). */
@@ -57,6 +47,7 @@ export class EmpleadosService {
     this.ocupado.set(true);
     try {
       const r = await this.llamar(metodo, url, cuerpo);
+      if (r.vencida) return r;
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? porDefecto });
       return r;
     } finally {
@@ -65,8 +56,10 @@ export class EmpleadosService {
   }
 
   async listar(): Promise<Empleado[] | null> {
-    const r = await this.llamar('GET', '/api/empleados');
-    if (r.ok && Array.isArray(r.datos)) return r.datos as unknown as Empleado[];
+    // La búsqueda filtra en el cliente: se pide la página más grande permitida (tope 100 del backend).
+    const r = await this.llamar('GET', '/api/empleados?tamano=100');
+    if (r.vencida) return null;
+    if (r.ok && Array.isArray(r.datos.items)) return r.datos.items as unknown as Empleado[];
     this.auth.mostrar({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudo cargar la lista de empleados' });
     return null;
   }

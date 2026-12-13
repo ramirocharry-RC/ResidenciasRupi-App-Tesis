@@ -14,7 +14,13 @@ public class EmpleadosController(EmpleadoService empleados, IValidator<EmpleadoR
     private const string Modulo = "empleados";
 
     [HttpGet, RequiereModulo(Modulo, Permiso.Ver)]
-    public async Task<IActionResult> Listar() => Ok((await empleados.Listar()).Select(Vista));
+    public async Task<IActionResult> Listar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        if (error is not null) return BadRequest(new { mensaje = error });
+        var lista = await empleados.Listar(p, t);
+        return Ok(new ListaPaginada<object>(lista.Items.Select(Vista).ToList(), lista.Total, lista.Pagina, lista.Tamano));
+    }
 
     [HttpGet("{id:int}"), RequiereModulo(Modulo, Permiso.Ver)]
     public async Task<IActionResult> Ver(int id)
