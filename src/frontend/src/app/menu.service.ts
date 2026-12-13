@@ -20,8 +20,10 @@ export async function pedirApi(token: string | undefined, metodo: string, url: s
 }
 
 /**
- * Menú de módulos habilitados (HU17b CA3). Al iniciar sesión pide GET /api/menu, que lee los permisos de la base,
- * así un cambio de permisos se ve sin volver a ingresar. Mientras no llega (o si falla) usa lo que trajo el login.
+ * Menú de módulos habilitados (HU17b CA3). Al iniciar sesión pide GET /api/menu, que lee los permisos de la base;
+ * mientras no llega (o si falla) usa lo que trajo el login. El menú se pide una sola vez por sesión: si cambian los
+ * permisos de un usuario con la sesión abierta, su menú se actualiza recién al volver a ingresar. Mientras tanto el
+ * backend ya aplica el permiso nuevo en cada pedido (responde 403 si se lo quitaron).
  */
 @Injectable({ providedIn: 'root' })
 export class MenuService {

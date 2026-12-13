@@ -206,6 +206,50 @@ describe('P-11 Configuración (HU17a, HU17b)', () => {
     expect(abrir.mock.calls.at(-1)?.[0]).toBe('Se modificó la operación Cobranza de cuota');
   });
 
+  it('editar una fila, inactivarla y después guardar no deshace el cambio de estado (revisión QA del PR #33)', async () => {
+    const pedidos = simularApi({
+      'PUT /api/cash-operation-groups/2': { estado: 200, datos: { mensaje: 'Listo' } },
+      'PUT /api/bank-accounts/1': { estado: 200, datos: { mensaje: 'Listo' } },
+    });
+    const { f, el, c } = await abrirPantalla();
+    await irA(f, 'Grupos');
+    boton(fila(el, 'Mantenimiento'), 'Editar').click();
+    await asentar(f);
+    c.formGrupo.controls.name.setValue('Mantenimiento edilicio');
+    boton(fila(el, 'Mantenimiento'), 'Inactivar').click();
+    await asentar(f);
+    boton(el, 'Guardar cambios').click();
+    await asentar(f);
+    const grupos = pedidos.filter((p) => p.metodo === 'PUT' && p.url === '/api/cash-operation-groups/2');
+    expect(grupos).toHaveLength(2);
+    expect(grupos[1].cuerpo).toEqual({ name: 'Mantenimiento edilicio', isIncome: false, isHeader: false, isActive: false });
+
+    await irA(f, 'Cuentas bancarias');
+    boton(fila(el, 'Cuenta Banco A'), 'Editar').click();
+    await asentar(f);
+    boton(fila(el, 'Cuenta Banco A'), 'Inactivar').click();
+    await asentar(f);
+    boton(el, 'Guardar cambios').click();
+    await asentar(f);
+    expect(pedidos.filter((p) => p.metodo === 'PUT' && p.url === '/api/bank-accounts/1').at(-1)?.cuerpo)
+      .toEqual({ name: 'Cuenta Banco A', isActive: false });
+  });
+
+  it('editar una operación, eliminarla (sin movimientos el backend la inactiva) y guardar no la reactiva', async () => {
+    const pedidos = simularApi({
+      'DELETE /api/cash-operations/1': { estado: 200, datos: { mensaje: 'La operación Cobranza cuota no tenía movimientos: se inactivó' } },
+      'PUT /api/cash-operations/1': { estado: 200, datos: { mensaje: 'Listo' } },
+    });
+    const { f, el } = await abrirPantalla();
+    boton(fila(el, 'Cobranza cuota'), 'Editar').click();
+    await asentar(f);
+    boton(fila(el, 'Cobranza cuota'), 'Eliminar').click();
+    await asentar(f);
+    boton(el, 'Guardar cambios').click();
+    await asentar(f);
+    expect(pedidos.find((p) => p.metodo === 'PUT')?.cuerpo).toEqual({ cashOperationGroupId: 1, name: 'Cobranza cuota', isCash: true, isActive: false });
+  });
+
   it('el doble clic en Agregar envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
     let liberar!: () => void;
     const pedidos = simularApi({ 'POST /api/bank-accounts': () => new Promise<Respuesta>((r) => {

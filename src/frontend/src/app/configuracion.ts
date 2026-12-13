@@ -322,6 +322,19 @@ export class Configuracion implements OnInit {
     });
   }
 
+  /**
+   * Activar/Inactivar una fila. Si esa misma fila está abierta en el formulario, la edición toma el estado nuevo
+   * (y conserva lo que se escribió), así "Guardar cambios" no manda el isActive viejo y deshace el cambio.
+   */
+  private cambiarEstado(s: Seccion, id: number, isActive: boolean, url: string, cuerpo: Record<string, unknown>, recargar: () => Promise<unknown>) {
+    return this.unaSola(async () => {
+      if (!(await this.enviar('PUT', url, { ...cuerpo, isActive }, 'No se pudo completar la acción'))) return;
+      const e = this.editando();
+      if (e?.seccion === s && e.id === id) this.editando.set({ ...e, isActive });
+      await recargar();
+    });
+  }
+
   // ---------------- Grupos (HU17a)
 
   guardarGrupo() {
@@ -336,8 +349,8 @@ export class Configuracion implements OnInit {
   }
 
   cambiarEstadoGrupo(g: Grupo) {
-    return this.accion('PUT', `/api/cash-operation-groups/${g.id}`,
-      { name: g.name, isHeader: g.isHeader, isIncome: g.isIncome, isActive: !g.isActive },
+    return this.cambiarEstado('grupos', g.id, !g.isActive, `/api/cash-operation-groups/${g.id}`,
+      { name: g.name, isHeader: g.isHeader, isIncome: g.isIncome },
       () => Promise.all([this.cargarGrupos(), this.cargarOperaciones()]));
   }
 
@@ -355,14 +368,22 @@ export class Configuracion implements OnInit {
   }
 
   cambiarEstadoOperacion(o: Operacion) {
-    return this.accion('PUT', `/api/cash-operations/${o.id}`,
-      { cashOperationGroupId: o.cashOperationGroupId, name: o.name, isCash: o.isCash, isActive: !o.isActive },
+    return this.cambiarEstado('operaciones', o.id, !o.isActive, `/api/cash-operations/${o.id}`,
+      { cashOperationGroupId: o.cashOperationGroupId, name: o.name, isCash: o.isCash },
       () => this.cargarOperaciones());
   }
 
-  /** Con movimientos de caja el backend la rechaza (409, "está en uso"); sin movimientos la inactiva (no la borra). */
+  /**
+   * Con movimientos de caja el backend la rechaza (409, "está en uso"); sin movimientos la inactiva (no la borra),
+   * así que si estaba abierta en el formulario la edición queda con isActive en false.
+   */
   eliminarOperacion(o: Operacion) {
-    return this.accion('DELETE', `/api/cash-operations/${o.id}`, undefined, () => this.cargarOperaciones());
+    return this.unaSola(async () => {
+      if (!(await this.enviar('DELETE', `/api/cash-operations/${o.id}`, undefined, 'No se pudo completar la acción'))) return;
+      const e = this.editando();
+      if (e?.seccion === 'operaciones' && e.id === o.id) this.editando.set({ ...e, isActive: false });
+      await this.cargarOperaciones();
+    });
   }
 
   // ---------------- Monedas (HU17b)
@@ -395,6 +416,6 @@ export class Configuracion implements OnInit {
   }
 
   cambiarEstadoCuenta(c: Cuenta) {
-    return this.accion('PUT', `/api/bank-accounts/${c.id}`, { name: c.name, isActive: !c.isActive }, () => this.cargarCuentas());
+    return this.cambiarEstado('cuentas', c.id, !c.isActive, `/api/bank-accounts/${c.id}`, { name: c.name }, () => this.cargarCuentas());
   }
 }
