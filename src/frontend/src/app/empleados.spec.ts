@@ -9,7 +9,7 @@ import { Empleados } from './empleados';
  * Pantalla P-12 Ficha de empleados (HU16). Datos de prueba inventados.
  * El servidor se simula reemplazando fetch (como en app.spec.ts): cada pedido queda anotado en `pedidos`.
  */
-interface Pedido { metodo: string; url: string; cuerpo: unknown; autorizacion: string | null; }
+interface Pedido { metodo: string; url: string; cuerpo: unknown; csrf: string | null; }
 type Respuesta = { estado: number; cuerpo?: unknown } | Promise<{ estado: number; cuerpo?: unknown }>;
 
 const ANA = { id: 1, firstName: 'Ana', lastName: 'Demo', documentNumber: '30111222', phone: '351-555-0101',
@@ -19,7 +19,7 @@ const MANT = { id: 2, firstName: 'Equipo', lastName: 'Mantenimiento', documentNu
 const BETO = { id: 3, firstName: 'Beto', lastName: 'Prueba', documentNumber: '28999000', phone: null,
   position: null, isActive: false };
 
-const ADMIN: Sesion = { token: 't', usuario: 'admin_demo', esAdministrador: true, modulos: [] };
+const ADMIN: Sesion = { usuario: 'admin_demo', esAdministrador: true, modulos: [] };
 
 let pedidos: Pedido[];
 
@@ -29,10 +29,10 @@ function servidor(responder: (p: Pedido) => Respuesta | undefined = () => undefi
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
     const p: Pedido = { metodo: init?.method ?? 'GET', url, cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
-      autorizacion: headers['Authorization'] ?? null };
+      csrf: headers['X-Rupi-Csrf'] ?? null };
     pedidos.push(p);
-    const r = await (responder(p) ?? (p.metodo === 'GET' && url === '/api/empleados'
-      ? { estado: 200, cuerpo: [BETO, ANA, MANT] } : { estado: 500, cuerpo: { mensaje: 'no esperado' } }));
+    const r = await (responder(p) ?? (p.metodo === 'GET' && url.startsWith('/api/empleados?')
+      ? { estado: 200, cuerpo: { items: [BETO, ANA, MANT], total: 3, pagina: 1, tamano: 100 } } : { estado: 500, cuerpo: { mensaje: 'no esperado' } }));
     return new Response(r.cuerpo === undefined ? null : JSON.stringify(r.cuerpo), { status: r.estado });
   });
 }
@@ -89,11 +89,12 @@ describe('P-12 Ficha de empleados (HU16)', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('muestra la lista de empleados (Apellido, Nombre, Documento, Teléfono, Cargo, Estado) con el token de la sesión', async () => {
+  it('muestra la lista de empleados (Apellido, Nombre, Documento, Teléfono, Cargo, Estado) por la cookie de la sesión con X-Rupi-Csrf', async () => {
     servidor();
     const f = await abrir();
-    const lista = pedidos.find((p) => p.metodo === 'GET' && p.url === '/api/empleados');
-    expect(lista?.autorizacion).toBe('Bearer t');
+    const lista = pedidos.find((p) => p.metodo === 'GET' && p.url.startsWith('/api/empleados?'));
+    expect(lista?.csrf).toBe('1');
+    expect(lista?.url).toContain('tamano=100');
     const texto = fila(f, 'Demo').textContent ?? '';
     for (const dato of ['Demo', 'Ana', '30111222', '351-555-0101', 'Recepción', 'Activo']) expect(texto).toContain(dato);
     expect(fila(f, 'Prueba').textContent).toContain('Inactivo');
@@ -257,7 +258,7 @@ describe('P-12 Ficha de empleados (HU16)', () => {
 
   it('con solo permiso de ver: ve la lista pero no Nuevo, Editar ni Inactivar', async () => {
     servidor();
-    const f = await abrir({ token: 't', usuario: 'lectura_test', esAdministrador: false,
+    const f = await abrir({ usuario: 'lectura_test', esAdministrador: false,
       modulos: [{ moduleCode: 'empleados', canView: true, canModify: false }] });
     expect(el(f).querySelectorAll('tbody tr').length).toBe(3);
     const botones = Array.from(el(f).querySelectorAll('button')).map((b) => b.textContent?.trim());
@@ -271,8 +272,8 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     const auth = TestBed.inject(AuthService);
     const casos: [Sesion, boolean][] = [
       [ADMIN, true],
-      [{ token: 't', usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'empleados', canView: true, canModify: false }] }, true],
-      [{ token: 't', usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] }, false],
+      [{ usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'empleados', canView: true, canModify: false }] }, true],
+      [{ usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] }, false],
     ];
     for (const [sesion, visible] of casos) {
       auth.sesion.set(sesion);

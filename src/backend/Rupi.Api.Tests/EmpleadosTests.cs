@@ -25,6 +25,20 @@ public class EmpleadosTests : IDisposable
 
     // CA1 [normal]: Dados los datos de un empleado, cuando se guarda la ficha, entonces se puede consultar y modificar.
     [Fact]
+    public async Task Robustez_ListadoEmpleados_PaginaConTotalYTopeDe100()
+    {
+        var admin = await _f.ClienteConSesion(RupiFactory.AdminUser, RupiFactory.AdminPass);
+        for (var i = 1; i <= 3; i++)
+            Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = $"Pag{i}", lastName = "Demo" })).StatusCode);
+        var dos = await admin.GetFromJsonAsync<JsonElement>("/api/empleados?tamano=2");
+        Assert.Equal(2, dos.GetProperty("items").GetArrayLength());
+        Assert.Equal(3, dos.GetProperty("total").GetInt32());
+        Assert.Equal(100, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados?tamano=100000")).GetProperty("tamano").GetInt32());
+        Assert.Equal(20, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados")).GetProperty("tamano").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/empleados?pagina=0")).StatusCode);
+    }
+
+    [Fact]
     public async Task HU16_GuardaFicha_DatosEmpleado_PuedeConsultarModificar()
     {
         var admin = await Admin();
@@ -53,7 +67,7 @@ public class EmpleadosTests : IDisposable
         Assert.Equal("351-1111111", modificada.GetProperty("phone").GetString());
 
         var lista = await admin.GetFromJsonAsync<JsonElement>("/api/empleados");
-        Assert.Contains(lista.EnumerateArray(), e => e.GetProperty("id").GetInt32() == id);
+        Assert.Contains(lista.GetProperty("items").EnumerateArray(), e => e.GetProperty("id").GetInt32() == id);
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM employees WHERE id={id} AND position='Limpieza' AND is_active"));
     }
 
