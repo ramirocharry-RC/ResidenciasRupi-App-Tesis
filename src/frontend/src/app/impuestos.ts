@@ -25,6 +25,9 @@ export const mes = (iso?: string) => {
   const [a, m] = iso.slice(0, 7).split('-');
   return `${m}/${a}`;
 };
+/** Meses para el selector del período (valor 'MM'). */
+export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre',
+  'Noviembre', 'Diciembre'].map((nombre, i) => ({ valor: String(i + 1).padStart(2, '0'), nombre }));
 /** Importe con coma decimal: 1250.5 a '1.250,50'. */
 export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -67,7 +70,11 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
             <tr mat-header-row *matHeaderRowDef="columnasPagar"></tr>
             <tr mat-row *matRowDef="let c; columns: columnasPagar" class="fila-pagar"></tr>
           </table>
-          @if (pendientes().length === 0) { <p>No hay nada para pagar.</p> }
+          @if (errorPendientes()) {
+            <p class="error error-pagar" role="alert">{{ errorPendientes() }}</p>
+          } @else if (pendientes().length === 0) {
+            <p>No hay nada para pagar.</p>
+          }
 
           <h3>Impuestos y servicios de cada residencia</h3>
           <div class="barra">
@@ -161,12 +168,21 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
             <form [formGroup]="formCarga" (ngSubmit)="cargar()" class="formulario panel">
               <p><strong>Cargar período de {{ s.name }}</strong> ({{ s.businessUnitName }})</p>
               <mat-form-field appearance="outline">
-                <mat-label>Período (mes)</mat-label>
-                <input matInput type="month" formControlName="period" />
-                @if (formCarga.controls.period.hasError('servidor')) {
-                  <mat-error>{{ formCarga.controls.period.getError('servidor') }}</mat-error>
-                } @else if (formCarga.controls.period.invalid) {
-                  <mat-error>El período es obligatorio</mat-error>
+                <mat-label>Período: mes</mat-label>
+                <mat-select formControlName="periodMonth">
+                  @for (m of meses; track m.valor) { <mat-option [value]="m.valor">{{ m.nombre }}</mat-option> }
+                </mat-select>
+                @if (formCarga.controls.periodMonth.hasError('servidor')) {
+                  <mat-error>{{ formCarga.controls.periodMonth.getError('servidor') }}</mat-error>
+                } @else if (formCarga.controls.periodMonth.invalid) {
+                  <mat-error>Elegí el mes del período</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Período: año</mat-label>
+                <input matInput type="number" min="2000" max="2100" step="1" formControlName="periodYear" />
+                @if (formCarga.controls.periodYear.invalid) {
+                  <mat-error>Año obligatorio, entre 2000 y 2100</mat-error>
                 }
               </mat-form-field>
               <mat-form-field appearance="outline">
@@ -266,9 +282,12 @@ export class Impuestos {
   readonly fecha = fecha;
   readonly mes = mes;
   readonly pesos = pesos;
+  readonly meses = MESES;
 
   readonly servicios = signal<ImpuestoServicio[]>([]);
   readonly pendientes = signal<CargoParaPagar[]>([]);
+  /** Mensaje si no se pudo cargar "Para pagar": se muestra en lugar de "No hay nada para pagar". */
+  readonly errorPendientes = signal('');
   private readonly unidades = signal<UnidadGestion[] | null>(null);
   /** Residencias para el alta: las del backend o, sin permiso en residencias, las de los ítems ya cargados. */
   readonly unidadesAlta = computed<UnidadGestion[]>(() => this.unidades() ??
@@ -299,7 +318,11 @@ export class Impuestos {
     serviceType: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^(impuesto|servicio)$/)]),
   });
   readonly formCarga = this.fb.group({
-    period: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^\d{4}-\d{2}$/)]),
+    // Mes y año por separado: <input type="month"> no existe en Firefox ni en Safari de escritorio.
+    periodMonth: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^(0[1-9]|1[0-2])$/)]),
+    // nonNullable: al abrir otra carga (reset) vuelve al año actual, no queda vacío.
+    periodYear: this.fb.control<number | null>(new Date().getFullYear(), { nonNullable: true,
+      validators: [Validators.required, Validators.min(2000), Validators.max(2100), Validators.pattern(/^\d{4}$/)] }),
     dueDate: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^\d{4}-\d{2}-\d{2}$/)]),
     amount: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), hastaDosDecimales]),
   });
@@ -311,7 +334,8 @@ export class Impuestos {
   async recargar() {
     const [servicios, pendientes] = await Promise.all([this.servicio.listar(), this.servicio.paraPagar()]);
     this.servicios.set(servicios);
-    this.pendientes.set(pendientes);
+    this.pendientes.set(pendientes.datos);
+    this.errorPendientes.set(pendientes.error);
   }
 
   async abrirAlta() {
@@ -382,9 +406,9 @@ export class Impuestos {
   async cargar(confirmarImporteCero = false) {
     const s = this.aCargar();
     if (!s || this.formCarga.invalid || this.servicio.ocupado()) return;
-    const { period, dueDate, amount } = this.formCarga.getRawValue();
-    // El período es un mes: se envía como su primer día.
-    const r = await this.servicio.cargar(s.id, `${period}-01`, dueDate, Number(amount), confirmarImporteCero);
+    const { periodMonth, periodYear, dueDate, amount } = this.formCarga.getRawValue();
+    // El período es un mes: se envía como su primer día ('AAAA-MM-01').
+    const r = await this.servicio.cargar(s.id, `${periodYear}-${periodMonth}-01`, dueDate, Number(amount), confirmarImporteCero);
     if (r.requiereConfirmacion) {
       this.preguntaImporteCero.set(r.mensaje);
       return;
@@ -397,8 +421,9 @@ export class Impuestos {
       if (this.cuenta()?.id === s.id) await this.verCuenta(s);
       return;
     }
-    // 409 = período ya cargado (va junto al período); 400 con errores por campo.
-    this.marcar(this.formCarga, r.estado === 409 ? [{ campo: 'period', mensaje: r.mensaje }] : r.errores);
+    // 409 = período ya cargado; 400 con errores por campo. Los del período van junto al mes.
+    const errores = r.estado === 409 ? [{ campo: 'period', mensaje: r.mensaje }] : r.errores;
+    this.marcar(this.formCarga, errores.map((e) => e.campo === 'period' ? { ...e, campo: 'periodMonth' } : e));
   }
 
   /** HU09b CA3: el usuario confirma el importe cero y se reenvía con `confirmarImporteCero: true`. */

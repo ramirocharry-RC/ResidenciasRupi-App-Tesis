@@ -89,6 +89,28 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     expect(filas[1].textContent).toContain('Tasa municipal demo');
   });
 
+  it('HU09d: si falla la carga de "Para pagar" muestra el error y no "No hay nada para pagar"', async () => {
+    backend((p) => p.url === '/api/charges/to-pay' ? json({ mensaje: 'Error del servidor demo' }, 500) : undefined);
+    const f = await pantalla();
+    expect(texto(f)).not.toContain('No hay nada para pagar');
+    expect(raiz(f).querySelector('.error-pagar')?.textContent).toContain('Error del servidor demo');
+    expect(raiz(f).querySelectorAll('tr.fila-servicio').length).toBe(2);
+  });
+
+  it('HU09d: sin conexión al pedir "Para pagar" muestra el aviso de conexión en lugar de la lista vacía', async () => {
+    backend((p) => p.url === '/api/charges/to-pay' ? Promise.reject(new TypeError('Failed to fetch')) : undefined);
+    const f = await pantalla();
+    expect(texto(f)).not.toContain('No hay nada para pagar');
+    expect(raiz(f).querySelector('.error-pagar')?.textContent).toContain('No se pudo conectar con el servidor');
+  });
+
+  it('HU09d: con "Para pagar" vacío (sin error) muestra "No hay nada para pagar"', async () => {
+    backend((p) => p.url === '/api/charges/to-pay' ? json([]) : undefined);
+    const f = await pantalla();
+    expect(texto(f)).toContain('No hay nada para pagar');
+    expect(raiz(f).querySelector('.error-pagar')).toBeNull();
+  });
+
   it('HU09a: muestra la lista de impuestos y servicios con nombre, tipo y residencia', async () => {
     const pedidos = backend();
     const f = await pantalla();
@@ -247,18 +269,44 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const form = f.componentInstance.formCarga;
     expect(form.invalid).toBe(true);
     expect(boton(f, 'Cargar').disabled).toBe(true);
-    form.setValue({ period: '2027-03', dueDate: '2027-03-20', amount: -1 });
+    form.setValue({ periodMonth: '03', periodYear: 2027, dueDate: '2027-03-20', amount: -1 });
     expect(form.controls.amount.invalid).toBe(true);
-    form.setValue({ period: '2027-03', dueDate: '2027-03-20', amount: 1.234 });
+    form.setValue({ periodMonth: '03', periodYear: 2027, dueDate: '2027-03-20', amount: 1.234 });
     expect(form.controls.amount.invalid).toBe(true);
-    form.setValue({ period: '', dueDate: '2027-03-20', amount: 120 });
-    expect(form.controls.period.invalid).toBe(true);
-    form.setValue({ period: '2027-03', dueDate: '', amount: 120 });
+    form.setValue({ periodMonth: '', periodYear: 2027, dueDate: '2027-03-20', amount: 120 });
+    expect(form.controls.periodMonth.invalid).toBe(true);
+    form.setValue({ periodMonth: '03', periodYear: 2027, dueDate: '', amount: 120 });
     expect(form.controls.dueDate.invalid).toBe(true);
-    form.setValue({ period: '2027-03', dueDate: '2027-03-20', amount: 120 });
+    form.setValue({ periodMonth: '03', periodYear: 2027, dueDate: '2027-03-20', amount: 120 });
     expect(form.valid).toBe(true);
     await listo(f);
     expect(boton(f, 'Cargar').disabled).toBe(false);
+  });
+
+  it('HU09b: el período se elige con un selector de mes (los 12) y un año, sin input type="month" (Firefox y Safari no lo tienen)', async () => {
+    const pedidos = backend((p) => p.metodo === 'POST' ? json({ id: 102, mensaje: 'Se cargó Luz 12/2027 por $ 125,00 (vence 20/12/2027)' }, 201) : undefined);
+    const f = await pantalla();
+    boton(f, 'Cargar período').click();
+    await listo(f);
+    expect(raiz(f).querySelector('input[type=month]')).toBeNull();
+    expect(raiz(f).querySelector('mat-select[formControlName=periodMonth]')).not.toBeNull();
+    expect(raiz(f).querySelector('input[formControlName=periodYear]')).not.toBeNull();
+    const meses = f.componentInstance.meses;
+    expect(meses.length).toBe(12);
+    expect(meses[0]).toEqual({ valor: '01', nombre: 'Enero' });
+    expect(meses[11]).toEqual({ valor: '12', nombre: 'Diciembre' });
+    const form = f.componentInstance.formCarga;
+    form.setValue({ periodMonth: '12', periodYear: 1999, dueDate: '2027-12-20', amount: 125 });
+    expect(form.controls.periodYear.invalid).toBe(true);
+    form.setValue({ periodMonth: '12', periodYear: 2027.5, dueDate: '2027-12-20', amount: 125 });
+    expect(form.controls.periodYear.invalid).toBe(true);
+    form.setValue({ periodMonth: '12', periodYear: null, dueDate: '2027-12-20', amount: 125 });
+    expect(form.controls.periodYear.invalid).toBe(true);
+    form.setValue({ periodMonth: '12', periodYear: 2027, dueDate: '2027-12-20', amount: 125 });
+    expect(form.valid).toBe(true);
+    await f.componentInstance.cargar();
+    await listo(f);
+    expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toMatchObject({ period: '2027-12-01' });
   });
 
   it('HU09b CA1 y CA4: carga el período, muestra el cartel con el mensaje y recarga "Para pagar"', async () => {
@@ -272,7 +320,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const f = await pantalla();
     boton(f, 'Cargar período').click();
     await listo(f);
-    f.componentInstance.formCarga.setValue({ period: '2027-04', dueDate: '2027-04-20', amount: 125 });
+    f.componentInstance.formCarga.setValue({ periodMonth: '04', periodYear: 2027, dueDate: '2027-04-20', amount: 125 });
     await f.componentInstance.cargar();
     await listo(f);
     expect(pedidos.find((p) => p.metodo === 'POST')).toMatchObject({
@@ -289,12 +337,12 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const f = await pantalla();
     boton(f, 'Cargar período').click();
     await listo(f);
-    f.componentInstance.formCarga.setValue({ period: '2027-03', dueDate: '2027-03-20', amount: 120 });
+    f.componentInstance.formCarga.setValue({ periodMonth: '03', periodYear: 2027, dueDate: '2027-03-20', amount: 120 });
     await f.componentInstance.cargar();
     await listo(f);
     expect(cartel()[0]).toBe('El período 03/2027 de Luz ya está cargado');
     expect(cartel()[2]?.panelClass).toBe('cartel-error');
-    expect(campo(f, 'input[formControlName=period]').textContent).toContain('ya está cargado');
+    expect(campo(f, 'mat-select[formControlName=periodMonth]').textContent).toContain('ya está cargado');
   });
 
   it('HU09b CA3: importe cero pide confirmación; al confirmar reenvía con confirmarImporteCero', async () => {
@@ -308,7 +356,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const f = await pantalla();
     boton(f, 'Cargar período').click();
     await listo(f);
-    f.componentInstance.formCarga.setValue({ period: '2027-04', dueDate: '2027-04-20', amount: 0 });
+    f.componentInstance.formCarga.setValue({ periodMonth: '04', periodYear: 2027, dueDate: '2027-04-20', amount: 0 });
     await f.componentInstance.cargar();
     await listo(f);
     expect(texto(f)).toContain(pregunta);
@@ -331,7 +379,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const f = await pantalla();
     boton(f, 'Cargar período').click();
     await listo(f);
-    f.componentInstance.formCarga.setValue({ period: '2027-04', dueDate: '2027-04-20', amount: 0 });
+    f.componentInstance.formCarga.setValue({ periodMonth: '04', periodYear: 2027, dueDate: '2027-04-20', amount: 0 });
     await f.componentInstance.cargar();
     await listo(f);
     f.componentInstance.cancelarImporteCero();
@@ -348,7 +396,7 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     const f = await pantalla();
     boton(f, 'Cargar período').click();
     await listo(f);
-    f.componentInstance.formCarga.setValue({ period: '2027-04', dueDate: '2027-04-20', amount: 125 });
+    f.componentInstance.formCarga.setValue({ periodMonth: '04', periodYear: 2027, dueDate: '2027-04-20', amount: 125 });
     const a = f.componentInstance.cargar();
     const b = f.componentInstance.cargar();
     f.detectChanges();
