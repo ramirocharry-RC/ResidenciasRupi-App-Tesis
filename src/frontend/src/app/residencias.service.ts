@@ -3,6 +3,8 @@ import { AuthService } from './auth.service';
 
 /** Residencia o kiosco tal como lo devuelve GET /api/business-units. */
 export interface Unidad { id: number; name: string; unitType: string; isActive: boolean; }
+/** Página de GET /api/business-units. */
+export interface PaginaUnidades { items: Unidad[]; total: number; pagina: number; tamano: number; }
 /** Error de un campo devuelto por el backend (400): `campo` es el nombre del JSON del pedido. */
 export interface ErrorCampo { campo: string; mensaje: string; }
 export interface ResultadoAccion { ok: boolean; estado: number; mensaje: string; errores: ErrorCampo[]; }
@@ -29,15 +31,27 @@ export class ResidenciasService {
     try { return await accion(); } finally { this.ocupado.set(false); }
   }
 
-  /** Lista para la pantalla: solo activas, o también las inactivas. Si falla, cartel rojo y lista vacía. */
+  /** Selectores de otras pantallas: hasta 100 unidades (tope del backend), solo activas o también inactivas. Si falla, cartel rojo y lista vacía. */
   async listar(incluirInactivas: boolean): Promise<Unidad[]> {
-    const r = await this.llamar('GET', incluirInactivas ? '/api/business-units?incluirInactivas=true' : '/api/business-units');
+    const r = await this.llamar('GET', `/api/business-units?tamano=100${incluirInactivas ? '&incluirInactivas=true' : ''}`);
     if (r.vencida) return [];
     if (!r.ok || !Array.isArray(r.datos?.items)) {
       this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudieron cargar las residencias' });
       return [];
     }
     return r.datos.items as Unidad[];
+  }
+
+  /** Pantalla P-10: una página (20) con la búsqueda hecha por el servidor. Si falla, cartel rojo y null. */
+  async listarPagina(incluirInactivas: boolean, pagina: number, buscar: string): Promise<PaginaUnidades | null> {
+    const q = buscar.trim() === '' ? '' : `&buscar=${encodeURIComponent(buscar.trim())}`;
+    const r = await this.llamar('GET', `/api/business-units?pagina=${pagina}${incluirInactivas ? '&incluirInactivas=true' : ''}${q}`);
+    if (r.vencida) return null;
+    if (!r.ok || !Array.isArray(r.datos?.items)) {
+      this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudieron cargar las residencias' });
+      return null;
+    }
+    return r.datos as PaginaUnidades;
   }
 
   /** HU12a: alta. Muestra el cartel con el `mensaje` del backend (verde si se creó, rojo si no). */

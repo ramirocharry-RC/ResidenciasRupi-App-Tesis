@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, ValidationErrors, Validators } from '@angular/forms';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from './auth.service';
 import { ResidenciasService, TIPOS_UNIDAD, Unidad } from './residencias.service';
 
@@ -24,6 +25,10 @@ const noEnBlanco = (c: AbstractControl): ValidationErrors | null =>
             <button mat-flat-button color="primary" type="button" [disabled]="!puedeModificar() || mostrandoAlta()"
               (click)="abrirAlta()">Nueva residencia</button>
             <mat-checkbox [formControl]="verInactivas">Ver inactivas</mat-checkbox>
+            <mat-form-field appearance="outline" class="buscar">
+              <mat-label>Buscar por nombre</mat-label>
+              <input matInput [formControl]="buscar" maxlength="100" />
+            </mat-form-field>
           </div>
 
           @if (mostrandoAlta()) {
@@ -83,6 +88,13 @@ const noEnBlanco = (c: AbstractControl): ValidationErrors | null =>
             <tr mat-row *matRowDef="let u; columns: columnas" class="fila-unidad" [class.inactiva]="!u.isActive"></tr>
           </table>
           @if (unidades().length === 0) { <p>No hay residencias ni kioscos para mostrar.</p> }
+          @if (paginas() > 1) {
+            <div class="barra paginas">
+              <button mat-button type="button" [disabled]="pagina() <= 1" (click)="irA(pagina() - 1)">Anterior</button>
+              <span>Página {{ pagina() }} de {{ paginas() }} ({{ total() }} en total)</span>
+              <button mat-button type="button" [disabled]="pagina() >= paginas()" (click)="irA(pagina() + 1)">Siguiente</button>
+            </div>
+          }
 
           @if (aConfirmar(); as u) {
             <div class="confirmacion" role="alertdialog" aria-labelledby="titulo-confirmacion">
@@ -103,6 +115,7 @@ const noEnBlanco = (c: AbstractControl): ValidationErrors | null =>
   `,
   styles: `
     .residencias { margin: 12px 0; }
+    .buscar { flex: 1; max-width: 320px; }
     .barra { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
     table { width: 100%; }
     tr.inactiva td { color: #888; }
@@ -130,18 +143,36 @@ export class Residencias {
   readonly puedeModificar = computed(() => this.permiso('canModify'));
 
   readonly verInactivas = new FormControl(false, { nonNullable: true });
+  readonly buscar = new FormControl('', { nonNullable: true });
+  readonly pagina = signal(1);
+  readonly total = signal(0);
+  readonly tamano = signal(20);
+  readonly paginas = computed(() => Math.max(1, Math.ceil(this.total() / this.tamano())));
+  /** Los pedidos más viejos que el último no pisan la pantalla (si llegan tarde). */
+  private pedido = 0;
   readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100), noEnBlanco]],
     unitType: ['', [Validators.required, Validators.pattern(/^(residencia|kiosco)$/)]],
   });
 
   constructor() {
-    this.verInactivas.valueChanges.subscribe(() => this.cargar());
+    this.verInactivas.valueChanges.subscribe(() => { this.pagina.set(1); void this.cargar(); });
+    // La búsqueda la hace el servidor: se espera un momento después de tipear y se vuelve a la página 1.
+    this.buscar.valueChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe(() => { this.pagina.set(1); void this.cargar(); });
     if (this.puedeVer()) void this.cargar();
   }
 
   async cargar() {
-    this.unidades.set(await this.servicio.listar(this.verInactivas.value));
+    const mio = ++this.pedido;
+    const lista = await this.servicio.listarPagina(this.verInactivas.value, this.pagina(), this.buscar.value);
+    if (mio !== this.pedido) return;
+    this.unidades.set(lista?.items ?? []);
+    if (lista) { this.total.set(lista.total); this.tamano.set(lista.tamano); }
+  }
+
+  irA(pagina: number) {
+    this.pagina.set(Math.min(Math.max(1, pagina), this.paginas()));
+    void this.cargar();
   }
 
   abrirAlta() {
