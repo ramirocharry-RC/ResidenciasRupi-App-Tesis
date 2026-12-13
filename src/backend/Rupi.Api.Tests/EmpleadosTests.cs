@@ -39,6 +39,27 @@ public class EmpleadosTests : IDisposable
     }
 
     [Fact]
+    public async Task Robustez_ListadoEmpleados_BuscaEnElServidorYPaginaElResultado()
+    {
+        var admin = await _f.ClienteConSesion(RupiFactory.AdminUser, RupiFactory.AdminPass);
+        for (var i = 1; i <= 25; i++)
+            Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = $"Busca{i:00}", lastName = "Zeta", documentNumber = $"9000{i:00}" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Otro", lastName = "Distinto" })).StatusCode);
+
+        var p1 = await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=busca");
+        Assert.Equal(25, p1.GetProperty("total").GetInt32());
+        Assert.Equal(20, p1.GetProperty("items").GetArrayLength());
+        var p2 = await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=busca&pagina=2");
+        Assert.Equal(5, p2.GetProperty("items").GetArrayLength());
+        // Por documento y por "apellido nombre", sin distinguir mayúsculas.
+        Assert.Equal(1, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=900007")).GetProperty("total").GetInt32());
+        Assert.Equal(1, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=DISTINTO%20otro")).GetProperty("total").GetInt32());
+        // Los comodines del LIKE se toman como texto.
+        Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=%25")).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await admin.GetFromJsonAsync<JsonElement>("/api/empleados?buscar=_")).GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task HU16_GuardaFicha_DatosEmpleado_PuedeConsultarModificar()
     {
         var admin = await Admin();
