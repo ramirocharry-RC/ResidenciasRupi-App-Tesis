@@ -42,8 +42,11 @@ jobs:
           test -s openapi.json
       - name: Iniciar sesión una vez (el login admite 5 intentos por minuto)
         run: |
-          TOKEN=$(curl -sf -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
-            -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" | python -c "import sys,json;print(json.load(sys.stdin)['token'])")
+          # El token ya no viaja en el cuerpo sino en la cookie HttpOnly rupi_token (encabezado Set-Cookie).
+          TOKEN=$(curl -sf -i -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
+            -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" \
+            | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: rupi_token=\([^;]*\).*/\1/p' | head -n1)
+          test -n "$TOKEN"
           echo "::add-mask::$TOKEN"
           echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
       - name: Fuzzing con Schemathesis (sin errores 5xx)
