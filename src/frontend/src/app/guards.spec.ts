@@ -15,7 +15,7 @@ describe('guardas de ruta', () => {
 
   const ejecutar = (g: ReturnType<typeof guardaModulo>) => TestBed.runInInjectionContext(() => g(ruta, estado));
   const sesion = (esAdministrador: boolean, modulos: { moduleCode: string; canView: boolean; canModify: boolean }[] = []) =>
-    auth.sesion.set({ token: 't', usuario: 'u', esAdministrador, modulos });
+    auth.sesion.set({ usuario: 'u', esAdministrador, modulos });
 
   it('sin sesión, toda ruta protegida redirige al inicio', () => {
     for (const g of [guardaSesion, guardaAdministrador, guardaModulo('caja', 'ver')]) {
