@@ -228,7 +228,7 @@ export class AltaResidente {
   }
 
   async guardar() {
-    if (this.form.invalid || this.servicio.ocupado()) return;
+    if (this.form.invalid || this.form.disabled || this.servicio.ocupado()) return;
     const v = this.form.getRawValue();
     const opcional = (s: string) => (s.trim() === '' ? null : s.trim());
     const pedido: AltaResidentePedido = {
@@ -243,7 +243,15 @@ export class AltaResidente {
       startDate: v.startDate,
     };
     const unidadId = v.unitId!;
-    const r = await this.servicio.darDeAlta(pedido);
+    // Todo el formulario queda deshabilitado mientras guarda: no se pueden cambiar los datos a mitad del pedido.
+    // Sin emitir eventos, para que la lista encadenada (Residencia, Habitación, Cama) no se borre.
+    this.form.disable({ emitEvent: false });
+    let r;
+    try {
+      r = await this.servicio.darDeAlta(pedido);
+    } finally {
+      this.form.enable({ emitEvent: false });
+    }
 
     if (r.ok) {
       // Formulario limpio para otra alta en la misma residencia; la cama asignada ya no vuelve en la lista.
