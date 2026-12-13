@@ -52,7 +52,13 @@ Ver [plan-HU04.md](../plan/plan-HU04.md).
 - ANTES de la migración hay que resolver la pregunta abierta del campo "concepto".
 
 ## Decisiones tomadas al implementar
-(vacío: se completa al implementar)
+Decisiones del 13/12 (aún sin implementar; HU04 no empezó):
+- Editar un movimiento modifica la misma fila y deja registro en audit_log.
+- El comprobante es A4 y se imprime desde el navegador.
+- Se guardan `is_income` y `channel`.
+- Un movimiento anulado conserva su importe, se muestra «Anulado» y suma 0.
+- El concepto usa `observations`, obligatorio en la pantalla.
+- Seña: es un ingreso de caja con operación «Seña» (catálogo de HU17). Al registrarla, caja pide el residente y, en la misma transacción, escribe en `resident_account_entries` un pago de ese residente con `cash_movement_id`, sin `monthly_fee_id`, concepto «Seña reserva <año>». Se ve con permiso de caja y, en cuenta corriente, con permiso de cuotas; se aplica a mano a la primera cuota con `payment_applications`. Las entregas adelantadas funcionan igual. La devolución queda fuera de alcance. El CA3 de HU06a1 pasa a HU04/HU07c3. Fuente: PDF p. 55, CU08 p. 80/87, CU18 p. 88.
 
 ## Trabajo diferido / preguntas abiertas
 Las 5 de `open_questions` de la spec; en especial "concepto" y "registro adicional al editar".
