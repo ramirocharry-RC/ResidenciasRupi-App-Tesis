@@ -29,10 +29,12 @@ public class ReservasController(ReservaService reservas, IValidator<CrearReserva
     }
 
     [HttpGet, RequiereModulo(Modulo, Permiso.Ver)]
-    public async Task<IActionResult> Listar([FromQuery] int? unitId, [FromQuery] int? year)
+    public async Task<IActionResult> Listar([FromQuery] int? unitId, [FromQuery] int? year, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
     {
         if (year is < 1 or > 9999) return BadRequest(new { mensaje = "El año no es válido" });
-        var r = await reservas.Listar(unitId, year);
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        if (error is not null) return BadRequest(new { mensaje = error });
+        var r = await reservas.Listar(unitId, year, p, t);
         return StatusCode(r.Estado, r.Cuerpo);
     }
 }

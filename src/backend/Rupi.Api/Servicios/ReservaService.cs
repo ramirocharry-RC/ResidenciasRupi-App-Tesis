@@ -11,9 +11,6 @@ namespace Rupi.Api.Servicios;
 /// </summary>
 public class ReservaService(RupiDbContext db)
 {
-    public const string SenaSinLugar =
-        "Todavía no se puede registrar la seña: falta decidir dónde se guarda. Registrá la reserva sin seña y anotá la seña aparte";
-
     /// <summary>Fecha de hoy en Córdoba (Argentina: UTC-3, sin horario de verano).</summary>
     public static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
 
@@ -21,10 +18,6 @@ public class ReservaService(RupiDbContext db)
 
     public async Task<Resultado> Registrar(int actorId, CrearReservaRequest p)
     {
-        // Pregunta abierta (HU06a1 CA3): bed_reservations no tiene columna para la seña y registrarla en la cuenta
-        // corriente es de HU07c3. Hasta que se decida, no se acepta una seña para no perder el dato en silencio.
-        if (p.Sena is not null) return new Resultado(422, new { mensaje = SenaSinLugar });
-
         var anio = (short)p.ReservationYear!.Value;
         var camaId = p.BedId!.Value;
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -75,7 +68,7 @@ public class ReservaService(RupiDbContext db)
     }
 
     /// <summary>Reservas filtradas por residencia y año (ambos opcionales), con estado vacío y mensaje.</summary>
-    public async Task<Resultado> Listar(int? unidadId, int? anio)
+    public async Task<Resultado> Listar(int? unidadId, int? anio, int pagina, int tamano)
     {
         string? nombreUnidad = null;
         if (unidadId is not null)
@@ -98,12 +91,13 @@ public class ReservaService(RupiDbContext db)
                 residenciaId = u.Id, residencia = u.Name, habitacion = h.Number, camaId = c.Id, cama = c.Number,
                 anio = (int)r.ReservationYear, fecha = r.ReservationDate
             };
-        var reservas = await consulta.ToListAsync();
+        var total = await consulta.CountAsync();
+        var reservas = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
 
-        var vacio = reservas.Count == 0;
+        var vacio = total == 0;
         var mensaje = vacio
             ? "No hay reservas" + (nombreUnidad is null ? "" : $" en {nombreUnidad}") + (anio is null ? "" : $" para {anio}")
             : null;
-        return new Resultado(200, new { vacio, mensaje, reservas });
+        return new Resultado(200, new { vacio, mensaje, reservas, total, pagina, tamano });
     }
 }
