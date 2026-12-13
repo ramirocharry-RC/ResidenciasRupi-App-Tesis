@@ -1,4 +1,6 @@
+using System.Text.Json;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using Rupi.Api.Seguridad;
 using Rupi.Api.Servicios;
@@ -17,7 +19,7 @@ public class HabitacionesController(HabitacionService habitaciones, IValidator<C
     public async Task<IActionResult> Crear(CrearHabitacionRequest pedido)
     {
         var v = await vCrear.ValidateAsync(pedido);
-        if (!v.IsValid) return BadRequest(new { mensaje = v.Errors[0].ErrorMessage, errores = v.Errors.Select(e => e.ErrorMessage) });
+        if (!v.IsValid) return Invalido(v);
         var r = await habitaciones.Crear(User.Id()!.Value, pedido);
         return StatusCode(r.Estado, r.Cuerpo);
     }
@@ -26,8 +28,15 @@ public class HabitacionesController(HabitacionService habitaciones, IValidator<C
     public async Task<IActionResult> Modificar(int id, ModificarHabitacionRequest pedido)
     {
         var v = await vModificar.ValidateAsync(pedido);
-        if (!v.IsValid) return BadRequest(new { mensaje = v.Errors[0].ErrorMessage, errores = v.Errors.Select(e => e.ErrorMessage) });
+        if (!v.IsValid) return Invalido(v);
         var r = await habitaciones.Modificar(User.Id()!.Value, id, pedido);
         return StatusCode(r.Estado, r.Cuerpo);
     }
+
+    // Cada error señala su campo con el nombre que usa el JSON del pedido (como HU12a), para mostrarlo junto al campo.
+    private BadRequestObjectResult Invalido(ValidationResult v) => BadRequest(new
+    {
+        mensaje = v.Errors[0].ErrorMessage,
+        errores = v.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage })
+    });
 }
