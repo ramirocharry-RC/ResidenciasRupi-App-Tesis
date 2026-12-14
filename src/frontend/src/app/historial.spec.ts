@@ -36,9 +36,12 @@ function respuesta(cuerpo: unknown, estado = 200) {
 
 describe('HU19 pantalla del historial de acciones', () => {
   let pedidos: { url: string; init?: RequestInit }[];
+  /** Pedidos de las opciones de los selectores (GET /api/audit-log/filters), aparte de las consultas del historial. */
+  let pedidosOpciones: string[];
 
   beforeEach(async () => {
     pedidos = [];
+    pedidosOpciones = [];
     await TestBed.configureTestingModule({ imports: [AppModule, HistorialModule] }).compileComponents();
     TestBed.inject(AuthService).sesion.set({ usuario: 'admin_test', esAdministrador: true, modulos: [] });
   });
@@ -46,7 +49,10 @@ describe('HU19 pantalla del historial de acciones', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function servidor(responder: (url: string) => Promise<Response>) {
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => { pedidos.push({ url, init }); return responder(url); });
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url === '/api/audit-log/filters') pedidosOpciones.push(url); else pedidos.push({ url, init });
+      return responder(url);
+    });
   }
 
   async function pantalla(): Promise<ComponentFixture<Historial>> {
@@ -88,7 +94,7 @@ describe('HU19 pantalla del historial de acciones', () => {
     f.detectChanges();
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;
-    expect(pedidos.map((p) => p.url)).toContain('/api/audit-log/filters');
+    expect(pedidosOpciones).toEqual(['/api/audit-log/filters']);
     expect(el.querySelectorAll('input[type=number]').length).toBe(0);
     expect(el.querySelectorAll('mat-select').length).toBe(2);
     expect(f.componentInstance.usuarios().map((u) => u.nombre)).toEqual(['operador_test']);
@@ -199,6 +205,7 @@ describe('HU19 pantalla del historial de acciones', () => {
   it('el doble clic envía un solo pedido y el botón queda deshabilitado mientras consulta', async () => {
     let liberar!: () => void;
     vi.stubGlobal('fetch', (url: string) => {
+      if (url === '/api/audit-log/filters') return Promise.resolve(new Response('{}', { status: 200 }));
       pedidos.push({ url });
       return new Promise<Response>((resolver) => {
         liberar = () => resolver(new Response(JSON.stringify(pagina1), { status: 200 }));
