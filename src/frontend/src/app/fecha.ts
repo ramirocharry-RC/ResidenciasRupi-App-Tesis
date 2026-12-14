@@ -30,7 +30,7 @@ export function aIso(d: Date): string {
   template: `
     <mat-form-field appearance="outline">
       <mat-label>{{ etiqueta }}</mat-label>
-      <input matInput readonly [matDatepicker]="calendario" [formControl]="interno" [min]="minima" [max]="maxima"
+      <input matInput readonly [matDatepicker]="calendario" [formControl]="interno" [min]="desde" [max]="hasta"
              (dateChange)="cambio($event.value)" (click)="calendario.open()" />
       <mat-datepicker-toggle matIconSuffix [for]="calendario" />
       <mat-datepicker #calendario />
@@ -44,8 +44,11 @@ export class Fecha implements ControlValueAccessor, DoCheck {
   /** Mensaje que se muestra cuando el campo es inválido (lo decide la pantalla). */
   @Input() error: string | null | undefined = null;
 
-  protected readonly minima = FECHA_MINIMA;
-  protected readonly maxima = FECHA_MAXIMA;
+  /** Rango del calendario: por omisión el del sistema (2000-2100); la pantalla puede estrecharlo (nunca ampliarlo). */
+  @Input() set minima(d: Date | null | undefined) { this.desde = d && d > FECHA_MINIMA ? d : FECHA_MINIMA; }
+  @Input() set maxima(d: Date | null | undefined) { this.hasta = d && d < FECHA_MAXIMA ? d : FECHA_MAXIMA; }
+  protected desde = FECHA_MINIMA;
+  protected hasta = FECHA_MAXIMA;
   protected readonly interno = new FormControl<Date | null>(null);
   private enCambio: (v: string) => void = () => undefined;
   private enToque: () => void = () => undefined;

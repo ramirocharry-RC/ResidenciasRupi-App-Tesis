@@ -66,7 +66,7 @@ const ESTADOS_CAMPO = ['businessUnitId', 'cashOperationId', 'currencyId', 'movem
                 </mat-select>
                 @if (mensaje('currencyId'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
-              <rupi-fecha etiqueta="Fecha" formControlName="movementDate" [error]="mensaje('movementDate')" />
+              <rupi-fecha etiqueta="Fecha" formControlName="movementDate" [maxima]="fechaMaxima" [error]="mensaje('movementDate')" />
               <mat-form-field appearance="outline">
                 <mat-label>Importe (pesos)</mat-label>
                 <input matInput formControlName="amount" inputmode="decimal" maxlength="16" />
@@ -207,6 +207,8 @@ export class Caja {
     const s = this.auth.sesion();
     return !!s && (s.esAdministrador || s.modulos.some((x) => x.moduleCode === 'caja' && x[m]));
   }
+  /** La fecha de un movimiento no puede ser futura más allá de un año (el backend lo controla igual). */
+  readonly fechaMaxima = new Date(new Date().getFullYear() + 1, new Date().getMonth(), new Date().getDate());
   readonly puedeVer = computed(() => this.permiso('canView') || this.permiso('canModify'));
   readonly puedeModificar = computed(() => this.permiso('canModify'));
 

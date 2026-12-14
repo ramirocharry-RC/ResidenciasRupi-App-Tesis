@@ -185,7 +185,7 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
                   <mat-error>Año obligatorio, entre 2000 y 2100</mat-error>
                 }
               </mat-form-field>
-              <rupi-fecha etiqueta="Vencimiento" formControlName="dueDate"
+              <rupi-fecha etiqueta="Vencimiento" formControlName="dueDate" [minima]="inicioDelPeriodo()"
                 [error]="formCarga.controls.dueDate.hasError('servidor') ? formCarga.controls.dueDate.getError('servidor') : 'El vencimiento es obligatorio'" />
               <mat-form-field appearance="outline">
                 <mat-label>Importe ($)</mat-label>
@@ -301,6 +301,16 @@ export class Impuestos {
     const s = this.auth.sesion();
     return !!s && (s.esAdministrador || s.modulos.some((x) => x.moduleCode === 'impuestos' && x[m]));
   }
+  /** El vencimiento no puede ser anterior al período (el backend lo controla igual). */
+  inicioDelPeriodo(): Date {
+    const { periodMonth, periodYear } = this.formCarga.getRawValue();
+    const clave = `${periodYear}-${periodMonth}`;
+    // Mismo objeto mientras no cambie el período: un Date nuevo en cada revisión haría saltar el chequeo de Angular.
+    if (clave !== this.claveInicio) { this.claveInicio = clave; this.inicioPeriodo = new Date(Number(periodYear), Number(periodMonth) - 1, 1); }
+    return this.inicioPeriodo;
+  }
+  private claveInicio = '';
+  private inicioPeriodo = new Date(2000, 0, 1);
   readonly puedeVer = computed(() => this.permiso('canView') || this.permiso('canModify'));
   readonly puedeModificar = computed(() => this.permiso('canModify'));
 
