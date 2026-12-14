@@ -44,6 +44,7 @@ async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   await irAUsuarios(page);
   await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
   await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
+  await expect(page.getByRole('button', { name: 'Crear usuario' }), 'el botón debería habilitarse con datos válidos').toBeEnabled({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Crear usuario' }).click();
 }
 
@@ -76,6 +77,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
+    await expect(page.getByRole('button', { name: 'Crear usuario' }), 'el botón debería habilitarse con datos válidos').toBeEnabled({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).not.toContainText('ya existe');
