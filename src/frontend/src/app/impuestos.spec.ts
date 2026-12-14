@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -471,6 +472,7 @@ describe('Impuestos y servicios dentro de la aplicación', () => {
     backend();
     TestBed.inject(AuthService).sesion.set({ ...SIN_PERMISOS, esAdministrador: true });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/impuestos');
     await listo(f);
     expect(texto(f)).toContain('Impuestos y servicios');
     expect(texto(f)).toContain('Para pagar');
@@ -481,12 +483,14 @@ describe('Impuestos y servicios dentro de la aplicación', () => {
     const auth = TestBed.inject(AuthService);
     auth.sesion.set({ ...SIN_PERMISOS, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/impuestos');
     await listo(f);
     expect(texto(f)).not.toContain('Para pagar');
     expect(pedidos.some((p) => p.url.startsWith('/api/charges') || p.url.startsWith('/api/tax-services'))).toBe(false);
 
     auth.sesion.set({ ...SIN_PERMISOS, modulos: [{ moduleCode: 'impuestos', canView: true, canModify: false }] });
     const g = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/impuestos');
     await listo(g);
     expect(texto(g)).toContain('Para pagar');
   });

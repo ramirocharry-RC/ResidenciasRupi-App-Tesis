@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -447,6 +448,7 @@ describe('Habitaciones y camas dentro de la aplicación', () => {
     backend();
     TestBed.inject(AuthService).sesion.set(SESION);
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/habitaciones');
     await listo(f);
     expect(texto(f)).toContain('Habitaciones y camas');
   });
@@ -456,12 +458,14 @@ describe('Habitaciones y camas dentro de la aplicación', () => {
     const auth = TestBed.inject(AuthService);
     auth.sesion.set({ ...SESION, esAdministrador: false, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/habitaciones');
     await listo(f);
     expect(texto(f)).not.toContain('Habitaciones y camas');
     expect(pedidos.some((p) => p.url.startsWith('/api/beds'))).toBe(false);
 
     auth.sesion.set({ ...SESION, esAdministrador: false, modulos: [{ moduleCode: 'habitaciones', canView: true, canModify: false }] });
     const g = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/habitaciones');
     await listo(g);
     expect(texto(g)).toContain('Habitaciones y camas');
   });
