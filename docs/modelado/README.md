@@ -15,3 +15,4 @@ Solo hechos de Rupi. El método de Bono (contexto, dominio, SSD, estados, SDD) e
 
 Pendientes de modelado según el plan: SSD (diagramas de secuencia del sistema), diagramas de estados con guardas, mapa de navegación y diseño detallado con SDD; ver el plan.
 Nota: los diagramas v3 de clases y ER son borradores; el diccionario de datos vigente es el del PDF y puede diferir (hallazgo C-01 del plan de acción).
+Vigencia: rigen los diagramas 11 y 12 "(borrador v3)"; los archivos `11-diagrama-de-clases` y `12-diagrama-entidad-relacion` sin sufijo son versiones anteriores, se conservan solo como historial y no deben usarse.
