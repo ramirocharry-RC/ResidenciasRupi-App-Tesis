@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { AppModule } from './app-module';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AuthService } from './auth.service';
+import { AuthService } from './core/auth.service';
 import { Router } from '@angular/router';
 
 describe('App', () => {

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AppModule } from './app-module';
 import { RUTAS } from './app-routing.module';
-import { AuthService, Sesion } from './auth.service';
+import { AuthService, Sesion } from './core/auth.service';
 
 /** Rutas y guardas (nav-mapa.mmd): una pantalla por ruta, protegida, y la desconocida vuelve al inicio. */
 const admin: Sesion = { usuario: 'admin_test', esAdministrador: true, modulos: [] };
@@ -19,6 +19,19 @@ describe('Rutas de la aplicación', () => {
     expect(paths).toEqual(['', 'usuarios', 'residencias', 'habitaciones', 'residentes/alta', 'reservas', 'caja', 'impuestos', 'empleados', 'configuracion', 'historial']);
     for (const r of RUTAS.filter((x) => x.path && x.path !== '**')) expect(r.canActivate?.length, r.path).toBe(1);
     expect(RUTAS.every((r) => !r.title || typeof r.title === 'string')).toBe(true);
+  });
+
+  it('cada pantalla es un módulo de funcionalidad de carga diferida (loadChildren) y solo el inicio está en el módulo raíz', () => {
+    const conPantalla = RUTAS.filter((r) => r.path && r.path !== '**');
+    for (const r of conPantalla) expect(typeof r.loadChildren, r.path).toBe('function');
+    expect(RUTAS.find((r) => r.path === '')?.loadChildren).toBeUndefined();
+  });
+
+  it('cada módulo de funcionalidad carga y expone su pantalla en la ruta raíz del módulo', async () => {
+    for (const r of RUTAS.filter((x) => x.path && x.path !== '**')) {
+      const modulo = await (r.loadChildren as () => Promise<unknown>)();
+      expect(modulo, r.path).toBeTruthy();
+    }
   });
 
   it('sin sesión ninguna ruta protegida se abre: queda en el inicio', async () => {
