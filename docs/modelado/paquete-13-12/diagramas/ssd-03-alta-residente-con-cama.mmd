@@ -1,0 +1,13 @@
+sequenceDiagram
+  actor U as Usuario (modifica Residentes)
+  participant S as :SistemaRupi
+  U->>S: consultarCamasLibres(businessUnitId: int)
+  S-->>U: lista de camas libres o reservadas
+  U->>S: registrarResidente(ficha: (firstName, lastName, documentNumber?, phone?, email?, monthlyFeeAmount: decimal), bedId: int, startDate: date)
+  alt cama libre o reservada para ese residente
+    S-->>U: residentId (activo, con cama asignada)
+  else cama ocupada
+    S-->>U: error "La cama ya está ocupada"
+  else datos obligatorios faltantes
+    S-->>U: error de validación por campo
+  end

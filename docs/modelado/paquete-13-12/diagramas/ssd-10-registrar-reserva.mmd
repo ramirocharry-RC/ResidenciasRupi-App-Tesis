@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor U as Usuario (modifica Reservas y ocupación)
+  participant S as :SistemaRupi
+  U->>S: consultarCamasLibres(businessUnitId: int)
+  S-->>U: camas libres (las ocupadas no aparecen)
+  U->>S: registrarReserva(residentId: int, bedId: int, reservationYear: int, reservationDate: date)
+  alt cama libre y sin reserva ese año
+    S-->>U: reservationId + cartel "Se reservó la cama H4-C1 para Residente Demo (2027)"
+    Note over S: Escribe una fila en audit_log
+  else cama ocupada o ya reservada
+    S-->>U: cartel de error "Esa cama está ocupada o reservada"
+  end

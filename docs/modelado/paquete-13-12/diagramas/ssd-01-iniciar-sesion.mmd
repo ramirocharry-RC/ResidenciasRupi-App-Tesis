@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor U as Usuario
+  participant S as :SistemaRupi
+  U->>S: iniciarSesion(userName: string, password: string)
+  alt credenciales válidas y usuario activo
+    S-->>U: token de sesión + módulos permitidos (ver / modificar)
+  else credenciales inválidas o usuario inactivo
+    S-->>U: error "Usuario o contraseña incorrectos" (genérico)
+  end

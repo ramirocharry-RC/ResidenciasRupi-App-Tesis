@@ -1,0 +1,11 @@
+sequenceDiagram
+  actor U as Usuario (modifica Cuentas corrientes y cuotas)
+  participant S as :SistemaRupi
+  U->>S: previsualizarActualizacion(valorActual: decimal)
+  S-->>U: residentes activos con ese valor (cantidad y lista)
+  U->>S: actualizarCuotasEnBloque(valorActual: decimal, valorNuevo: decimal)
+  alt valorNuevo > 0 y hay residentes con valorActual
+    S-->>U: cantidad de fichas actualizadas
+  else sin residentes con ese valor o valorNuevo <= 0
+    S-->>U: error o aviso sin cambios
+  end

@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor U as Usuario (modifica Residencias)
+  participant S as :SistemaRupi
+  U->>S: inactivarUnidad(businessUnitId: int)
+  S-->>U: pide confirmación "No se borra nada: la residencia deja de mostrarse y conserva su historial"
+  U->>S: confirmarInactivacion(businessUnitId: int)
+  alt unidad activa
+    S-->>U: cartel "Se inactivó Residencia demo 1" (habitaciones, residentes, caja e impuestos intactos)
+    Note over S: Escribe una fila en audit_log
+  else ya inactiva
+    S-->>U: cartel de error "La residencia ya está inactiva"
+  end

@@ -1,0 +1,45 @@
+<header>
+  <h1>Residencias Rupi</h1>
+  @if (auth.sesion(); as s) {
+    <span>{{ s.usuario }} <button type="button" (click)="auth.cerrarSesion()">Salir</button></span>
+  }
+</header>
+
+<main>
+  @if (auth.sesion(); as s) {
+    <section class="tarjeta">
+      <h2>Módulos habilitados</h2>
+      @let habilitados = menu.menu() ?? s;
+      @if (habilitados.esAdministrador) {
+        <p>Administrador: acceso total.</p>
+      } @else if (habilitados.modulos.length === 0) {
+        <p>Sin acceso a ningún módulo.</p>
+      } @else {
+        <ul>
+          @for (m of habilitados.modulos; track m.moduleCode) {
+            <li>{{ m.moduleCode }}: {{ m.canModify ? 'ver y modificar' : 'solo ver' }}</li>
+          }
+        </ul>
+      }
+    </section>
+    @if (s.esAdministrador) { <app-usuarios /> }
+    <!-- P-10 Residencias (HU12): se muestra sola si la sesión tiene "ver" en residencias o es Administrador. -->
+    <app-residencias />
+    @if (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'empleados' && m.canView)) { <app-empleados /> }
+    @if (menu.puede('configuracion', 'ver')) { <app-configuracion /> }
+    <!-- HU19: el historial se muestra solo al Administrador o a quien tenga "ver" en auditoria (lo decide el componente). -->
+    <app-historial />
+    <!-- Impuestos y servicios (HU09a, HU09b, HU09d): se muestra sola si la sesión tiene "ver" en impuestos o es Administrador. -->
+    <app-impuestos />
+    <!-- Habitaciones y camas (HU14): se muestra sola si la sesión tiene "ver" en habitaciones o es Administrador. -->
+    <app-habitaciones />
+    <!-- P-06 Reservas de camas (HU06a): se muestra sola si la sesión tiene "ver" en reservas o es Administrador. -->
+    <app-reservas />
+    <!-- Caja (HU04): se muestra sola si la sesión tiene "ver" en caja o es Administrador. -->
+    <app-caja />
+    <!-- P-03 Alta de residente (HU06b): se muestra sola si la sesión tiene "modificar" en residentes o es Administrador. -->
+    <app-alta-residente />
+  } @else {
+    <app-login />
+  }
+</main>

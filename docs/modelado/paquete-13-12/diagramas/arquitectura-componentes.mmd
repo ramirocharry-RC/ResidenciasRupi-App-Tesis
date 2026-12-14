@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Navegador
+    A[Angular: pantallas, guards por permiso]
+  end
+  subgraph Servidor gratuito
+    B[API REST ASP.NET Core: controladores finos]
+    C[Servicios de aplicación: reglas del negocio]
+    D[Repositorios EF Core]
+    B --> C --> D
+  end
+  E[(PostgreSQL: 20 tablas y vistas SQL)]
+  A -- HTTPS y JWT --> B
+  D --> E
+  C -. informes .-> V[Vistas SQL]
+  V --> E
+  F[pg_dump programado] --> E

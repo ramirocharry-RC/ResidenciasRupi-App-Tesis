@@ -1,0 +1,14 @@
+sequenceDiagram
+  actor U as Usuario (modifica Empleados)
+  participant S as :SistemaRupi
+  U->>S: guardarEmpleado(firstName: string, lastName: string, documentNumber: string?, phone: string?, position: string?)
+  alt datos válidos y empleado no repetido
+    S-->>U: empleadoId, cartel "Se guardó la ficha de Ana Demo"
+    Note over S: Escribe una fila en audit_log
+  else empleado repetido
+    S-->>U: cartel de error "El empleado ya existe"
+  else campo obligatorio vacío
+    S-->>U: cartel de error señalando el campo
+  end
+  U->>S: inactivarEmpleado(employeeId: int)
+  S-->>U: cartel "Se inactivó la ficha" (no se borra)

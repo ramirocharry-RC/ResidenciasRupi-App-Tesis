@@ -1,0 +1,28 @@
+# Plan B de la defensa: todo el sistema (base, API y web) en una PC con Docker, sin depender del hosting gratuito.
+# NO PROBADO TODAVÍA en una PC con Docker (el entorno de desarrollo no tiene Docker); lo prueba el job "compose" del CI.
+# Uso:  JWT_KEY=$(openssl rand -hex 32) ADMIN_PASSWORD='<clave de 12 o más caracteres>' docker compose -f docker-compose.demo.yml up -d --build
+# Después abrir http://localhost:8080  (usuario: admin_demo).  Reiniciar los datos: bash scripts/reiniciar-demo.sh
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_PASSWORD: demo, POSTGRES_DB: rupi_demo}
+    volumes:
+      - ./src/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rupi_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: {context: ., dockerfile: src/backend/Dockerfile}
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      ConnectionStrings__Rupi: "Host=db;Port=5432;Database=rupi_demo;Username=postgres;Password=demo"
+      Jwt__Key: "${JWT_KEY:?definir JWT_KEY (por ejemplo openssl rand -hex 32)}"
+      Rupi__AdminUser: admin_demo
+      Rupi__AdminPassword: "${ADMIN_PASSWORD:?definir ADMIN_PASSWORD (12 o más caracteres)}"
+      Rupi__ConfiarEnProxy: "true"          # el único que habla con la API es nginx (la API no publica puerto al exterior)
+  web:
+    build: {context: ., dockerfile: src/frontend/Dockerfile}
+    depends_on: [api]
+    ports: ["8080:8080"]

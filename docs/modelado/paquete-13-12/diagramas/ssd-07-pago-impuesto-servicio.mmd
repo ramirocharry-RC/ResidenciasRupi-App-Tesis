@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor U as Usuario (modifica Impuestos y servicios)
+  participant S as :SistemaRupi
+  U->>S: consultarParaPagar()
+  S-->>U: períodos impagos ordenados por vencimiento
+  U->>S: registrarPagoServicio(chargeId: int, businessUnitId: int?, paidAmount: decimal, paidDate: date)
+  Note over S: La unidad de gestión por defecto es la del ítem y se puede editar.
+  alt período impago y unidad válida
+    S-->>U: período pagado + movimiento de caja (excedente sobre el importe = interés)
+  else período ya pagado
+    S-->>U: error "El período no es modificable"
+  end

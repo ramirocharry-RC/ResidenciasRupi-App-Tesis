@@ -4,23 +4,130 @@ on:
   push:
     branches: [main]
 jobs:
-  backend:
+  reglas-y-docs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Backend (si existe solución)
+      - name: Reglas de AGENTS.md (dinero, borrados, secretos)
+        run: bash scripts/check-rules.sh
+      - name: Prueba del control de reglas (un secreto plantado tiene que fallar)
+        run: bash scripts/test-check-rules.sh
+      - name: Specs con criterios de error y borde
+        run: bash scripts/check-specs.sh
+  base-de-datos:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: {PGPASSWORD: test}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esquema y datos de prueba cargan sin errores
+        run: |
+          psql -h localhost -U postgres -d rupi_test -v ON_ERROR_STOP=1 -f src/db/schema.sql
+          psql -h localhost -U postgres -d rupi_test -v ON_ERROR_STOP=1 -f src/db/seed-test.sql
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ConnectionStrings__Test: "Host=localhost;Port=5432;Database=rupi_test;Username=postgres;Password=test"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 10.0.x}
+      - name: Compilar y probar (con cobertura)
         run: |
           if ls src/backend/*.sln >/dev/null 2>&1; then
-            dotnet restore src/backend && dotnet build src/backend --no-restore && dotnet test src/backend --no-build
+            dotnet restore src/backend
+            dotnet build src/backend --no-restore -warnaserror
+            dotnet test src/backend --no-build --collect:"XPlat Code Coverage" --results-directory TestResults
           else echo "Sin backend todavía"; fi
+      - name: Cobertura mínima del dominio (80 %, Estimado)
+        run: bash scripts/check-coverage.sh 80
   frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: Frontend (si existe package.json)
+      - name: Lint, tests y build
         run: |
           if [ -f src/frontend/package.json ]; then
-            cd src/frontend && npm ci && npm run lint --if-present && npm test --if-present
+            cd src/frontend && npm ci && npm run lint --if-present && npm test --if-present -- --watch=false && npm run build --if-present
           else echo "Sin frontend todavía"; fi
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_e2e}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test
+      E2E_ADMIN_USER: admin_e2e
+      E2E_ADMIN_PASSWORD: Admin-e2e-12345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 10.0.x}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Cargar el esquema
+        run: psql -h localhost -U postgres -d rupi_e2e -v ON_ERROR_STOP=1 -f src/db/schema.sql
+      - name: Levantar la API (datos de prueba, sin secretos reales)
+        env:
+          ASPNETCORE_URLS: http://localhost:5006
+          ConnectionStrings__Rupi: "Host=localhost;Port=5432;Database=rupi_e2e;Username=postgres;Password=test"
+          Jwt__Key: "clave-solo-para-ci-e2e-0123456789-abcdef"
+          Rupi__AdminUser: admin_e2e
+          Rupi__AdminPassword: Admin-e2e-12345
+          Rupi__LimiteGlobalPorMinuto: "1000"
+        run: |
+          dotnet run --project src/backend/Rupi.Api --no-launch-profile -c Release > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5006/api/estado && break; sleep 2; done
+      - name: Levantar Angular y correr las pruebas E2E
+        working-directory: src/frontend
+        run: |
+          npm ci
+          npx ng serve --port 4200 > ../../ng.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4200 >/dev/null && break; sleep 2; done
+          npm run e2e
+      - name: Registros si falla
+        if: failure()
+        run: tail -n 60 api.log ng.log || true
+  compose-plan-b:
+    # Prueba el plan B de la defensa: base + API + web con Docker Compose, y un login real a través de nginx.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar todo con docker compose
+        env:
+          ADMIN_PASSWORD: Admin-compose-12345   # inventada, solo para esta ejecución
+        run: |
+          export JWT_KEY=$(openssl rand -hex 32)
+          docker compose -f docker-compose.demo.yml up -d --build
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/api/estado && break; sleep 3; done
+          curl -sf http://localhost:8080/api/estado
+      - name: La web responde y el login funciona a través de nginx (cookie HttpOnly)
+        env:
+          ADMIN_PASSWORD: Admin-compose-12345
+        run: |
+          curl -sf http://localhost:8080/ | grep -qi "<app-root"
+          curl -si -X POST http://localhost:8080/api/auth/login -H 'content-type: application/json' \
+            -d "{\"userName\":\"admin_demo\",\"password\":\"$ADMIN_PASSWORD\"}" | tr -d '\r' | grep -i '^set-cookie: rupi_token=.*httponly'
+      - name: Registros si falla
+        if: failure()
+        run: docker compose -f docker-compose.demo.yml logs --tail 60

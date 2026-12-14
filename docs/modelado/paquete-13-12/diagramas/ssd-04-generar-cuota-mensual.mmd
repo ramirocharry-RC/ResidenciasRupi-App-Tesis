@@ -1,0 +1,10 @@
+sequenceDiagram
+  actor U as Usuario (modifica Cuentas corrientes y cuotas)
+  participant S as :SistemaRupi
+  U->>S: generarCuotas(period: date)
+  alt período aún no generado
+    S-->>U: resumen (cuotas generadas, residentes omitidos por no tener cama)
+    Note over S: Concepto armado por el sistema (CU17).<br/>Valor = monthlyFeeAmount de la ficha.
+  else período ya generado
+    S-->>U: error "Las cuotas de ese período ya existen"
+  end

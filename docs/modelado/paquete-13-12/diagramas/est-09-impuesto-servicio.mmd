@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> Cargado: cargarPeriodo [período no repetido]
+  Cargado --> Cargado: editarImporte [sin pago]
+  Cargado --> Pagado: registrarPago [unidad de gestión definida]
+  Pagado --> [*]
+  note right of Pagado: No modificable. Si paga más que el importe, el excedente figura como interés

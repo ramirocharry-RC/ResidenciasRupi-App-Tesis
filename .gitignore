@@ -10,3 +10,4 @@ dist/
 appsettings.*.local.json
 *.log
 .DS_Store
+TestResults/
