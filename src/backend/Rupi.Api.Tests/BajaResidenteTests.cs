@@ -133,6 +133,37 @@ public class BajaResidenteTests : IDisposable
         Assert.Equal(cama, detalle.GetProperty("cama").GetInt32());
     }
 
+    // Decisión de Ramiro (14/12): un residente con reservas no se puede dar de baja. Se cuentan las vigentes (del año en curso en adelante).
+    [Fact]
+    public async Task HU11_DaBaja_ResidenteConReservaVigente_SeRechazaYNoCambiaNada()
+    {
+        var admin = await Admin();
+        var (r, cama) = ResidenteConCama();
+        var otraCama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({_hab},'CR',true) RETURNING id");
+        var anio = DateTime.UtcNow.AddHours(-3).Year + 1;
+        RupiFactory.Escalar<int>($"INSERT INTO bed_reservations(resident_id,bed_id,reservation_year,reservation_date) VALUES ({r},{otraCama},{anio},'2026-12-01') RETURNING id");
+        foreach (var cuerpo in new object?[] { null, new { confirmarDeuda = true } })
+        {
+            var res = cuerpo is null ? await admin.PostAsync($"/api/residents/{r}/deactivate", null) : await admin.PostAsJsonAsync($"/api/residents/{r}/deactivate", cuerpo);
+            Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+            var mensaje = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensaje").GetString()!;
+            Assert.Contains("reserva", mensaje);
+        }
+        Assert.True(RupiFactory.Escalar<bool>($"SELECT is_active FROM residents WHERE id={r}"));
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM bed_assignments WHERE bed_id={cama} AND end_date IS NULL"));
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='residents' AND record_id={r}"));
+    }
+
+    [Fact]
+    public async Task HU11_DaBaja_ConReservaDeUnAnioPasado_SiSePermite()
+    {
+        var admin = await Admin();
+        var (r, _) = ResidenteConCama();
+        var otraCama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({_hab},'CP',true) RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO bed_reservations(resident_id,bed_id,reservation_year,reservation_date) VALUES ({r},{otraCama},2020,'2019-12-01') RETURNING id");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/residents/{r}/deactivate", null)).StatusCode);
+    }
+
     [Fact]
     public async Task HU11_DosBajasAlMismoTiempo_UnaSolaSeAplica()
     {
