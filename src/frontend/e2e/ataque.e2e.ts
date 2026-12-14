@@ -17,9 +17,11 @@ async function ingresar(page: Page) {
   await page.getByRole('button', { name: 'Ingresar' }).click();
   const limite = page.getByText('Demasiados intentos');
   const dentro = page.getByText('Administrador: acceso total.');
-  await expect(dentro.or(limite)).toBeVisible();
-  if (await limite.isVisible()) { // ya se gastaron los 5 intentos del minuto: esperar y repetir
+  for (let intento = 0; intento < 3; intento++) { // si se gastaron los 5 intentos del minuto: esperar y repetir
+    await expect(dentro.or(limite)).toBeVisible();
+    if (!(await limite.isVisible())) break;
     await page.waitForTimeout(62_000);
+    await page.getByLabel('Contraseña').fill(clave);
     await page.getByRole('button', { name: 'Ingresar' }).click();
   }
   await expect(dentro).toBeVisible();
@@ -47,7 +49,7 @@ async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
 
 test.describe('Ataque de profesores a HU01 (navegador)', () => {
   // El login admite 5 intentos por minuto y el resto de los E2E ya gastaron algunos: si hace falta se espera 62 s.
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
