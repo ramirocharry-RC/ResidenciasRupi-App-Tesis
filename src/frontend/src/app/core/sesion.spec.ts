@@ -12,8 +12,10 @@ import { AuthService } from './auth.service';
  */
 describe('Sesión vencida (401 del servidor)', () => {
   const VENCIDA = 'Tu sesión venció. Ingresá de nuevo.';
-  const respuesta401 = () => Promise.resolve(new Response(
-    JSON.stringify({ mensaje: 'Iniciá sesión para continuar' }), { status: 401 }));
+  // El menú (GET /api/menu) responde bien: lo que vence en estos casos es la sesión al guardar, no al cargar la pantalla.
+  const respuesta401 = (url?: unknown) => Promise.resolve(String(url).includes('/api/menu')
+    ? new Response(JSON.stringify({ esAdministrador: true, modulos: [] }), { status: 200 })
+    : new Response(JSON.stringify({ mensaje: 'Iniciá sesión para continuar' }), { status: 401 }));
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
@@ -35,6 +37,7 @@ describe('Sesión vencida (401 del servidor)', () => {
     const abrir = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
     const f = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/usuarios');
+    f.detectChanges();
     await f.whenStable();
     expect((f.nativeElement as HTMLElement).querySelector('app-usuarios')).not.toBeNull();
 
