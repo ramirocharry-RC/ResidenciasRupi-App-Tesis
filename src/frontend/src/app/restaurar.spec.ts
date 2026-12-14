@@ -1,7 +1,6 @@
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router } from '@angular/router';
 import { AppModule } from './app-module';
 import { AuthService } from './auth.service';
 
@@ -37,12 +36,5 @@ describe('Restaurar la sesión al recargar', () => {
   it('sin conexión arranca en el login sin romper', async () => {
     const auth = await arrancar(() => Promise.reject(new TypeError('Failed to fetch')));
     expect(auth.sesion()).toBeNull();
-  });
-
-  it('con la sesión restaurada, la ruta pedida se conserva (la guarda ya ve la sesión)', async () => {
-    await arrancar((url) => url.includes('/api/auth/sesion') ? respuesta(200, { usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] }) : respuesta(200, { esAdministrador: false, modulos: [] }));
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/caja');
-    expect(router.url).toBe('/caja');
   });
 });

@@ -52,7 +52,8 @@ describe('App', () => {
   it('el doble clic envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
     let pedidos = 0;
     let liberar!: () => void;
-    vi.stubGlobal('fetch', () => {
+    vi.stubGlobal('fetch', (url: string) => {
+      if (String(url).includes('/api/auth/sesion')) return Promise.resolve(new Response('{}', { status: 401 })); // restauración al arrancar
       pedidos++;
       return new Promise((resolver) => {
         liberar = () => resolver(new Response(JSON.stringify({ mensaje: 'x' }), { status: 401 }));

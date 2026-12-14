@@ -73,6 +73,15 @@ export class AuthService {
     this.mostrar({ tipo: 'error', texto: SESION_VENCIDA });
   }
 
+  /**
+   * Al arrancar la app (también al recargar con F5): si la cookie HttpOnly sigue vigente el servidor devuelve usuario y
+   * permisos y la sesión queda restaurada; si no (401, sin conexión), se queda en el login sin avisos.
+   */
+  async restaurarSesion(): Promise<void> {
+    const r = await this.llamar('GET', '/api/auth/sesion');
+    if (r.ok && r.datos?.usuario) this.sesion.set(r.datos as Sesion);
+  }
+
   iniciarSesion(userName: string, password: string): Promise<boolean> {
     return this.unaSola(() => this.iniciarSesionSinGuarda(userName, password), false);
   }
