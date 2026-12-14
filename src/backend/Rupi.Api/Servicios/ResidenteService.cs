@@ -139,7 +139,8 @@ public class ResidenteService(RupiDbContext db)
         db.Auditoria.Add(new RegistroAuditoria
         {
             UserId = actorId, ActionAt = Ahora(), Action = "inactivar", TableName = "residents", RecordId = id, BusinessUnitId = unidad,
-            Detail = JsonSerializer.Serialize(new { saldo, cama = vigente?.BedId })
+            // Convención de HU19: {"antes": ..., "despues": ...}, más el saldo y la cama liberada.
+            Detail = JsonSerializer.Serialize(new { antes = new { is_active = true }, despues = new { is_active = false }, saldo, cama = vigente?.BedId })
         });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
