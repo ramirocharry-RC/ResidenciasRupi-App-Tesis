@@ -50,12 +50,21 @@ async function botonCrearHabilitado(page: Page) {
   }
 }
 
+/** Completa el formulario de alta y verifica que los valores quedaron (reintenta si la pantalla se re-armó entre medio). */
+async function completarAlta(page: Page, user: string, pass: string) {
+  await expect(async () => {
+    await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
+    await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
+    await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toHaveValue(user, { timeout: 1000 });
+    await expect(page.getByLabel('Contraseña (12 caracteres o más)')).toHaveValue(pass, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+}
+
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   // Cada prueba empieza sin carteles de la anterior (duran 5 s): así el cartel que se mira es el propio.
   await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
   await irAUsuarios(page);
-  await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-  await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
+  await completarAlta(page, user, pass);
   await botonCrearHabilitado(page);
   await page.getByRole('button', { name: 'Crear usuario' }).click();
 }
@@ -87,8 +96,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/usuarios')) altas.push(r.url()); });
     const user = nombre();
     await irAUsuarios(page);
-    await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-    await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
+    await completarAlta(page, user, CLAVE_NUEVA);
     await botonCrearHabilitado(page);
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
