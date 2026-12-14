@@ -26,12 +26,20 @@ async function ingresar(page: Page) {
 }
 
 async function conSesion(page: Page) {
-  if (!(await page.getByText('Administrador: acceso total.').isVisible().catch(() => false))) await ingresar(page);
+  if (!(await page.getByRole('navigation', { name: 'Menú principal' }).isVisible().catch(() => false))) await ingresar(page);
+}
+
+/** Cada módulo es una pantalla propia (D11): el formulario de usuarios está en /usuarios. */
+async function irAUsuarios(page: Page) {
+  if (!(await page.getByLabel('Usuario (hasta 20 caracteres)').isVisible().catch(() => false)))
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios', exact: true }).click();
+  await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
 }
 
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   // Cada prueba empieza sin carteles de la anterior (duran 5 s): así el cartel que se mira es el propio.
   await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
+  await irAUsuarios(page);
   await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
   await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
   await page.getByRole('button', { name: 'Crear usuario' }).click();
@@ -63,6 +71,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     const altas: string[] = [];
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/usuarios')) altas.push(r.url()); });
     const user = nombre();
+    await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
@@ -94,6 +103,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     });
     const respuestas: number[] = [];
     page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/api/usuarios')) respuestas.push(r.status()); });
+    await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
     await page.getByLabel('Contraseña (12 caracteres o más)').fill('corta');
     await page.getByRole('button', { name: 'Crear usuario' }).click({ force: true });
@@ -142,6 +152,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
 
   test('recarga a mitad de formulario: cierra la sesión y no deja la contraseña escrita en pantalla', async () => {
     await ingresar(page);
+    await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill('a_medias');
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
     await page.reload();
