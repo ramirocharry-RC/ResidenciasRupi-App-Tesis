@@ -106,4 +106,23 @@ public class FechasYLimitesTests : IDisposable
     [Fact]
     public void Caja_ElImporteNoAdmiteMasDe10Enteros()
         => Assert.True(Menciona(new MovimientoCajaValidator().Validate(Mov(new(2026, 12, 10), 12345678901m)), "importe"));
+
+    // Observaciones del probador (14/12): la caja no acepta fechas a más de un año hacia adelante y el vencimiento no puede ser anterior al período.
+    [Fact]
+    public void Caja_LaFechaNoPuedeSerMasDeUnAnioFutura()
+    {
+        var hoy = ReservaService.Hoy();
+        Assert.False(Menciona(new MovimientoCajaValidator().Validate(Mov(hoy.AddYears(1))), "futura"));
+        Assert.True(Menciona(new MovimientoCajaValidator().Validate(Mov(hoy.AddYears(1).AddDays(1))), "futura"));
+        Assert.False(Menciona(new MovimientoCajaValidator().Validate(Mov(hoy.AddDays(-30))), "futura"));
+    }
+
+    [Fact]
+    public void Impuestos_ElVencimientoNoPuedeSerAnteriorAlPeriodo()
+    {
+        var v = new CargarPeriodoValidator();
+        Assert.True(Menciona(v.Validate(new CargarPeriodoRequest(new DateOnly(2027, 3, 1), new DateOnly(2027, 2, 28), 10m)), "anterior al período"));
+        Assert.False(Menciona(v.Validate(new CargarPeriodoRequest(new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 1), 10m)), "anterior al período"));
+        Assert.False(Menciona(v.Validate(new CargarPeriodoRequest(new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 10), 10m)), "anterior al período"));
+    }
 }
