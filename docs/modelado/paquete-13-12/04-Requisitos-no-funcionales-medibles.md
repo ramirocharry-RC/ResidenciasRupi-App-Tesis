@@ -1,7 +1,7 @@
 # BORRADOR – Requisitos no funcionales medibles
 Grupo 23 · Residencias Rupi · 12/12/2026 · Borrador. Reformula RNF01-RNF08 del Borrador-requisitos.md en la forma que pide la cátedra: atributo + escenario + métrica + prueba.
 **Regla de rótulos:** el documento NO da volúmenes ni tiempos. Toda métrica numérica es **Estimado** y queda **pendiente de confirmar** con Ramiro; la fuente indicada es del hecho cualitativo, no del número.
-**Contexto relevado:** un único usuario (Administrador) hoy; 5 residencias (4 en el sistema + Montevideo 59 aparte); sin hosting pago.
+**Contexto relevado:** un único usuario (Administrador) hoy; 5 residencias (4 en el sistema + una quinta residencia fuera del sistema); sin hosting pago.
 
 | Nº | Atributo | Escenario | Métrica (Estimado) | Prueba | Fuente del hecho |
 |---|---|---|---|---|---|
