@@ -80,6 +80,22 @@ describe('HU19 pantalla del historial de acciones', () => {
     expect((f.nativeElement as HTMLElement).querySelectorAll('tbody tr').length).toBe(3);
   });
 
+  it('quién lo hizo y la residencia se eligen por nombre (selectores), sin escribir ids', async () => {
+    servidor((url) => respuesta(url === '/api/audit-log/filters'
+      ? { usuarios: [{ id: 7, nombre: 'operador_test' }], residencias: [{ id: 2, nombre: 'Residencia historial 2' }] }
+      : pagina1));
+    const f = await pantalla();
+    f.detectChanges();
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(pedidos.map((p) => p.url)).toContain('/api/audit-log/filters');
+    expect(el.querySelectorAll('input[type=number]').length).toBe(0);
+    expect(el.querySelectorAll('mat-select').length).toBe(2);
+    expect(f.componentInstance.usuarios().map((u) => u.nombre)).toEqual(['operador_test']);
+    expect(f.componentInstance.residencias().map((u) => u.nombre)).toEqual(['Residencia historial 2']);
+    expect(el.textContent).not.toContain('(id)');
+  });
+
   it('CA1: envía los filtros desde, hasta, usuario y residencia con la sesión', async () => {
     servidor(() => respuesta(pagina1));
     const f = await pantalla();
@@ -110,9 +126,8 @@ describe('HU19 pantalla del historial de acciones', () => {
     form.markAllAsTouched();
     await refrescar(f);
     expect(boton(f, 'Buscar').disabled).toBe(true);
-    expect(texto(f)).toContain('La residencia debe ser un número mayor que 0');
     await f.componentInstance.buscar();
-    expect(pedidos.length).toBe(0);
+    expect(pedidos.filter((p) => p.url.startsWith('/api/audit-log?')).length).toBe(0);
   });
 
   it('muestra el error del backend junto al campo y el cartel con el mensaje', async () => {
