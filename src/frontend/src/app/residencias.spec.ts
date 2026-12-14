@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -308,6 +309,7 @@ describe('P-10 Residencias dentro de la aplicación', () => {
     backend();
     TestBed.inject(AuthService).sesion.set({ ...ADMIN, esAdministrador: true });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/residencias');
     await listo(f);
     expect(texto(f)).toContain('Residencias y unidades de negocio');
   });
@@ -317,12 +319,14 @@ describe('P-10 Residencias dentro de la aplicación', () => {
     const auth = TestBed.inject(AuthService);
     auth.sesion.set({ ...ADMIN, modulos: [{ moduleCode: 'empleados', canView: true, canModify: true }] });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/residencias');
     await listo(f);
     expect(texto(f)).not.toContain('Residencias y unidades de negocio');
     expect(pedidos.some((p) => p.url.startsWith('/api/business-units'))).toBe(false);
 
     auth.sesion.set({ ...ADMIN, modulos: [{ moduleCode: 'residencias', canView: true, canModify: false }] });
     const g = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/residencias');
     await listo(g);
     expect(texto(g)).toContain('Residencias y unidades de negocio');
   });

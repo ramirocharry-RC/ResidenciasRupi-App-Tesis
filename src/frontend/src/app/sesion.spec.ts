@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -33,6 +34,7 @@ describe('Sesión vencida (401 del servidor)', () => {
     const auth = conSesion();
     const abrir = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/usuarios');
     await f.whenStable();
     expect((f.nativeElement as HTMLElement).querySelector('app-usuarios')).not.toBeNull();
 

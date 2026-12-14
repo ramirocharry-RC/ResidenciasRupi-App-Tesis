@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -295,8 +296,11 @@ describe('P-12 Ficha de empleados (HU16)', () => {
       [{ usuario: 'u', esAdministrador: false, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] }, false],
     ];
     for (const [sesion, visible] of casos) {
+      auth.sesion.set(null);
+      await TestBed.inject(Router).navigateByUrl('/');
       auth.sesion.set(sesion);
       const f = TestBed.createComponent(App);
+      await TestBed.inject(Router).navigateByUrl('/empleados');
       await estabilizar(f);
       expect(el(f).querySelector('app-empleados') !== null).toBe(visible);
       f.destroy();

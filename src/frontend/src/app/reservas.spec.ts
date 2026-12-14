@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -366,6 +367,7 @@ describe('P-06 Reservas dentro de la aplicación', () => {
     backend();
     TestBed.inject(AuthService).sesion.set({ ...BASE, esAdministrador: true });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/reservas');
     await listo(f);
     expect(texto(f)).toContain('Reservas de camas');
   });
@@ -375,12 +377,14 @@ describe('P-06 Reservas dentro de la aplicación', () => {
     const auth = TestBed.inject(AuthService);
     auth.sesion.set({ ...BASE, modulos: [{ moduleCode: 'caja', canView: true, canModify: true }] });
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/reservas');
     await listo(f);
     expect(texto(f)).not.toContain('Reservas de camas');
     expect(pedidos.some((p) => p.url.startsWith('/api/reservations'))).toBe(false);
 
     auth.sesion.set({ ...BASE, modulos: [{ moduleCode: 'reservas', canView: true, canModify: false }] });
     const g = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/reservas');
     await listo(g);
     expect(texto(g)).toContain('Reservas de camas');
   });

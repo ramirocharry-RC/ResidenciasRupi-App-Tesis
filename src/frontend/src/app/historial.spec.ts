@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -221,6 +222,7 @@ describe('HU19 acceso a la pantalla y permisos', () => {
 
   async function app() {
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/historial');
     await f.whenStable();
     return f.nativeElement as HTMLElement;
   }

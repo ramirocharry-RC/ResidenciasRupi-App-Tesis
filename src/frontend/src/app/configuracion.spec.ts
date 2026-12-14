@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from './app';
@@ -273,9 +274,10 @@ describe('Menú con GET /api/menu (HU17b CA3)', () => {
   const delLogin: Sesion = { usuario: 'caja_test', esAdministrador: false,
     modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] };
 
-  async function abrirApp(sesion: Sesion) {
+  async function abrirApp(sesion: Sesion, ruta = '/') {
     TestBed.inject(AuthService).sesion.set(sesion);
     const f = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(ruta);
     await asentar(f);
     return f.nativeElement as HTMLElement;
   }
@@ -287,7 +289,7 @@ describe('Menú con GET /api/menu (HU17b CA3)', () => {
     const el = await abrirApp(delLogin);
     expect(pedidos.find((p) => p.url === '/api/menu')?.autorizacion).toBe('1');
     expect(texto(el)).toContain('configuracion: ver y modificar');
-    expect(el.querySelector('app-configuracion')).toBeTruthy();
+    expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim())).toContain('Configuración');
   });
 
   it('un permiso quitado en el servidor deja de mostrarse aunque el login lo traía', async () => {
