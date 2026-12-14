@@ -100,28 +100,19 @@ export function detalleLegible(r: RegistroHistorial): string {
         <mat-card-header><mat-card-title>Historial de acciones</mat-card-title></mat-card-header>
         <mat-card-content>
           <form [formGroup]="form" (ngSubmit)="buscar()" class="filtros">
-            <mat-form-field appearance="outline" data-campo="desde">
-              <mat-label>Desde</mat-label>
-              <input matInput type="date" formControlName="desde" />
-              @if (form.controls.desde.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
-            <mat-form-field appearance="outline" data-campo="hasta">
-              <mat-label>Hasta</mat-label>
-              <input matInput type="date" formControlName="hasta" />
-              @if (form.controls.hasta.errors?.['anterior']) {
-                <mat-error>La fecha hasta no puede ser anterior a la fecha desde</mat-error>
-              } @else if (form.controls.hasta.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
-            </mat-form-field>
+            <rupi-fecha data-campo="desde" etiqueta="Desde" formControlName="desde" [error]="form.controls.desde.errors?.['backend']" />
+            <rupi-fecha data-campo="hasta" etiqueta="Hasta" formControlName="hasta"
+              [error]="form.controls.hasta.errors?.['anterior'] ? 'La fecha hasta no puede ser anterior a la fecha desde' : form.controls.hasta.errors?.['backend']" />
             <mat-form-field appearance="outline" data-campo="usuario">
               <mat-label>Quién lo hizo (id)</mat-label>
-              <input matInput type="number" min="1" step="1" formControlName="usuario" placeholder="Todos" />
+              <input matInput type="number" min="1" max="999999999" step="1" formControlName="usuario" placeholder="Todos" />
               @if (form.controls.usuario.errors?.['positivo']) {
                 <mat-error>El id de quién lo hizo debe ser un número mayor que 0</mat-error>
               } @else if (form.controls.usuario.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" data-campo="residencia">
               <mat-label>Residencia (id)</mat-label>
-              <input matInput type="number" min="1" step="1" formControlName="residencia" placeholder="Todas" />
+              <input matInput type="number" min="1" max="999999999" step="1" formControlName="residencia" placeholder="Todas" />
               @if (form.controls.residencia.errors?.['positivo']) {
                 <mat-error>La residencia debe ser un número mayor que 0</mat-error>
               } @else if (form.controls.residencia.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }

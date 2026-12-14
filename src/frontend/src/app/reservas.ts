@@ -72,7 +72,7 @@ const fechaCorta = (iso: string) => {
               <h3>Nueva reserva</h3>
               <mat-form-field appearance="outline">
                 <mat-label>N.º de residente</mat-label>
-                <input matInput type="number" formControlName="residentId" min="1" />
+                <input matInput type="number" formControlName="residentId" min="1" max="999999999" />
                 <mat-hint>Todavía no hay lista de residentes: ingresá su número</mat-hint>
                 @if (form.controls.residentId.hasError('servidor')) {
                   <mat-error>{{ form.controls.residentId.getError('servidor') }}</mat-error>
@@ -84,7 +84,7 @@ const fechaCorta = (iso: string) => {
               @if (camasALaMano()) {
                 <mat-form-field appearance="outline">
                   <mat-label>N.º de cama</mat-label>
-                  <input matInput type="number" formControlName="bedId" min="1" />
+                  <input matInput type="number" formControlName="bedId" min="1" max="999999999" />
                   @if (form.controls.bedId.hasError('servidor')) {
                     <mat-error>{{ form.controls.bedId.getError('servidor') }}</mat-error>
                   } @else if (form.controls.bedId.invalid) {

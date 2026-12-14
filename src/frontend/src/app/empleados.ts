@@ -85,7 +85,7 @@ export class EmpleadosService {
           <form [formGroup]="filtro" class="buscar">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Buscar por nombre o documento</mat-label>
-              <input matInput formControlName="buscar" />
+              <input matInput formControlName="buscar" maxlength="100" />
             </mat-form-field>
           </form>
         </div>

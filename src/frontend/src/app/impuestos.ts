@@ -185,18 +185,11 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
                   <mat-error>Año obligatorio, entre 2000 y 2100</mat-error>
                 }
               </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Vencimiento</mat-label>
-                <input matInput type="date" formControlName="dueDate" />
-                @if (formCarga.controls.dueDate.hasError('servidor')) {
-                  <mat-error>{{ formCarga.controls.dueDate.getError('servidor') }}</mat-error>
-                } @else if (formCarga.controls.dueDate.invalid) {
-                  <mat-error>El vencimiento es obligatorio</mat-error>
-                }
-              </mat-form-field>
+              <rupi-fecha etiqueta="Vencimiento" formControlName="dueDate"
+                [error]="formCarga.controls.dueDate.hasError('servidor') ? formCarga.controls.dueDate.getError('servidor') : 'El vencimiento es obligatorio'" />
               <mat-form-field appearance="outline">
                 <mat-label>Importe ($)</mat-label>
-                <input matInput type="number" min="0" step="0.01" formControlName="amount" />
+                <input matInput type="number" min="0" max="9999999999.99" step="0.01" formControlName="amount" />
                 @if (formCarga.controls.amount.hasError('servidor')) {
                   <mat-error>{{ formCarga.controls.amount.getError('servidor') }}</mat-error>
                 } @else if (formCarga.controls.amount.invalid) {
@@ -318,7 +311,7 @@ export class Impuestos {
     serviceType: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^(impuesto|servicio)$/)]),
   });
   readonly formCarga = this.fb.group({
-    // Mes y año por separado: <input type="month"> no existe en Firefox ni en Safari de escritorio.
+    // Mes y año por separado: el campo de mes del navegador no existe en Firefox ni en Safari de escritorio.
     periodMonth: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^(0[1-9]|1[0-2])$/)]),
     // nonNullable: al abrir otra carga (reset) vuelve al año actual, no queda vacío.
     periodYear: this.fb.control<number | null>(new Date().getFullYear(), { nonNullable: true,

@@ -66,14 +66,10 @@ const ESTADOS_CAMPO = ['businessUnitId', 'cashOperationId', 'currencyId', 'movem
                 </mat-select>
                 @if (mensaje('currencyId'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Fecha</mat-label>
-                <input matInput type="date" formControlName="movementDate" />
-                @if (mensaje('movementDate'); as m) { <mat-error>{{ m }}</mat-error> }
-              </mat-form-field>
+              <rupi-fecha etiqueta="Fecha" formControlName="movementDate" [error]="mensaje('movementDate')" />
               <mat-form-field appearance="outline">
                 <mat-label>Importe (pesos)</mat-label>
-                <input matInput formControlName="amount" inputmode="decimal" />
+                <input matInput formControlName="amount" inputmode="decimal" maxlength="16" />
                 @if (mensaje('amount'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
               @if (operacion(); as o) {
@@ -104,7 +100,7 @@ const ESTADOS_CAMPO = ['businessUnitId', 'cashOperationId', 'currencyId', 'movem
               @if (esSena()) {
                 <mat-form-field appearance="outline">
                   <mat-label>Residente que entrega la seña (Nº)</mat-label>
-                  <input matInput formControlName="residentId" inputmode="numeric" />
+                  <input matInput formControlName="residentId" inputmode="numeric" maxlength="9" />
                   @if (mensaje('residentId'); as m) { <mat-error>{{ m }}</mat-error> }
                 </mat-form-field>
               }

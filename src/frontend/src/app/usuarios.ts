@@ -12,7 +12,7 @@ import { AuthService, MODULOS } from './auth.service';
         <input formControlName="userName" maxlength="20" />
       </label>
       <label>Contraseña (12 caracteres o más)
-        <input type="password" formControlName="password" />
+        <input type="password" maxlength="128" formControlName="password" />
       </label>
       @if (form.controls.password.touched && form.controls.password.invalid) {
         <small class="error">La contraseña debe tener 12 caracteres o más</small>

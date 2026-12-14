@@ -20,7 +20,7 @@ import { AuthService } from './auth.service';
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Contraseña</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="current-password" />
+            <input matInput type="password" maxlength="128" formControlName="password" autocomplete="current-password" />
             @if (form.controls.password.touched && form.controls.password.invalid) {
               <mat-error>La contraseña es obligatoria</mat-error>
             }

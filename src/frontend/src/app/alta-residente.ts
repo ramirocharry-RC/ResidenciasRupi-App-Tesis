@@ -81,7 +81,7 @@ const CUOTA = /^\d{1,10}([.,]\d{1,2})?$/;
                 </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label>Valor de la cuota</mat-label>
-                  <input matInput formControlName="monthlyFeeAmount" inputmode="decimal" placeholder="300,00" />
+                  <input matInput formControlName="monthlyFeeAmount" inputmode="decimal" maxlength="16" placeholder="300,00" />
                   @if (form.controls.monthlyFeeAmount.hasError('servidor')) {
                     <mat-error>{{ form.controls.monthlyFeeAmount.getError('servidor') }}</mat-error>
                   } @else if (form.controls.monthlyFeeAmount.invalid) {
@@ -116,15 +116,8 @@ const CUOTA = /^\d{1,10}([.,]\d{1,2})?$/;
                     <mat-error>Elegí una cama libre</mat-error>
                   }
                 </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Fecha de inicio</mat-label>
-                  <input matInput type="date" formControlName="startDate" />
-                  @if (form.controls.startDate.hasError('servidor')) {
-                    <mat-error>{{ form.controls.startDate.getError('servidor') }}</mat-error>
-                  } @else if (form.controls.startDate.invalid) {
-                    <mat-error>La fecha de ingreso es obligatoria</mat-error>
-                  }
-                </mat-form-field>
+                <rupi-fecha etiqueta="Fecha de inicio" formControlName="startDate"
+                  [error]="form.controls.startDate.hasError('servidor') ? form.controls.startDate.getError('servidor') : 'La fecha de ingreso es obligatoria'" />
                 @if (avisoCamas()) { <p class="aviso" role="status">{{ avisoCamas() }}</p> }
                 @if (cargoResidencias() && residencias().length === 0) {
                   <p class="aviso" role="status">No hay residencias activas para elegir.</p>

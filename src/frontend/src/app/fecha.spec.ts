@@ -1,9 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, NgModule } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDatepickerInput } from '@angular/material/datepicker';
 import { By } from '@angular/platform-browser';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { FECHA_MAXIMA, FECHA_MINIMA, Fecha, aIso, deIso } from './fecha';
 import { FechaModule } from './fecha.module';
 
@@ -13,9 +12,12 @@ import { FechaModule } from './fecha.module';
 })
 class Anfitrion { control = new FormControl('2027-03-10', Validators.required); }
 
+@NgModule({ declarations: [Anfitrion], imports: [FechaModule, ReactiveFormsModule] })
+class AnfitrionModule {}
+
 describe('Campo de fecha con calendario (D12)', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ declarations: [Anfitrion], imports: [FechaModule, ReactiveFormsModule, NoopAnimationsModule] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [AnfitrionModule] }).compileComponents();
   });
 
   function montar() {
@@ -58,6 +60,7 @@ describe('Campo de fecha con calendario (D12)', () => {
     f.detectChanges();
     expect(texto()).not.toContain('Elegí una fecha');
     f.componentInstance.control.markAsTouched();
+    f.detectChanges();
     f.detectChanges();
     expect(texto()).toContain('Elegí una fecha');
   });

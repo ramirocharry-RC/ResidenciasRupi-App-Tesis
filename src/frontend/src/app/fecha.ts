@@ -1,0 +1,75 @@
+import { Component, DoCheck, Input, Optional, Self, inject } from '@angular/core';
+import { ControlValueAccessor, FormControl, NgControl } from '@angular/forms';
+
+/** Rango de fechas aceptado en todo el sistema (D12, Estimado): el mismo que valida el backend. */
+export const FECHA_MINIMA = new Date(2000, 0, 1);
+export const FECHA_MAXIMA = new Date(2100, 11, 31);
+
+/** "yyyy-mm-dd" (fecha local, sin corrimiento de zona horaria) a Date; null si está vacío o no es una fecha válida. */
+export function deIso(s: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? '');
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.getMonth() === Number(m[2]) - 1 ? d : null;
+}
+
+/** Date a "yyyy-mm-dd" con los datos locales (no toISOString, que corre un día de noche). */
+export function aIso(d: Date): string {
+  const p = (n: number, largo = 2) => String(n).padStart(largo, '0');
+  return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * Campo de fecha con calendario (D12): no admite texto libre (el campo es de solo lectura, se elige en el calendario) y el
+ * calendario solo ofrece del 01/01/2000 al 31/12/2100. El valor del formulario sigue siendo el texto "yyyy-mm-dd" ('' si está vacío),
+ * así que las pantallas validan y envían igual que antes.
+ */
+@Component({
+  standalone: false,
+  selector: 'rupi-fecha',
+  template: `
+    <mat-form-field appearance="outline">
+      <mat-label>{{ etiqueta }}</mat-label>
+      <input matInput readonly [matDatepicker]="calendario" [formControl]="interno" [min]="minima" [max]="maxima"
+             (dateChange)="cambio($event.value)" (click)="calendario.open()" />
+      <mat-datepicker-toggle matIconSuffix [for]="calendario" />
+      <mat-datepicker #calendario />
+      @if (error) { <mat-error>{{ error }}</mat-error> }
+    </mat-form-field>
+  `,
+  styles: [':host { display: block; } mat-form-field { width: 100%; }'],
+})
+export class Fecha implements ControlValueAccessor, DoCheck {
+  @Input() etiqueta = '';
+  /** Mensaje que se muestra cuando el campo es inválido (lo decide la pantalla). */
+  @Input() error: string | null | undefined = null;
+
+  protected readonly minima = FECHA_MINIMA;
+  protected readonly maxima = FECHA_MAXIMA;
+  protected readonly interno = new FormControl<Date | null>(null);
+  private enCambio: (v: string) => void = () => undefined;
+  private enToque: () => void = () => undefined;
+
+  constructor(@Optional() @Self() private readonly control: NgControl | null) {
+    if (control) control.valueAccessor = this;
+  }
+
+  /** El campo se pinta de error cuando el control de la pantalla es inválido y ya se tocó: se copia ese estado al control interno. */
+  ngDoCheck(): void {
+    const c = this.control;
+    if (!c) return;
+    const ver = !!c.invalid && !!(c.touched || c.dirty);
+    if (ver && !this.interno.errors) { this.interno.setErrors({ externo: true }); this.interno.markAsTouched(); }
+    else if (!ver && this.interno.errors) this.interno.setErrors(null);
+  }
+
+  writeValue(v: string | null): void { this.interno.setValue(deIso(v), { emitEvent: false }); }
+  registerOnChange(fn: (v: string) => void): void { this.enCambio = fn; }
+  registerOnTouched(fn: () => void): void { this.enToque = fn; }
+  setDisabledState(d: boolean): void { if (d) this.interno.disable({ emitEvent: false }); else this.interno.enable({ emitEvent: false }); }
+
+  protected cambio(d: Date | null) {
+    this.enCambio(d ? aIso(d) : '');
+    this.enToque();
+  }
+}

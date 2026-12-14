@@ -38,16 +38,8 @@ export const CAMAS_MAXIMO = 20;
         <mat-card-content>
           <h3>Ocupación por residencia</h3>
           <form [formGroup]="periodo" (ngSubmit)="consultarOcupacion()" class="barra">
-            <mat-form-field appearance="outline">
-              <mat-label>Desde</mat-label>
-              <input matInput type="date" formControlName="desde" />
-              @if (periodo.controls.desde.invalid) { <mat-error>Indicá la fecha desde</mat-error> }
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Hasta</mat-label>
-              <input matInput type="date" formControlName="hasta" />
-              @if (periodo.controls.hasta.invalid) { <mat-error>Indicá la fecha hasta</mat-error> }
-            </mat-form-field>
+            <rupi-fecha etiqueta="Desde" formControlName="desde" error="Indicá la fecha desde" />
+            <rupi-fecha etiqueta="Hasta" formControlName="hasta" error="Indicá la fecha hasta" />
             <button mat-stroked-button type="submit" [disabled]="periodo.invalid || consultando()">Consultar</button>
           </form>
           @if (periodo.hasError('orden')) {

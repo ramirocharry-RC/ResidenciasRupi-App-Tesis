@@ -277,7 +277,7 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(c.form.disabled).toBe(true);
     const el = f.nativeElement as HTMLElement;
     expect((el.querySelector('[formControlName=firstName]') as HTMLInputElement).disabled).toBe(true);
-    expect((el.querySelector('[formControlName=startDate]') as HTMLInputElement).disabled).toBe(true);
+    expect((el.querySelector('[formControlName=startDate] input') as HTMLInputElement).disabled).toBe(true);
     expect(boton(f, 'Cancelar').disabled).toBe(true);
     liberar();
     await guardando;
