@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
-import { guardaAdministrador, guardaModulo } from './core/guards';
+import { guardaAdministrador, guardaModulo, guardaPaginaInexistente } from './core/guards';
 import { Inicio } from './inicio';
 
 /**
@@ -31,7 +31,7 @@ export const RUTAS: Routes = [
     loadChildren: () => import('./features/configuracion/configuracion.module').then((m) => m.ConfiguracionModule) },
   { path: 'historial', canActivate: [guardaModulo('auditoria', 'ver')], title: 'Historial',
     loadChildren: () => import('./features/historial/historial.module').then((m) => m.HistorialModule) },
-  { path: '**', redirectTo: '' },
+  { path: '**', canActivate: [guardaPaginaInexistente], children: [] },
 ];
 
 @NgModule({ imports: [RouterModule.forRoot(RUTAS, { preloadingStrategy: PreloadAllModules })], exports: [RouterModule] })
