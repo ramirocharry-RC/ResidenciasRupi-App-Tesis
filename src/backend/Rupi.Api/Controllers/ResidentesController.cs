@@ -28,6 +28,14 @@ public class ResidentesController(ResidenteService residentes, IValidator<AltaRe
         return StatusCode(r.Estado, r.Cuerpo);
     }
 
+    /// <summary>HU11: baja del residente. Con saldo pendiente responde 409 con requiereConfirmacion; se confirma enviando confirmarDeuda.</summary>
+    [HttpPost("{id:int}/deactivate"), RequiereModulo(Modulo, Permiso.Modificar)]
+    public async Task<IActionResult> DarDeBaja(int id, BajaResidenteRequest? pedido)
+    {
+        var r = await residentes.DarDeBaja(User.Id()!.Value, id, pedido?.ConfirmarDeuda ?? false);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
     /// <summary>Listado de camas para el formulario de alta: solo libres (las ocupadas no aparecen).</summary>
     [HttpGet("available-beds"), RequiereModulo(Modulo, Permiso.Modificar)]
     public async Task<IActionResult> CamasParaAsignar([FromQuery] int? unitId)
