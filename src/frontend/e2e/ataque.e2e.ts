@@ -33,9 +33,10 @@ async function conSesion(page: Page) {
 
 /** Cada módulo es una pantalla propia (D11): el formulario de usuarios está en /usuarios. */
 async function irAUsuarios(page: Page) {
-  if (!(await page.getByLabel('Usuario (hasta 20 caracteres)').isVisible().catch(() => false)))
+  if (!/\/usuarios$/.test(page.url()))
     await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios', exact: true }).click();
-  await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
+  await expect(page).toHaveURL(/\/usuarios$/);
+  await expect(page.locator('app-usuarios').getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
 }
 
 /** Espera con tope el botón habilitado; si no, la falla informa qué tienen los campos (diagnóstico para CI). */
@@ -50,14 +51,17 @@ async function botonCrearHabilitado(page: Page) {
   }
 }
 
-/** Completa el formulario de alta y verifica que los valores quedaron (reintenta si la pantalla se re-armó entre medio). */
+/** Completa el formulario de alta, una sola vez, dentro de la pantalla de Usuarios, y verifica lo escrito (sin reintentos). */
 async function completarAlta(page: Page, user: string, pass: string) {
-  await expect(async () => {
-    await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-    await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
-    await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toHaveValue(user, { timeout: 1000 });
-    await expect(page.getByLabel('Contraseña (12 caracteres o más)')).toHaveValue(pass, { timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/usuarios$/);
+  const pantalla = page.locator('app-usuarios');
+  await expect(pantalla).toBeVisible();
+  const campoUsuario = pantalla.getByLabel('Usuario (hasta 20 caracteres)');
+  const campoClave = pantalla.getByLabel('Contraseña (12 caracteres o más)');
+  await campoUsuario.fill(user);
+  await campoClave.fill(pass);
+  await expect(campoUsuario, 'el formulario de Usuarios perdió lo escrito').toHaveValue(user);
+  await expect(campoClave, 'el formulario de Usuarios perdió lo escrito').toHaveValue(pass);
 }
 
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
