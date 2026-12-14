@@ -38,13 +38,25 @@ async function irAUsuarios(page: Page) {
   await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
 }
 
+/** Espera con tope el botón habilitado; si no, la falla informa qué tienen los campos (diagnóstico para CI). */
+async function botonCrearHabilitado(page: Page) {
+  const boton = page.getByRole('button', { name: 'Crear usuario' });
+  try {
+    await expect(boton).toBeEnabled({ timeout: 15_000 });
+  } catch (e) {
+    const u = await page.getByLabel('Usuario (hasta 20 caracteres)').inputValue().catch(() => '(sin campo)');
+    const c = (await page.getByLabel('Contraseña (12 caracteres o más)').inputValue().catch(() => '')).length;
+    throw new Error(`Botón deshabilitado: usuario="${u}", largo de contraseña=${c}, url=${page.url()}, carteles=${await page.locator('mat-snack-bar-container').count()}\n${e}`);
+  }
+}
+
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   // Cada prueba empieza sin carteles de la anterior (duran 5 s): así el cartel que se mira es el propio.
   await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
   await irAUsuarios(page);
   await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
   await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
-  await expect(page.getByRole('button', { name: 'Crear usuario' }), 'el botón debería habilitarse con datos válidos').toBeEnabled({ timeout: 15_000 });
+  await botonCrearHabilitado(page);
   await page.getByRole('button', { name: 'Crear usuario' }).click();
 }
 
@@ -77,7 +89,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
-    await expect(page.getByRole('button', { name: 'Crear usuario' }), 'el botón debería habilitarse con datos válidos').toBeEnabled({ timeout: 15_000 });
+    await botonCrearHabilitado(page);
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).not.toContainText('ya existe');
