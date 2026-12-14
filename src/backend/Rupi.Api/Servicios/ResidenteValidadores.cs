@@ -4,6 +4,9 @@ using FluentValidation;
 namespace Rupi.Api.Servicios;
 
 /// <summary>Ficha del alta (SSD 03): datos personales, valor de la cuota, cama y fecha de ingreso.</summary>
+/// <summary>HU11: confirmarDeuda acepta dar de baja con saldo pendiente (después del aviso).</summary>
+public record BajaResidenteRequest(bool ConfirmarDeuda = false);
+
 public record AltaResidenteRequest(string? FirstName, string? LastName, string? DocumentNumber, string? Phone, string? Email,
     decimal? MonthlyFeeAmount, int? BedId, DateOnly? StartDate);
 
