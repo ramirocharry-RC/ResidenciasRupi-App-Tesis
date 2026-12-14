@@ -118,6 +118,21 @@ public class BajaResidenteTests : IDisposable
         Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM bed_assignments WHERE bed_id={cama} AND end_date IS NULL"));
     }
 
+    // HU19 muestra "anterior → nuevo" solo si el detalle sigue la convención {"antes":{...},"despues":{...}} (como HU12 y HU16).
+    [Fact]
+    public async Task HU11_DetalleDelHistorial_SigueLaConvencionAntesDespues()
+    {
+        var admin = await Admin();
+        var (r, cama) = ResidenteConCama();
+        Cuota(r, "2027-01-01", 300m, "pendiente");
+        await admin.PostAsJsonAsync($"/api/residents/{r}/deactivate", new { confirmarDeuda = true });
+        var detalle = JsonDocument.Parse(RupiFactory.Escalar<string>($"SELECT detail FROM audit_log WHERE table_name='residents' AND record_id={r}")).RootElement;
+        Assert.True(detalle.GetProperty("antes").GetProperty("is_active").GetBoolean());
+        Assert.False(detalle.GetProperty("despues").GetProperty("is_active").GetBoolean());
+        Assert.Equal(300m, detalle.GetProperty("saldo").GetDecimal());
+        Assert.Equal(cama, detalle.GetProperty("cama").GetInt32());
+    }
+
     [Fact]
     public async Task HU11_DosBajasAlMismoTiempo_UnaSolaSeAplica()
     {
