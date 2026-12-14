@@ -5,7 +5,7 @@ Rótulo: TODOS los puntos, capacidades y fechas de sprint de este plan son ESTIM
 ## 1. Alcance y metodología
 - Estudio preliminar a Diagnóstico: metodología clásica de Lardent (ya hechos). Diseño: marco clásico, con SDD/spec para el diseño detallado. Implementación: Scrum, sprints de 14 días. Seguimiento y control: etapa 7.
 - Stack: Angular, C# ASP.NET Core (.NET 10), PostgreSQL, sin costo de hosting.
-- Equipo: Ramiro, Pablo, Tobías. Entrega de la app: fin de desarrollo en marzo de 2027, abril como colchón de pruebas, Seguimiento y control y entrega.
+- Equipo: 3 integrantes. Entrega de la app: fin de desarrollo en marzo de 2027, abril como colchón de pruebas, Seguimiento y control y entrega.
 
 ## 2. Decisión de calendario (para Ramiro)
 El PDF fija Implementación del 05/11/2026 al 05/03/2027 con 8 sprints de 14 días, pero hoy es 06/12 y el repositorio se creó el 06/12: los sprints desde el 05/11 ya pasaron sin trabajo en el repo. Propongo **re-fechar** desde el 07/12 (opción B, recomendada):
@@ -77,7 +77,7 @@ Entregable de cada sprint: incremento funcionando con los criterios verificados 
 - Cada criterio de aceptación tiene un test escrito antes del código (rojo, después verde).
 - Pruebas ligadas a los RNF de la tesis: RNF02 (permisos en backend), RNF03 (nada se borra), RNF04 (informes coinciden con caja), RNF08 (copia de seguridad restaurable y consultas en tiempo razonable para un usuario).
 - Datos de prueba inventados; nunca datos reales de residentes.
-- Aceptación (abril): recorrer los procedimientos 1 a 7 relevados con datos de prueba. Pregunta abierta: quién valida por parte de Rupi, ya que Julián no confirma más.
+- Aceptación (abril): recorrer los procedimientos 1 a 7 relevados con datos de prueba. Pregunta abierta: quién valida por parte de Rupi, ya que el administrador de Rupi no confirma más.
 
 ## 6. Seguimiento y control (etapa 7)
 Medir por sprint: velocidad (pts hechos contra estimados), historias terminadas, defectos abiertos y cumplimiento del sprint goal. Registro en las retros y en este repo. Las proformas de la etapa 7 se definen con la tesis guía y están pendientes.
@@ -100,7 +100,7 @@ Ya hechos el 06/12 (h5): I-01, I-03 a I-07, I-09, I-12, M-02, M-04 a M-06.
 | Feriados y exámenes reducen horas | Media | Medio | Capacidad reducida en S1; buffer en S6 y abril |
 | Preguntas abiertas de las specs (concepto de caja, edición de movimientos, comprobante, sesión) | Alta | Medio | Resolverlas en el repo antes del sprint que las usa |
 | Sin hosting pago | Cierta | Medio | PC de la empresa con túnel gratuito; demo local |
-| Julián no confirma más: nadie valida por Rupi | Media | Alto | Definir validador y recorrer los procedimientos relevados |
+| El administrador de Rupi no confirma más: nadie valida por Rupi | Media | Alto | Definir validador y recorrer los procedimientos relevados |
 | Inconsistencias entre ER y diccionario (C-01) | Alta | Medio | Resolver en S0 antes de las migraciones |
 | Cambio de calendario respecto del PDF | Media | Bajo | Decisión de Ramiro (sección 2) |
 

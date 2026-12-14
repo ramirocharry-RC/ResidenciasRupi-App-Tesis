@@ -1,0 +1,193 @@
+erDiagram
+  users ||--o{ user_module_permissions : "user_id"
+  business_units ||--o{ rooms : "business_unit_id"
+  rooms ||--o{ beds : "room_id"
+  residents ||--o{ resident_notes : "resident_id"
+  residents ||--o{ bed_assignments : "resident_id"
+  beds ||--o{ bed_assignments : "bed_id"
+  residents ||--o{ bed_reservations : "resident_id"
+  beds ||--o{ bed_reservations : "bed_id"
+  residents ||--o{ monthly_fees : "resident_id"
+  cash_operation_groups ||--o{ cash_operations : "cash_operation_group_id"
+  business_units ||--o{ cash_movements : "business_unit_id"
+  cash_operations ||--o{ cash_movements : "cash_operation_id"
+  currencies ||--o{ cash_movements : "currency_id"
+  bank_accounts |o--o{ cash_movements : "bank_account_id"
+  users |o--o{ cash_movements : "voided_by"
+  residents ||--o{ resident_account_entries : "resident_id"
+  monthly_fees |o--o{ resident_account_entries : "monthly_fee_id"
+  cash_movements |o--o{ resident_account_entries : "cash_movement_id"
+  cash_movements ||--o{ payment_applications : "cash_movement_id"
+  monthly_fees ||--o{ payment_applications : "monthly_fee_id"
+  business_units ||--o{ tax_services : "business_unit_id"
+  tax_services ||--o{ tax_service_charges : "tax_service_id"
+  cash_movements |o--o{ tax_service_charges : "cash_movement_id"
+  users ||--o{ audit_log : "user_id"
+  business_units |o--o{ audit_log : "business_unit_id"
+  users {
+    int id PK
+    varchar user_name UK
+    varchar password_hash
+    boolean is_admin
+    boolean is_active
+  }
+  user_module_permissions {
+    int id PK
+    integer user_id FK
+    varchar module_code
+    boolean can_view
+    boolean can_modify
+  }
+  business_units {
+    int id PK
+    varchar name
+    varchar unit_type
+    boolean is_active
+  }
+  rooms {
+    int id PK
+    integer business_unit_id FK
+    varchar number
+    varchar room_type
+    varchar gender
+  }
+  beds {
+    int id PK
+    integer room_id FK
+    varchar number
+    boolean is_active
+  }
+  residents {
+    int id PK
+    varchar first_name
+    varchar last_name
+    varchar document_number
+    varchar phone
+    varchar email
+    numeric monthly_fee_amount
+    boolean is_active
+  }
+  resident_notes {
+    int id PK
+    integer resident_id FK
+    date note_date
+    text text
+    boolean is_debt_detail
+    numeric amount
+  }
+  bed_assignments {
+    int id PK
+    integer resident_id FK
+    integer bed_id FK
+    date start_date
+    date end_date
+  }
+  bed_reservations {
+    int id PK
+    integer resident_id FK
+    integer bed_id FK
+    smallint reservation_year
+    date reservation_date
+  }
+  monthly_fees {
+    int id PK
+    integer resident_id FK
+    date period
+    date due_date
+    varchar concept
+    varchar concept_type
+    numeric amount
+    varchar status
+  }
+  cash_operation_groups {
+    int id PK
+    varchar name
+    boolean is_header
+    boolean is_active
+    boolean is_income
+  }
+  cash_operations {
+    int id PK
+    integer cash_operation_group_id FK
+    varchar name
+    boolean is_active
+    boolean is_cash
+  }
+  currencies {
+    int id PK
+    varchar code UK
+    varchar name
+  }
+  bank_accounts {
+    int id PK
+    varchar name
+    boolean is_active
+  }
+  cash_movements {
+    int id PK
+    integer business_unit_id FK
+    integer cash_operation_id FK
+    integer currency_id FK
+    date movement_date
+    varchar channel
+    integer bank_account_id FK
+    numeric amount
+    varchar receipt_number
+    varchar paid_to
+    boolean is_voided
+    timestamp voided_at
+    integer voided_by FK
+    text observations
+  }
+  resident_account_entries {
+    int id PK
+    integer resident_id FK
+    integer monthly_fee_id FK
+    integer cash_movement_id FK
+    date entry_date
+    varchar concept
+    varchar entry_type
+    numeric amount
+  }
+  payment_applications {
+    int id PK
+    integer cash_movement_id FK
+    integer monthly_fee_id FK
+    numeric applied_amount
+  }
+  tax_services {
+    int id PK
+    integer business_unit_id FK
+    varchar name
+    varchar service_type
+    boolean is_active
+  }
+  tax_service_charges {
+    int id PK
+    integer tax_service_id FK
+    integer cash_movement_id FK
+    date period
+    date due_date
+    numeric amount
+    numeric paid_amount
+    date paid_date
+  }
+  audit_log {
+    int id PK
+    integer user_id FK
+    timestamp action_at
+    varchar action
+    varchar table_name
+    integer record_id
+    integer business_unit_id FK
+    text detail
+  }
+  employees {
+    int id PK
+    varchar first_name
+    varchar last_name
+    varchar document_number
+    varchar phone
+    varchar position
+    boolean is_active
+  }

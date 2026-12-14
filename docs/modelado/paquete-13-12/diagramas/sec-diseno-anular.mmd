@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor U as Usuario
+  participant C as CashController
+  participant P as PermissionChecker
+  participant S as CashService
+  participant R as IRepository~CashMovement~
+  participant M as CashMovement
+  U->>C: POST /api/cash-movements/{id}/void
+  C->>P: Puede(userId, "caja", Modificar)
+  alt sin permiso
+    P-->>C: false
+    C-->>U: 403
+  else con permiso
+    P-->>C: true
+    C->>S: AnularMovimiento(id, userId)
+    S->>R: ObtenerPorId(id)
+    R-->>S: movimiento
+    S->>M: Anular(userId, ahora)
+    alt ya anulado
+      M-->>S: error de dominio
+      S-->>C: error
+      C-->>U: 409 "ya está anulado"
+    else activo
+      M-->>S: importe 0, is_voided=true, voided_at, voided_by
+      S-->>C: ok
+      C-->>U: 204
+    end
+  end

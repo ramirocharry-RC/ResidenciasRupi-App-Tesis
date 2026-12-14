@@ -1,0 +1,193 @@
+classDiagram
+  class User {
+    +Id int
+    +UserName string
+    +PasswordHash string
+    +IsAdmin bool
+    +IsActive bool
+  }
+  class UserModulePermission {
+    +Id int
+    +UserId int
+    +ModuleCode string
+    +CanView bool
+    +CanModify bool
+  }
+  class BusinessUnit {
+    +Id int
+    +Name string
+    +UnitType string
+    +IsActive bool
+  }
+  class Room {
+    +Id int
+    +BusinessUnitId int
+    +Number string
+    +RoomType string
+    +Gender string?
+  }
+  class Bed {
+    +Id int
+    +RoomId int
+    +Number string
+    +IsActive bool
+  }
+  class Resident {
+    +Id int
+    +FirstName string
+    +LastName string
+    +DocumentNumber string?
+    +Phone string?
+    +Email string?
+    +MonthlyFeeAmount decimal
+    +IsActive bool
+  }
+  class ResidentNote {
+    +Id int
+    +ResidentId int
+    +NoteDate date
+    +Text string
+    +IsDebtDetail bool
+    +Amount decimal?
+  }
+  class BedAssignment {
+    +Id int
+    +ResidentId int
+    +BedId int
+    +StartDate date
+    +EndDate date?
+  }
+  class BedReservation {
+    +Id int
+    +ResidentId int
+    +BedId int
+    +ReservationYear int
+    +ReservationDate date
+  }
+  class MonthlyFee {
+    +Id int
+    +ResidentId int
+    +Period date
+    +DueDate date
+    +Concept string
+    +ConceptType string
+    +Amount decimal
+    +Status string
+  }
+  class CashOperationGroup {
+    +Id int
+    +Name string
+    +IsHeader bool
+    +IsActive bool
+    +IsIncome bool
+  }
+  class CashOperation {
+    +Id int
+    +CashOperationGroupId int
+    +Name string
+    +IsActive bool
+    +IsCash bool
+  }
+  class Currency {
+    +Id int
+    +Code string
+    +Name string
+  }
+  class BankAccount {
+    +Id int
+    +Name string
+    +IsActive bool
+  }
+  class CashMovement {
+    +Id int
+    +BusinessUnitId int
+    +CashOperationId int
+    +CurrencyId int
+    +MovementDate date
+    +Channel string
+    +BankAccountId int?
+    +Amount decimal
+    +ReceiptNumber string?
+    +PaidTo string?
+    +IsVoided bool
+    +VoidedAt datetime?
+    +VoidedBy int?
+    +Observations string?
+  }
+  class ResidentAccountEntry {
+    +Id int
+    +ResidentId int
+    +MonthlyFeeId int?
+    +CashMovementId int?
+    +EntryDate date
+    +Concept string
+    +EntryType string
+    +Amount decimal
+  }
+  class PaymentApplication {
+    +Id int
+    +CashMovementId int
+    +MonthlyFeeId int
+    +AppliedAmount decimal
+  }
+  class TaxService {
+    +Id int
+    +BusinessUnitId int
+    +Name string
+    +ServiceType string
+    +IsActive bool
+  }
+  class TaxServiceCharge {
+    +Id int
+    +TaxServiceId int
+    +CashMovementId int?
+    +Period date
+    +DueDate date
+    +Amount decimal
+    +PaidAmount decimal?
+    +PaidDate date?
+  }
+  class AuditLog {
+    +Id int
+    +UserId int
+    +ActionAt datetime
+    +Action string
+    +TableName string
+    +RecordId int
+    +BusinessUnitId int?
+    +Detail string?
+  }
+  class Employee {
+    +Id int
+    +FirstName string
+    +LastName string
+    +DocumentNumber string?
+    +Phone string?
+    +Position string?
+    +IsActive bool
+  }
+  User "1" --> "0..*" UserModulePermission
+  BusinessUnit "1" --> "0..*" Room
+  Room "1" --> "0..*" Bed
+  Resident "1" --> "0..*" ResidentNote
+  Resident "1" --> "0..*" BedAssignment
+  Bed "1" --> "0..*" BedAssignment
+  Resident "1" --> "0..*" BedReservation
+  Bed "1" --> "0..*" BedReservation
+  Resident "1" --> "0..*" MonthlyFee
+  CashOperationGroup "1" --> "0..*" CashOperation
+  BusinessUnit "1" --> "0..*" CashMovement
+  CashOperation "1" --> "0..*" CashMovement
+  Currency "1" --> "0..*" CashMovement
+  BankAccount "0..1" --> "0..*" CashMovement
+  User "0..1" --> "0..*" CashMovement
+  Resident "1" --> "0..*" ResidentAccountEntry
+  MonthlyFee "0..1" --> "0..*" ResidentAccountEntry
+  CashMovement "0..1" --> "0..*" ResidentAccountEntry
+  CashMovement "1" --> "0..*" PaymentApplication
+  MonthlyFee "1" --> "0..*" PaymentApplication
+  BusinessUnit "1" --> "0..*" TaxService
+  TaxService "1" --> "0..*" TaxServiceCharge
+  CashMovement "0..1" --> "0..*" TaxServiceCharge
+  User "1" --> "0..*" AuditLog
+  BusinessUnit "0..1" --> "0..*" AuditLog

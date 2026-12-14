@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> SinPermisos: crearUsuario [userName único]
+  SinPermisos --> ConPermisos: asignarPermisos [al menos un módulo]
+  ConPermisos --> ConPermisos: asignarPermisos
+  ConPermisos --> SinPermisos: asignarPermisos [ningún módulo]
+  note right of ConPermisos: Inactivar usuario queda pendiente, no hay caso de uso

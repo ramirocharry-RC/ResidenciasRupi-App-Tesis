@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor U as Usuario (modifica Cuentas corrientes y cuotas)
+  participant S as :SistemaRupi
+  U->>S: registrarCobranza(residentId: int, cashOperationId: int, businessUnitId: int, movementDate: date, period: date, currencyId: int, amount: decimal, channel: string, bankAccountId: int?, receiptNumber: string?)
+  alt datos válidos
+    S-->>U: cashMovementId (ingreso en caja + pago en cuenta corriente)
+  else canal efectivo sin nº de planilla o banco sin cuenta
+    S-->>U: error de validación
+  end
+  U->>S: consultarCuotasConSaldo(residentId: int)
+  S-->>U: cuotas con importe y saldo
+  U->>S: aplicarCobranza(cashMovementId: int, aplicaciones: lista de (monthlyFeeId: int, appliedAmount: decimal))
+  alt suma aplicada <= importe de la cobranza
+    S-->>U: saldos de cuotas actualizados
+  else suma aplicada > importe
+    S-->>U: error "Lo aplicado supera la cobranza"
+  end

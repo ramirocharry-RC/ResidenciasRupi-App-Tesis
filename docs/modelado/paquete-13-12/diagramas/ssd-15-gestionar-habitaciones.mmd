@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor U as Usuario (modifica Habitaciones)
+  participant S as :SistemaRupi
+  U->>S: guardarHabitacion(businessUnitId: int, number: string, roomType: string, gender: string?, bedCount: int)
+  alt datos válidos y número libre en la residencia
+    S-->>U: cartel "Se creó la habitación 1 con 4 camas"
+    Note over S: Escribe una fila en audit_log
+  else número repetido o campo obligatorio vacío
+    S-->>U: cartel de error señalando el campo
+  end
+  U->>S: cambiarCantidadDeCamas(roomId: int, bedCount: int)
+  alt la cama sobrante está libre
+    S-->>U: cartel "La cama 4 se deshabilitó" (se conserva su historial)
+  else la cama sobrante tiene residente
+    S-->>U: cartel de error "La cama está ocupada"
+  end

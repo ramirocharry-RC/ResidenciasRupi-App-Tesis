@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> Pendiente: generarCuota [residente con cama, período no generado]
+  Pendiente --> ConSaldo: aplicarCobranza [0 < aplicado < importe]
+  Pendiente --> Pagada: aplicarCobranza [aplicado = importe]
+  ConSaldo --> ConSaldo: aplicarCobranza [aplicado acumulado < importe]
+  ConSaldo --> Pagada: aplicarCobranza [aplicado acumulado = importe]
+  note right of ConSaldo: Estado derivado (saldo). El diccionario guarda solo pendiente / pagada

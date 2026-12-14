@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor U as Usuario (modifica Residentes)
+  participant S as :SistemaRupi
+  U->>S: darDeBajaResidente(residentId: int, endDate: date)
+  alt residente activo con cama
+    S-->>U: residente inactivo, cama libre (historial y montos conservados)
+  else residente sin cama o ya inactivo
+    S-->>U: error "El residente no está activo"
+  end

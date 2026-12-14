@@ -1,0 +1,110 @@
+import { APIRequestContext, expect, Page, test } from '@playwright/test';
+
+/**
+ * HU06b CA1 de punta a punta en el navegador (T-HU06b-1, pantalla P-03 Alta de residente):
+ * "Dados datos personales y valor de cuota, cuando se da de alta con habitación y cama libres,
+ * entonces queda activo y la cama ocupada".
+ *
+ * El job e2e del CI carga solo schema.sql (sin seed-test.sql), así que la prueba arma su propia residencia y habitación
+ * por la API, con datos inventados al estilo de seed-test.sql ("Residencia demo", H1, C1, "Residente Demo"). Nunca datos reales.
+ * El login admite 5 intentos por minuto por IP y los otros E2E ya gastan varios: si aparece "Demasiados intentos"
+ * se espera 62 s y se repite (como ataque.e2e.ts). El archivo se llama residentes.e2e.ts para correr después de ataque.e2e.ts,
+ * cuyo primer test necesita un login sin espera.
+ */
+const admin = process.env['E2E_ADMIN_USER'] ?? 'admin_demo';
+const clave = process.env['E2E_ADMIN_PASSWORD'] ?? 'Admin-demo-1';
+const sufijo = () => `${Date.now() % 1_000_000_000}`;
+
+/** Inicia sesión por la API para preparar los datos: la sesión queda en la cookie HttpOnly del contexto (el token ya no viaja en el cuerpo). */
+async function sesionPorApi(api: APIRequestContext): Promise<void> {
+  for (let intento = 0; intento < 2; intento++) {
+    const r = await api.post('/api/auth/login', { data: { userName: admin, password: clave } });
+    if (r.status() === 429) { await new Promise((ok) => setTimeout(ok, 62_000)); continue; }
+    expect(r.status(), 'login del administrador por la API').toBe(200);
+    return;
+  }
+  throw new Error('El login por la API siguió limitado después de esperar un minuto');
+}
+
+async function ingresar(page: Page) {
+  await page.goto('/');
+  await page.getByLabel('Usuario').fill(admin);
+  await page.getByLabel('Contraseña').fill(clave);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  const limite = page.getByText('Demasiados intentos');
+  const dentro = page.getByText('Administrador: acceso total.');
+  await expect(dentro.or(limite)).toBeVisible();
+  if (await limite.isVisible()) { // ya se gastaron los 5 intentos del minuto: esperar y repetir
+    await page.waitForTimeout(62_000);
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+  }
+  await expect(dentro).toBeVisible();
+}
+
+/** Elige una opción de un mat-select de la pantalla de alta (las opciones se abren en una capa fuera de la tarjeta). */
+async function elegir(page: Page, rotulo: string, opcion: string) {
+  // Sin exact: el nombre accesible del mat-select suma el valor elegido al rótulo.
+  await page.locator('app-alta-residente').getByRole('combobox', { name: rotulo }).click();
+  await page.getByRole('option', { name: opcion }).click();
+}
+
+test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
+  test.setTimeout(180_000);
+
+  test('CA1: con datos personales, cuota y una cama libre, el residente queda dado de alta y la cama ocupada', async ({ page }) => {
+    // Datos de prueba propios: una residencia nueva con la habitación H1 y dos camas (C1 y C2), ambas libres.
+    await sesionPorApi(page.request);
+    const auth = { 'X-Rupi-Csrf': '1' }; // defensa anti-CSRF: los pedidos que escriben con cookie la exigen
+    const residencia = `Residencia demo E2E ${sufijo()}`;
+    const u = await page.request.post('/api/business-units', { headers: auth, data: { name: residencia, unitType: 'residencia' } });
+    expect(u.status(), await u.text()).toBe(201);
+    const unidadId = (await u.json()).id as number;
+    const h = await page.request.post('/api/rooms', {
+      headers: auth, data: { businessUnitId: unidadId, number: 'H1', roomType: 'doble', gender: 'femenino', bedCount: 2 },
+    });
+    expect(h.status(), await h.text()).toBe(201);
+
+    // La pantalla carga las residencias al ingresar: se ingresa después de crear los datos.
+    await ingresar(page);
+    const alta = page.locator('app-alta-residente');
+    await expect(alta.getByText('Alta de residente')).toBeVisible();
+    // Sin carteles de pasos anteriores (duran 5 s): el cartel que se mira es el del alta.
+    await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
+
+    await alta.getByLabel('Nombre', { exact: true }).fill('Residente');
+    await alta.getByLabel('Apellido', { exact: true }).fill('Demo E2E');
+    await alta.getByLabel('Documento', { exact: true }).fill('DOC-E2E-1');
+    await alta.getByLabel('Valor de la cuota', { exact: true }).fill('300,50');
+    await elegir(page, 'Residencia', residencia);
+    await elegir(page, 'Habitación', 'H1 (doble)');
+    await elegir(page, 'Cama', 'H1-C1 (libre)');
+    await alta.getByLabel('Fecha de inicio', { exact: true }).fill('2027-03-01');
+
+    const guardar = alta.getByRole('button', { name: 'Guardar alta' });
+    await expect(guardar).toBeEnabled();
+    const respuesta = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/residents'));
+    await guardar.click();
+    expect((await respuesta).status()).toBe(201);
+
+    // Cartel verde con la acción realizada (CA4) y formulario limpio para otra alta en la misma residencia.
+    const cartel = page.locator('mat-snack-bar-container');
+    await expect(cartel).toContainText(`Se dio de alta a Residente Demo E2E en la cama C1 de la habitación H1 (${residencia})`);
+    await expect(alta.getByLabel('Nombre', { exact: true })).toHaveValue('');
+
+    // La cama quedó ocupada: ya no se ofrece en el alta (CA5) y la disponibilidad de HU14 la marca ocupada.
+    await elegir(page, 'Habitación', 'H1 (doble)');
+    await alta.getByRole('combobox', { name: 'Cama' }).click();
+    await expect(page.getByRole('option', { name: 'H1-C2 (libre)' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'H1-C1 (libre)' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    const d = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
+    expect(d.status()).toBe(200);
+    const camas = ((await d.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[])
+      .find((x) => x.numero === 'H1')!.camas;
+    expect(camas).toEqual([
+      expect.objectContaining({ numero: 'C1', estado: 'ocupada' }),
+      expect.objectContaining({ numero: 'C2', estado: 'libre' }),
+    ]);
+  });
+});

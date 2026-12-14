@@ -1,0 +1,41 @@
+name: Carga
+# Prueba de carga con k6 del acceso. Se lanza A MANO (Actions > Carga > Run workflow), no en cada PR:
+# usa el tiempo de un runner compartido y sus números dependen de él; sirve para medir y documentar el RNF, no para bloquear merges.
+on:
+  workflow_dispatch:
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: rupi_carga}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test
+      URL_API: http://localhost:5080
+      ASPNETCORE_URLS: http://localhost:5080
+      ConnectionStrings__Rupi: "Host=localhost;Port=5432;Database=rupi_carga;Username=postgres;Password=test"
+      Jwt__Key: "clave-solo-para-carga-0123456789-0123456789-abcdef"   # inventada, solo para esta ejecución
+      Rupi__AdminUser: admin_carga
+      Rupi__AdminPassword: "Admin-carga-12345"                         # inventada, solo para esta ejecución
+      Rupi__LimiteGlobalPorMinuto: "100000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 10.0.x}
+      - uses: grafana/setup-k6-action@v1
+      - name: Cargar el esquema
+        run: psql -h localhost -U postgres -d rupi_carga -v ON_ERROR_STOP=1 -f src/db/schema.sql
+      - name: Levantar la API
+        run: |
+          dotnet run --project src/backend/Rupi.Api --no-launch-profile -c Release > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$URL_API/api/estado" && break; sleep 2; done
+      - name: Correr k6
+        run: k6 run -e URL_API="$URL_API" -e USUARIO="$Rupi__AdminUser" -e CLAVE="$Rupi__AdminPassword" tests/carga/acceso.js
+      - name: Registro de la API si falla
+        if: failure()
+        run: tail -n 60 api.log
