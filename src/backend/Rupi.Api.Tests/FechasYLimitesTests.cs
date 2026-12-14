@@ -26,7 +26,7 @@ public class FechasYLimitesTests : IDisposable
     [Theory]
     [InlineData(1999, 12, 31, true)] [InlineData(2101, 1, 1, true)] [InlineData(2000, 1, 1, false)] [InlineData(2100, 12, 31, false)]
     public void Caja_LaFechaDebeEstarEntre2000Y2100(int a, int m, int d, bool rechaza)
-        => Assert.Equal(rechaza, Menciona(new MovimientoCajaValidator().Validate(Mov(new(a, m, d))), "fecha"));
+        => Assert.Equal(rechaza, Menciona(new MovimientoCajaValidator().Validate(Mov(new(a, m, d))), "entre el 01/01/2000"));
 
     [Theory]
     [InlineData(1999, 12, 31, true)] [InlineData(2101, 1, 1, true)] [InlineData(2027, 3, 1, false)]

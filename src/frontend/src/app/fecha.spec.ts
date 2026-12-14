@@ -8,9 +8,13 @@ import { FechaModule } from './fecha.module';
 
 @Component({
   standalone: false,
-  template: `<rupi-fecha etiqueta="Fecha de prueba" [formControl]="control" [error]="'Elegí una fecha'" />`,
+  template: `<rupi-fecha etiqueta="Fecha de prueba" [formControl]="control" [error]="'Elegí una fecha'" [minima]="minima" [maxima]="maxima" />`,
 })
-class Anfitrion { control = new FormControl('2027-03-10', Validators.required); }
+class Anfitrion {
+  control = new FormControl('2027-03-10', Validators.required);
+  minima: Date | undefined = undefined;
+  maxima: Date | undefined = undefined;
+}
 
 @NgModule({ declarations: [Anfitrion], imports: [FechaModule, ReactiveFormsModule] })
 class AnfitrionModule {}
@@ -39,6 +43,16 @@ describe('Campo de fecha con calendario (D12)', () => {
     expect(d.max).toEqual(FECHA_MAXIMA);
     expect(FECHA_MINIMA.getFullYear()).toBe(2000);
     expect(FECHA_MAXIMA.getFullYear()).toBe(2100);
+  });
+
+  it('la pantalla puede estrechar el rango (por ejemplo, caja: hasta un año hacia adelante)', () => {
+    const f = TestBed.createComponent(Anfitrion);
+    f.componentInstance.minima = new Date(2026, 5, 1);
+    f.componentInstance.maxima = new Date(2027, 11, 31);
+    f.detectChanges();
+    const d = f.debugElement.query(By.directive(MatDatepickerInput)).injector.get(MatDatepickerInput);
+    expect(d.min).toEqual(new Date(2026, 5, 1));
+    expect(d.max).toEqual(new Date(2027, 11, 31));
   });
 
   it('el valor del formulario sigue siendo el texto yyyy-mm-dd, en los dos sentidos', () => {
