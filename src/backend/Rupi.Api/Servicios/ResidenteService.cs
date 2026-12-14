@@ -120,6 +120,15 @@ public class ResidenteService(RupiDbContext db)
         var nombre = $"{r.FirstName} {r.LastName}";
         if (!r.IsActive) return new Resultado(409, new { mensaje = $"{nombre} ya está inactivo" });
 
+        // Decisión de Ramiro (14/12): con reservas no se puede dar de baja. Vigente = año de la reserva >= año en curso (las de años pasados son historial).
+        // Se evalúa antes que el aviso de deuda y no pide confirmación ni cancela nada.
+        var anioActual = ReservaService.Hoy().Year;
+        var reserva = await (from rv in db.Reservas.AsNoTracking() where rv.ResidentId == id && rv.ReservationYear >= anioActual
+                             join c in db.Camas.AsNoTracking() on rv.BedId equals c.Id
+                             orderby rv.ReservationYear, rv.Id select new { rv.ReservationYear, c.Number }).FirstOrDefaultAsync();
+        if (reserva is not null)
+            return new Resultado(409, new { mensaje = $"{nombre} tiene una reserva vigente de la cama {reserva.Number} para {reserva.ReservationYear}: no se puede dar de baja mientras la tenga" });
+
         // SQL directo: la entidad de monthly_fees llega con HU07a; esta historia solo necesita la suma de lo pendiente.
         var saldo = await db.Database.SqlQuery<decimal>($"SELECT COALESCE(SUM(amount), 0) AS \"Value\" FROM monthly_fees WHERE resident_id = {id} AND status = 'pendiente'").SingleAsync();
         var pesos = "$ " + saldo.ToString("#,##0.00", new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "." });

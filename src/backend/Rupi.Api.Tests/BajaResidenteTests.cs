@@ -148,6 +148,9 @@ public class BajaResidenteTests : IDisposable
             Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
             var mensaje = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("mensaje").GetString()!;
             Assert.Contains("reserva", mensaje);
+            Assert.Contains(anio.ToString(), mensaje);
+            Assert.Contains("CR", mensaje);
+            Assert.False(((await res.Content.ReadFromJsonAsync<JsonElement>()).TryGetProperty("requiereConfirmacion", out _)));
         }
         Assert.True(RupiFactory.Escalar<bool>($"SELECT is_active FROM residents WHERE id={r}"));
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM bed_assignments WHERE bed_id={cama} AND end_date IS NULL"));
