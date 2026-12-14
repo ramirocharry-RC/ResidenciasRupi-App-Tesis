@@ -4,7 +4,7 @@ Solo términos que figuran en el documento de la tesis (Grupo 23). Lo que no est
 - **Administrador**: único perfil con acceso total; crea usuarios y asigna permisos. Hoy es el único que usa el sistema.
 - **Usuario con permisos**: usuario creado por el Administrador que accede solo a los módulos asignados, con permiso "ver" o "modificar".
 - **Módulo**: grupo de funciones del sistema (Residentes, Caja, Informes, etc.). El permiso es por módulo.
-- **Residencia / unidad de negocio**: lugar de gestión (residencia o kiosco). Se inactiva, no se borra. Hoy: 4 activas en el sistema y Montevideo 59 aparte.
+- **Residencia / unidad de negocio**: lugar de gestión (residencia o kiosco). Se inactiva, no se borra. Hoy: 4 activas en el sistema y una quinta residencia fuera del sistema.
 - **Unidad de gestión**: la unidad de negocio a la que se imputa un movimiento de caja o un pago.
 - **Residente**: persona alojada, con ficha (datos personales y valor de la cuota). Se da de baja pasando a inactivo.
 - **Cuota**: importe mensual del residente; su valor histórico queda en la cuota generada.

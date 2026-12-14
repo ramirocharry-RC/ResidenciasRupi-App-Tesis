@@ -33,17 +33,43 @@ async function conSesion(page: Page) {
 
 /** Cada módulo es una pantalla propia (D11): el formulario de usuarios está en /usuarios. */
 async function irAUsuarios(page: Page) {
-  if (!(await page.getByLabel('Usuario (hasta 20 caracteres)').isVisible().catch(() => false)))
+  if (!/\/usuarios$/.test(page.url()))
     await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios', exact: true }).click();
-  await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
+  await expect(page).toHaveURL(/\/usuarios$/);
+  await expect(page.locator('app-usuarios').getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
+}
+
+/** Espera con tope el botón habilitado; si no, la falla informa qué tienen los campos (diagnóstico para CI). */
+async function botonCrearHabilitado(page: Page) {
+  const boton = page.getByRole('button', { name: 'Crear usuario' });
+  try {
+    await expect(boton).toBeEnabled({ timeout: 15_000 });
+  } catch (e) {
+    const u = await page.getByLabel('Usuario (hasta 20 caracteres)').inputValue().catch(() => '(sin campo)');
+    const c = (await page.getByLabel('Contraseña (12 caracteres o más)').inputValue().catch(() => '')).length;
+    throw new Error(`Botón deshabilitado: usuario="${u}", largo de contraseña=${c}, url=${page.url()}, carteles=${await page.locator('mat-snack-bar-container').count()}\n${e}`);
+  }
+}
+
+/** Completa el formulario de alta, una sola vez, dentro de la pantalla de Usuarios, y verifica lo escrito (sin reintentos). */
+async function completarAlta(page: Page, user: string, pass: string) {
+  await expect(page).toHaveURL(/\/usuarios$/);
+  const pantalla = page.locator('app-usuarios');
+  await expect(pantalla).toBeVisible();
+  const campoUsuario = pantalla.getByLabel('Usuario (hasta 20 caracteres)');
+  const campoClave = pantalla.getByLabel('Contraseña (12 caracteres o más)');
+  await campoUsuario.fill(user);
+  await campoClave.fill(pass);
+  await expect(campoUsuario, 'el formulario de Usuarios perdió lo escrito').toHaveValue(user);
+  await expect(campoClave, 'el formulario de Usuarios perdió lo escrito').toHaveValue(pass);
 }
 
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   // Cada prueba empieza sin carteles de la anterior (duran 5 s): así el cartel que se mira es el propio.
   await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
   await irAUsuarios(page);
-  await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-  await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
+  await completarAlta(page, user, pass);
+  await botonCrearHabilitado(page);
   await page.getByRole('button', { name: 'Crear usuario' }).click();
 }
 
@@ -74,8 +100,8 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/usuarios')) altas.push(r.url()); });
     const user = nombre();
     await irAUsuarios(page);
-    await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-    await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
+    await completarAlta(page, user, CLAVE_NUEVA);
+    await botonCrearHabilitado(page);
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).not.toContainText('ya existe');
