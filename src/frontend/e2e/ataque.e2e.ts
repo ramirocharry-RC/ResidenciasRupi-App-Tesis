@@ -12,6 +12,8 @@ const nombre = () => `e2e_${Date.now() % 1_000_000_000}`;
 
 async function ingresar(page: Page) {
   await page.goto('/');
+  // Con la cookie vigente la sesión se restaura sola al cargar: ya está adentro.
+  if (await page.getByText('Administrador: acceso total.').isVisible({ timeout: 1500 }).catch(() => false)) return;
   await page.getByLabel('Usuario').fill(admin);
   await page.getByLabel('Contraseña').fill(clave);
   await page.getByRole('button', { name: 'Ingresar' }).click();
@@ -140,13 +142,14 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     await expect(page.getByText('Crear usuario')).toHaveCount(0);
   });
 
-  test('recarga a mitad de formulario: cierra la sesión y no deja la contraseña escrita en pantalla', async () => {
+  test('recarga a mitad de formulario: conserva la sesión pero no deja lo escrito ni la contraseña en pantalla', async () => {
     await ingresar(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill('a_medias');
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
     await page.reload();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
-    await expect(page.getByLabel('Usuario')).toHaveValue('');
+    await expect(page.getByText('Administrador: acceso total.')).toBeVisible();
+    await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toHaveValue('');
+    await expect(page.getByLabel('Contraseña (12 caracteres o más)')).toHaveValue('');
     expect(await page.content()).not.toContain(CLAVE_NUEVA);
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('token');
   });

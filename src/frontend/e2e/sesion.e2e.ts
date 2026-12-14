@@ -23,12 +23,12 @@ test.describe('Sesión al recargar', () => {
 
     await page.reload();
     await expect(page.getByText('Administrador: acceso total.')).toBeVisible();
-    await expect(page.getByLabel('Contraseña')).toHaveCount(0);
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Salir' }).click();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
+    await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
+    await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
     await expect(page.getByText('Administrador: acceso total.')).toHaveCount(0);
   });
 });
