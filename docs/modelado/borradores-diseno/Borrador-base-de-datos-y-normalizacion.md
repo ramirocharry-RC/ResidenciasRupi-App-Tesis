@@ -41,7 +41,7 @@ Datos tal como se cargan hoy en una planilla (sin normalizar), una fila por cobr
 
 | Residente | Residencia | Cama | Cuota | Período | Importe cobrado | Operación | Moneda |
 |---|---|---|---|---|---|---|---|
-| Residente A | Residencia 1 | H2-C1 | 300 | 10/2026 | 300 | Cobranza cuota | UYU |
+| Residente A | Residencia 1 | H2-C1 | 300 | 10/2026 | 300 | Cobranza cuota | Pesos |
 
 - 1FN: cada celda tiene un solo valor y no hay grupos repetidos; los conceptos y observaciones de un residente pasan a filas propias (monthly_fees, resident_notes). Cada fila tiene clave `id`.
 - 2FN: el nombre del residente, su cuota y su cama dependen del residente y no del cobro, así que pasan a residents y bed_assignments; el cobro queda en cash_movements y resident_account_entries enlazado por resident_id.
