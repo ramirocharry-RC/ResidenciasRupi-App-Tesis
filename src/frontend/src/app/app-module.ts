@@ -12,13 +12,15 @@ import { CajaModule } from './caja.module';
 import { HabitacionesModule } from './habitaciones.module';
 import { ReservasModule } from './reservas.module';
 import { AltaResidenteModule } from './alta-residente.module';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { App } from './app';
+import { SoloTocados } from './error-estado';
 
 /** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
 @NgModule({
   declarations: [App],
   imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, EmpleadosModule, ConfiguracionModule, HistorialModule, HabitacionesModule, ImpuestosModule, AltaResidenteModule, ReservasModule, CajaModule],
-  providers: [provideBrowserGlobalErrorListeners()],
+  providers: [provideBrowserGlobalErrorListeners(), { provide: ErrorStateMatcher, useClass: SoloTocados }],
   bootstrap: [App],
 })
 export class AppModule {}
