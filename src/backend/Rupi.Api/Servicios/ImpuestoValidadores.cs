@@ -28,8 +28,8 @@ public class CargarPeriodoValidator : AbstractValidator<CargarPeriodoRequest>
 {
     public CargarPeriodoValidator()
     {
-        RuleFor(x => x.Period).NotNull().WithMessage("El período es obligatorio");
-        RuleFor(x => x.DueDate).NotNull().WithMessage("El vencimiento es obligatorio");
+        RuleFor(x => x.Period).NotNull().WithMessage("El período es obligatorio").EnRangoDeFechas("El período");
+        RuleFor(x => x.DueDate).NotNull().WithMessage("El vencimiento es obligatorio").EnRangoDeFechas("El vencimiento");
         RuleFor(x => x.Amount).NotNull().WithMessage("El importe es obligatorio")
             .GreaterThanOrEqualTo(0).WithMessage("El importe no puede ser negativo")
             .PrecisionScale(12, 2, true).WithMessage("El importe admite hasta 10 enteros y 2 decimales");

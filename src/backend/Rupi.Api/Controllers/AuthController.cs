@@ -17,6 +17,8 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
     [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginRequest pedido)
     {
+        // Sin hashear una contraseña gigante (cuesta CPU): el máximo es el mismo que al crear el usuario (ASVS V2.1.2).
+        if ((pedido.Password?.Length ?? 0) > 128) return BadRequest(new { mensaje = "La contraseña admite hasta 128 caracteres" });
         var u = await usuarios.Autenticar(pedido.UserName, pedido.Password);
         // Mensaje genérico: no revela si falló el usuario o la contraseña.
         if (u is null)

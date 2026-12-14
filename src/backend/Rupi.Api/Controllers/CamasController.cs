@@ -30,6 +30,8 @@ public class CamasController(HabitacionService habitaciones) : ControllerBase
     public async Task<IActionResult> Ocupacion([FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
     {
         if (from is null || to is null) return BadRequest(new { mensaje = "Indicá el período: fecha desde y fecha hasta" });
+        if (!Fechas.EnRango(from.Value) || !Fechas.EnRango(to.Value)) return BadRequest(new { mensaje = "Las fechas deben estar entre el 01/01/2000 y el 31/12/2100" });
+        if (to.Value.DayNumber - from.Value.DayNumber + 1 > Fechas.MaximoDiasDeConsulta) return BadRequest(new { mensaje = $"El período no puede superar los {Fechas.MaximoDiasDeConsulta} días" });
         if (from > to) return BadRequest(new { mensaje = "La fecha desde no puede ser posterior a la fecha hasta" });
         var r = await habitaciones.Ocupacion(from.Value, to.Value);
         return StatusCode(r.Estado, r.Cuerpo);
