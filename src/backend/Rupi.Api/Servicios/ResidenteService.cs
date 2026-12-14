@@ -107,6 +107,46 @@ public class ResidenteService(RupiDbContext db)
         });
     }
 
+    /// <summary>HU11: baja del residente. Pasa a inactivo y libera su cama (cierra la asignación vigente con la fecha de hoy); no se borra nada.
+    /// Con cuotas pendientes avisa el saldo y pide confirmarlo (409 con requiereConfirmacion); la baja no perdona la deuda.
+    /// *Estimado:* el saldo es la suma de las cuotas pendientes (monthly_fees); la cuenta corriente completa es HU07c.</summary>
+    public async Task<Resultado> DarDeBaja(int actorId, int id, bool confirmarDeuda)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Se bloquea la fila: dos bajas simultáneas del mismo residente no se pisan (la segunda ve "ya está inactivo").
+        await db.Database.ExecuteSqlRawAsync("SELECT id FROM residents WHERE id = {0} FOR UPDATE", id);
+        var r = await db.Residentes.FirstOrDefaultAsync(x => x.Id == id);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var nombre = $"{r.FirstName} {r.LastName}";
+        if (!r.IsActive) return new Resultado(409, new { mensaje = $"{nombre} ya está inactivo" });
+
+        // SQL directo: la entidad de monthly_fees llega con HU07a; esta historia solo necesita la suma de lo pendiente.
+        var saldo = await db.Database.SqlQuery<decimal>($"SELECT COALESCE(SUM(amount), 0) AS \"Value\" FROM monthly_fees WHERE resident_id = {id} AND status = 'pendiente'").SingleAsync();
+        var pesos = "$ " + saldo.ToString("#,##0.00", new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "." });
+        if (saldo > 0 && !confirmarDeuda)
+            return new Resultado(409, new { requiereConfirmacion = true, saldo, mensaje = $"{nombre} tiene un saldo pendiente de {pesos}. La baja no lo perdona: queda en su cuenta. Confirmá para darlo de baja." });
+
+        r.IsActive = false;
+        var vigente = await db.AsignacionesDeCama.FirstOrDefaultAsync(a => a.ResidentId == id && a.EndDate == null);
+        int? unidad = null;
+        if (vigente is not null)
+        {
+            // La base exige fin >= inicio (ck_assignment_dates): si la asignación empieza en el futuro, termina el mismo día que empieza.
+            vigente.EndDate = ReservaService.Hoy() < vigente.StartDate ? vigente.StartDate : ReservaService.Hoy();
+            unidad = await (from c in db.Camas.AsNoTracking() where c.Id == vigente.BedId
+                            join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id select (int?)h.BusinessUnitId).FirstOrDefaultAsync();
+        }
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = actorId, ActionAt = Ahora(), Action = "inactivar", TableName = "residents", RecordId = id, BusinessUnitId = unidad,
+            Detail = JsonSerializer.Serialize(new { saldo, cama = vigente?.BedId })
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        var libera = vigente is not null ? " y se liberó su cama" : "";
+        return new Resultado(200, new { id, saldo, mensaje = $"Se dio de baja a {nombre}{libera}" + (saldo > 0 ? $"; su saldo de {pesos} sigue pendiente" : "") });
+    }
+
     private static Resultado Ocupada(Cama c, Habitacion h) =>
         new(409, new { mensaje = $"{CamaOcupada} ({c.Number} de la habitación {h.Number}): elegí otra" });
 

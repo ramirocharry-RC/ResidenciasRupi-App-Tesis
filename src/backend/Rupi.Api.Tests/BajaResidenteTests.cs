@@ -28,7 +28,7 @@ public class BajaResidenteTests : IDisposable
     {
         var r = RupiFactory.Escalar<int>("INSERT INTO residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Baja','Demo',1000,true) RETURNING id");
         var cama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({_hab},'C{++_camas}',true) RETURNING id");
-        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date) VALUES ({r},{cama},'2027-01-01') RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date) VALUES ({r},{cama},'2026-01-01') RETURNING id");
         return (r, cama);
     }
 
@@ -52,7 +52,7 @@ public class BajaResidenteTests : IDisposable
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM residents WHERE id={r}"));
         // La cama se puede asignar a otra persona.
         var otro = RupiFactory.Escalar<int>("INSERT INTO residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Otra','Persona',500,true) RETURNING id");
-        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date) VALUES ({otro},{cama},'2027-02-01') RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date) VALUES ({otro},{cama},'2026-12-20') RETURNING id");
     }
 
     // CA2
@@ -105,6 +105,17 @@ public class BajaResidenteTests : IDisposable
         var j = await (await admin.PostAsync($"/api/residents/{r}/deactivate", null)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains("Baja Demo", j.GetProperty("mensaje").GetString()!);
         Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM audit_log WHERE table_name='residents' AND record_id={r} AND action='inactivar' AND business_unit_id={_unidad}"));
+    }
+
+    [Fact]
+    public async Task HU11_DaBaja_AsignacionQueEmpiezaEnElFuturo_NoRompeLaRestriccionDeFechas()
+    {
+        var admin = await Admin();
+        var r = RupiFactory.Escalar<int>("INSERT INTO residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Futuro','Demo',1000,true) RETURNING id");
+        var cama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({_hab},'CF',true) RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date) VALUES ({r},{cama},'2099-01-01') RETURNING id");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/residents/{r}/deactivate", null)).StatusCode);
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM bed_assignments WHERE bed_id={cama} AND end_date IS NULL"));
     }
 
     [Fact]
