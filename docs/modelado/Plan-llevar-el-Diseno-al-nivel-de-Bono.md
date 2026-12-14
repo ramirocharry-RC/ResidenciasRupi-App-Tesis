@@ -36,7 +36,7 @@ Que el modelado de Rupi sea suficiente para que una IA lo programe sin inventar:
 - Si al cruzar los borradores contra el PDF aparece una diferencia, se registra como hallazgo; no se corrige.
 
 ## Riesgos
-1. Mezclar hechos de FBA: se evita citando solo fuentes de Rupi (entrevistas, documento de Julián, mandato ampliado).
+1. Mezclar hechos de FBA: se evita citando solo fuentes de Rupi (entrevistas, documento del administrador, mandato ampliado).
 2. Inventar reglas no relevadas (por ejemplo para empleados o préstamos): lo no relevado queda "pendiente", no se completa.
 3. Dos niveles de nombres (inglés en el diccionario, español en el dominio): se define una tabla de equivalencias en A5.
 

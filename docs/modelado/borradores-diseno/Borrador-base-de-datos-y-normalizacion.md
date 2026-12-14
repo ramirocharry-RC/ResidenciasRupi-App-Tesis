@@ -1,6 +1,6 @@
 # BORRADOR - Base de datos definida y normalización (Etapa 5: Diseño)
 
-Estado: borrador, no está en el documento oficial. Es un diseño lógico (tablas, columnas, claves y relaciones), todavía no hay base de datos creada: se crea en la etapa de desarrollo. Completa el diagrama entidad-relación (18 entidades) con las columnas de cada tabla y justifica la normalización. Nomenclatura: tablas en snake_case plural, clave primaria `id`, clave foránea `<entidad>_id`. Los tipos son los de PostgreSQL; las columnas de la ficha de residentes y de empleados siguen los datos personales de la ficha actual (Doc. de Julián, Residentes) y se pueden ampliar.
+Estado: borrador, no está en el documento oficial. Es un diseño lógico (tablas, columnas, claves y relaciones), todavía no hay base de datos creada: se crea en la etapa de desarrollo. Completa el diagrama entidad-relación (18 entidades) con las columnas de cada tabla y justifica la normalización. Nomenclatura: tablas en snake_case plural, clave primaria `id`, clave foránea `<entidad>_id`. Los tipos son los de PostgreSQL; las columnas de la ficha de residentes y de empleados siguen los datos personales de la ficha actual (documento del administrador, Residentes) y se pueden ampliar.
 
 ## 1. Diccionario de datos
 | Tabla | Columnas (PK, FK y datos) | Respaldo |

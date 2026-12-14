@@ -10,7 +10,7 @@ Orden de los 5 pasos de Bono: 1 Contexto → 2 Dominio → 3 SSD → 4 Estados �
 ## 2. Actores (tomados del Borrador v3 de actores y casos de uso, que ya cita solo fuentes del documento)
 | Actor | Tipo | Rol |
 |---|---|---|
-| Administrador | Primario | Acceso total; crea usuarios y asigna permisos por módulo. Hoy lo ejerce Julián (E2 P21: solo el administrador usa el sistema). |
+| Administrador | Primario | Acceso total; crea usuarios y asigna permisos por módulo. Hoy lo ejerce el administrador de Rupi (E2 P21: solo el administrador usa el sistema). |
 | Usuario con permisos | Primario | Creado por el Administrador; accede solo a los módulos que se le asignen (ver / modificar). Hoy no existe en la práctica; viene del alcance ampliado. |
 | Excel (archivo exportado) | Secundario | Recibe el listado de ingresos y egresos exportado (CU35). |
 | Impresora de comprobantes | Secundario | Recibe el comprobante del movimiento de caja (CU42). |
@@ -59,7 +59,7 @@ flowchart LR
 ## 5. Pendientes y puntos a validar (no los resuelvo en silencio)
 1. **Excel e impresora**: figuran en el documento solo como funciones (exportar a Excel; imprimir comprobante), no como «sistemas externos». ¿Los dibujamos como actores secundarios o los dejamos como funciones del sistema y el contexto queda solo con los dos actores primarios? (Bono pide ≥3 actores; con dos primarios + estos dos se cumple.)
 2. **Bancos / cuentas bancarias**: hoy las transferencias se cargan a mano; no hay interfaz con el banco documentada. No se dibuja. Pendiente de confirmar si el alcance ampliado prevé alguna integración (no se inventa).
-3. **Julián / encargadas / mantenimiento**: no son actores del sistema (decisión del 28/10); se mantiene.
+3. **el administrador de Rupi / encargadas / mantenimiento**: no son actores del sistema (decisión del 28/10); se mantiene.
 4. Nombres: «Administrador» y «Usuario con permisos» son los del Borrador v3; mantener estos nombres en todos los pasos (Bono penaliza nombres distintos entre artefactos).
 
 ## 6. Lo que sigue (Paso 2: Modelo de dominio)

@@ -31,7 +31,7 @@ El sistema debe:
 | RNF03 | Conserva el historial: residentes y residencias se inactivan, no se borran; los movimientos de caja se anulan quedando en cero con su registro. | E3 P12; Relevamiento |
 | RNF04 | Información confiable y consistente: los informes surgen de los datos cargados, sin planillas paralelas. | Objetivo ampliado ("informes confiables") |
 | RNF05 | Interfaz en español y de uso similar al sistema actual, para mantener el flujo del usuario. | Relevamiento del sistema actual |
-| RNF06 | Todas las residencias y unidades de negocio se gestionan en un mismo sistema, y el Administrador puede crear nuevas e inactivarlas (hoy son 4 activas en el sistema y Montevideo 59 aparte). | Entrevista Nº 2; Alcance ampliado; E3 P9, P12 |
+| RNF06 | Todas las residencias y unidades de negocio se gestionan en un mismo sistema, y el Administrador puede crear nuevas e inactivarlas (hoy son 4 activas en el sistema y una quinta residencia fuera del sistema aparte). | Entrevista Nº 2; Alcance ampliado; E3 P9, P12 |
 | RNF07 | Se desarrolla y se despliega solo con herramientas gratuitas (Angular, C# con ASP.NET Core, PostgreSQL), sin hosting pago. | FODA (Disponibilidad de herramientas gratuitas) |
 | RNF08 | Los datos tienen copia de seguridad periódica, el sistema funciona en los navegadores actuales de uso común y las consultas responden en un tiempo razonable para un único usuario administrador. | Criterio de diseño |
 

@@ -75,7 +75,7 @@ Los tipos son los de PostgreSQL. NN = obligatorio; N = admite nulo. Toda tabla t
 | tax_service_charges | tax_service_id integer NN FK · cash_movement_id integer N FK · period date NN · due_date date NN · amount numeric(12,2) NN · paid_amount numeric(12,2) N · paid_date date N |
 | employees | first_name varchar(60) NN · last_name varchar(60) NN · document_number varchar(20) N · phone varchar(30) N · position varchar(60) N · is_active boolean NN |
 
-Pendiente: la obligatoriedad de document_number, phone y email de residentes y empleados depende de la ficha (documento de Julián), todavía abierta (p. 93).
+Pendiente: la obligatoriedad de document_number, phone y email de residentes y empleados depende de la ficha (documento del administrador), todavía abierta (p. 93).
 
 ## 3. Reglas de integridad (lista nueva, a continuación de "Relaciones y cardinalidad", p. 94)
 
@@ -128,7 +128,7 @@ También reemplazar la fila "Tablas de origen" por "Tablas de origen [Tablas o v
 
 | Nº | Reporte | Permiso (módulo) | Decisión que apoya (fuente de la ficha) | Frecuencia (propuesta, a validar) |
 |---|---|---|---|---|
-| 1 | Cuadro de deuda | Informes | Cobranza (Doc. de Julián; Proc. 6) | A demanda y a fin de mes |
+| 1 | Cuadro de deuda | Informes | Cobranza (documento del administrador; Proc. 6) | A demanda y a fin de mes |
 | 2 | Cumplimiento de mensualidades | Informes | Residentes con saldo 0 y meses adeudados (E1 P14) | A demanda |
 | 3 | Cuadro mensual | Informes | Control mensual de ingresos y egresos (E3 P4) | Mensual |
 | 4 | Listado de ingresos y egresos | Informes | Verificar movimientos exportados a Excel (E2) | A demanda |
@@ -141,16 +141,16 @@ También reemplazar la fila "Tablas de origen" por "Tablas de origen [Tablas o v
 | 11 | Ocupación histórica comparativa | Reservas y ocupación | Comparar con el año anterior (E3 P20) | Mensual |
 | 12 | Reservas de camas | Reservas y ocupación | Reservas del año siguiente (Proc. 1) | Anual |
 | 13 | Residentes activos con cuota | Cuentas corrientes y cuotas | Actualizar cuotas en bloque (E3 P3) | Cuando cambia la cuota |
-| 14 | Cuenta corriente del residente | Cuentas corrientes y cuotas | Consultar saldo (Doc. de Julián) | A demanda |
+| 14 | Cuenta corriente del residente | Cuentas corrientes y cuotas | Consultar saldo (documento del administrador) | A demanda |
 | 15 | Gastos de mantenimiento | Caja | Mantenimiento como movimiento (E3 P7) | Mensual |
 | 16 | Antigüedad de la deuda por residente | Informes | Priorizar cobranza (Mandato ampliado) | Mensual |
 | 17 | Ingresos y egresos contra el mismo mes del año anterior | Informes | Comparación interanual (E3 P20) | Mensual |
-| 18 | Ingresos por concepto y unidad de gestión | Informes | Aporte de cada concepto (Doc. de Julián) | Mensual |
+| 18 | Ingresos por concepto y unidad de gestión | Informes | Aporte de cada concepto (documento del administrador) | Mensual |
 | 19 | Ocupación por tipo de habitación y género | Habitaciones y camas | Ubicar residentes (E2 P7) | A demanda |
 | 20 | Distribución de residentes por valor de cuota | Cuentas corrientes y cuotas | Antes de actualizar cuotas (E3 P3) | Cuando cambia la cuota |
 | 21 | Gasto por impuesto y servicio | Impuestos y servicios | Gasto por servicio (E3 P11) | Mensual |
 | 22 | Camas disponibles para asignar | Habitaciones y camas | Asignar cama a un nuevo residente (E2 P4, P7) | Por cada ingreso |
-| 23 | Movimientos anulados | Caja | Control de anulaciones (Doc. de Julián, Caja) | A demanda |
+| 23 | Movimientos anulados | Caja | Control de anulaciones (documento del administrador, Caja) | A demanda |
 
 ## 6. Reportes: cambios por ficha (p. 99-113), metadata y origen
 
@@ -406,7 +406,7 @@ Comparadas con las fichas finales las maquetas 1, 3, 4, 5, 6, 7, 10, 13, 14, 16,
 
 Diagramas 11 (clases) y 12 (entidad-relación): ya están regenerados, no hay que hacerlos a mano. Archivos: `control/diagramas_borrador/11-diagrama-de-clases (borrador final).png/.svg` y `12-diagrama-entidad-relacion (borrador final).png/.svg` (también en el proyecto, carpeta control/diagramas). Salen del mismo diccionario final (sección 2.2): los 19 elementos, todos sus campos y 22 relaciones, comprobado por script.
 Los diagramas actuales del PDF (p. 92-93) NO coinciden con el diccionario: tienen nombres como username, module, note_kind, fee_amount, payment_channel, payee, interest_amount, kind y status en las cargas de servicio, BedCount en Room, y en payment_applications relacionan con la cuenta corriente en lugar del movimiento de caja. Los nuevos corrigen eso y agregan lo de este borrador (voided_at, voided_by, is_income en el grupo, amount en notas, concept_type, service_type). Para aplicarlos: reemplazar las dos imágenes, mantener los títulos "Diagrama 11" y "Diagrama 12" y revisar que la pagina siga cerrando en el índice.
-Texto de Diseño que cambia (p. 92, "Criterios de modelado"): "Anular un movimiento no lo borra: is_voided y monto en cero (Doc. de Julián)" pasa a "Anular un movimiento no lo borra: queda marcado como anulado, con su importe original, la fecha y el usuario que lo anuló (Doc. de Julián; RNF03)". También la nota "Borrador: atributos propuestos..." del pie de los diagramas desaparece.
+Texto de Diseño que cambia (p. 92, "Criterios de modelado"): "Anular un movimiento no lo borra: is_voided y monto en cero (documento del administrador)" pasa a "Anular un movimiento no lo borra: queda marcado como anulado, con su importe original, la fecha y el usuario que lo anuló (documento del administrador; RNF03)". También la nota "Borrador: atributos propuestos..." del pie de los diagramas desaparece.
 También en el texto de Diseño: el ejemplo de la planilla (p. 94) usa Moneda "UYU": cambiarlo por "Pesos".
 
 ## 8b. ¿El código SQL de las vistas lo pide la etapa 5?

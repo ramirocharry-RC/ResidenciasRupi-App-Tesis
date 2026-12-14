@@ -6,29 +6,29 @@ Estado: borrador, no está en el documento oficial. 23 reportes maquetados; **13
 
 | Nº | Reporte | Módulo | CU | Tipo | Fuente |
 |---|---|---|---|---|---|
-| 1 | Cuadro de deuda | Informes | CU33 | Existente | Doc. de Julián (Cuadro de deuda); Proc. 6 |
-| 2 | Cumplimiento de mensualidades | Informes | CU33 | Existente | Doc. de Julián (Cuadro de deuda) |
-| 3 | Cuadro mensual | Informes | CU34 | Existente | Doc. de Julián (Cuadro mensual); E3 P4 |
-| 4 | Listado de ingresos y egresos | Informes | CU35 | Existente | Doc. de Julián; E3 P4; Pr. 5 |
+| 1 | Cuadro de deuda | Informes | CU33 | Existente | documento del administrador (Cuadro de deuda); Proc. 6 |
+| 2 | Cumplimiento de mensualidades | Informes | CU33 | Existente | documento del administrador (Cuadro de deuda) |
+| 3 | Cuadro mensual | Informes | CU34 | Existente | documento del administrador (Cuadro mensual); E3 P4 |
+| 4 | Listado de ingresos y egresos | Informes | CU35 | Existente | documento del administrador; E3 P4; Pr. 5 |
 | 5 | Resumen de ingresos y egresos | Informes | CU36 | Existente | Relevamiento del sistema actual; E3 P9 |
 | 6 | Listado de movimientos | Informes | CU36 | Existente | Relevamiento del sistema actual; E3 P9 |
 | 7 | Flujo de dinero por cuenta bancaria y efectivo | Caja | CU27 | Valor agregado | Alcance ampliado; E3 P6 y P9; Pr. 5 |
 | 8 | Intereses pagados por servicio | Impuestos y servicios | CU32 | Valor agregado | Alcance ampliado; E3 P11; Pr. 3 |
 | 9 | Impuestos y servicios para pagar | Impuestos y servicios | CU31 | Existente | E3 P5; Proc. 5 |
-| 10 | Ocupación de camas por residencia | Habitaciones y camas | CU07 | Existente | Doc. de Julián (Camas); E2 P7 |
+| 10 | Ocupación de camas por residencia | Habitaciones y camas | CU07 | Existente | documento del administrador (Camas); E2 P7 |
 | 11 | Ocupación histórica comparativa | Reservas y ocupación | CU10 | Valor agregado | Alcance ampliado; E3 P20; Pr. 8 |
-| 12 | Reservas de camas | Reservas y ocupación | CU09 | Existente | Doc. de Julián (Reserva de camas); Proc. 1 |
+| 12 | Reservas de camas | Reservas y ocupación | CU09 | Existente | documento del administrador (Reserva de camas); Proc. 1 |
 | 13 | Residentes activos con cuota | Cuentas corrientes y cuotas | CU22 | Valor agregado | Alcance ampliado; E3 P3; Pr. 6 |
-| 14 | Cuenta corriente del residente | Cuentas corrientes y cuotas | CU23 | Existente | Doc. de Julián (Residentes); Límite 2 |
+| 14 | Cuenta corriente del residente | Cuentas corrientes y cuotas | CU23 | Existente | documento del administrador (Residentes); Límite 2 |
 | 15 | Gastos de mantenimiento | Caja | CU24, CU27 | Valor agregado | Alcance ampliado; E3 P7 |
-| 16 | Antigüedad de la deuda por residente | Informes | CU33 | Valor agregado | Mandato ampliado (informes confiables); Doc. de Julián (Cuadro de deuda) |
+| 16 | Antigüedad de la deuda por residente | Informes | CU33 | Valor agregado | Mandato ampliado (informes confiables); documento del administrador (Cuadro de deuda) |
 | 17 | Ingresos y egresos contra el mismo mes del año anterior | Informes | CU34 | Valor agregado | Mandato ampliado (informes confiables); E3 P20 (comparación interanual) |
-| 18 | Ingresos por concepto y unidad de gestión | Informes | CU34 | Valor agregado | Doc. de Julián (Cuadro mensual); Proc. 6 |
+| 18 | Ingresos por concepto y unidad de gestión | Informes | CU34 | Valor agregado | documento del administrador (Cuadro mensual); Proc. 6 |
 | 19 | Ocupación por tipo de habitación y género | Habitaciones y camas | CU07 | Valor agregado | Entrevista Nº 2 P7 (ubicación según disponibilidad, género y tipo); Entrevista Nº 1 |
 | 20 | Distribución de residentes por valor de cuota | Cuentas corrientes y cuotas | CU22 | Valor agregado | Alcance ampliado; E3 P3 |
 | 21 | Gasto por impuesto y servicio | Impuestos y servicios | CU29-CU32 | Valor agregado | Proc. 5; Alcance ampliado; E3 P11 |
 | 22 | Camas disponibles para asignar | Habitaciones y camas | CU07, CU08 | Valor agregado | Entrevista Nº 2 P4 y P7; Proc. 1 |
-| 23 | Movimientos anulados | Caja | CU26 | Valor agregado | Doc. de Julián (Caja, anulación) |
+| 23 | Movimientos anulados | Caja | CU26 | Valor agregado | documento del administrador (Caja, anulación) |
 
 ## 2. Metadata y extracción por reporte
 
@@ -42,7 +42,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Residencia, Residente, Cuotas adeudadas, Otros conceptos, Saldo
 - Tablas de origen: resident_account_entries, monthly_fees, residents, business_units
 - Regla de cálculo: Saldo = cargos - pagos a la fecha; la deuda sin residencia toma los detalles cargados en la ficha (resident_notes).
-- Fuente: Doc. de Julián (Cuadro de deuda); Proc. 6
+- Fuente: documento del administrador (Cuadro de deuda); Proc. 6
 - Maqueta: reportes\reporte-01-*.png
 
 ### Reporte 2: Cumplimiento de mensualidades
@@ -53,7 +53,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Residente, Cama, Meses pagos, Meses adeudados, Saldo
 - Tablas de origen: monthly_fees, resident_account_entries, residents, bed_assignments
 - Regla de cálculo: Mes pago = cuota con estado pagada; adeudado = pendiente a la fecha.
-- Fuente: Doc. de Julián (Cuadro de deuda)
+- Fuente: documento del administrador (Cuadro de deuda)
 - Maqueta: reportes\reporte-02-*.png
 
 ### Reporte 3: Cuadro mensual
@@ -64,7 +64,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Concepto, Cantidad, Importe
 - Tablas de origen: cash_movements, cash_operations, cash_operation_groups, business_units
 - Regla de cálculo: Suma de importes no anulados por concepto (grupo de operación) en el período.
-- Fuente: Doc. de Julián (Cuadro mensual); E3 P4
+- Fuente: documento del administrador (Cuadro mensual); E3 P4
 - Maqueta: reportes\reporte-03-*.png
 
 ### Reporte 4: Listado de ingresos y egresos
@@ -75,7 +75,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Fecha, Operación, Detalle, Moneda, Importe, Nº planilla
 - Tablas de origen: cash_movements, cash_operations, currencies
 - Regla de cálculo: Excluye movimientos anulados salvo que se pida verlos.
-- Fuente: Doc. de Julián; E3 P4; Pr. 5
+- Fuente: documento del administrador; E3 P4; Pr. 5
 - Maqueta: reportes\reporte-04-*.png
 
 ### Reporte 5: Resumen de ingresos y egresos
@@ -141,7 +141,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Residencia, Camas, Ocupadas, Libres, % ocupación
 - Tablas de origen: beds, rooms, bed_assignments, business_units
 - Regla de cálculo: % = ocupadas / camas totales de la residencia.
-- Fuente: Doc. de Julián (Camas); E2 P7
+- Fuente: documento del administrador (Camas); E2 P7
 - Maqueta: reportes\reporte-10-*.png
 
 ### Reporte 11: Ocupación histórica comparativa
@@ -163,7 +163,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Residente, Residencia, Habitación / cama, Fecha de reserva
 - Tablas de origen: bed_reservations, residents, beds
 - Regla de cálculo: Reserva vigente para el año consultado.
-- Fuente: Doc. de Julián (Reserva de camas); Proc. 1
+- Fuente: documento del administrador (Reserva de camas); Proc. 1
 - Maqueta: reportes\reporte-12-*.png
 
 ### Reporte 13: Residentes activos con cuota
@@ -185,7 +185,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Fecha, Concepto, Cargo, Pago, Saldo
 - Tablas de origen: resident_account_entries, monthly_fees, payment_applications
 - Regla de cálculo: Saldo acumulado = suma de cargos - suma de pagos.
-- Fuente: Doc. de Julián (Residentes); Límite 2
+- Fuente: documento del administrador (Residentes); Límite 2
 - Maqueta: reportes\reporte-14-*.png
 
 ### Reporte 15: Gastos de mantenimiento
@@ -207,7 +207,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Residente, 0-30 días, 31-60 días, Más de 60 días, Total
 - Tablas de origen: monthly_fees, resident_account_entries, residents
 - Regla de cálculo: Cada cuota pendiente se ubica en el tramo según la fecha de vencimiento contra la fecha elegida.
-- Fuente: Mandato ampliado (informes confiables); Doc. de Julián (Cuadro de deuda)
+- Fuente: Mandato ampliado (informes confiables); documento del administrador (Cuadro de deuda)
 - Maqueta: reportes\reporte-16-*.png
 
 ### Reporte 17: Ingresos y egresos contra el mismo mes del año anterior
@@ -229,7 +229,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Unidad de gestión, Cuotas, Inscripciones, Depósitos, Total
 - Tablas de origen: cash_movements, cash_operations, cash_operation_groups, business_units
 - Regla de cálculo: Suma de ingresos vigentes agrupados por grupo de operación.
-- Fuente: Doc. de Julián (Cuadro mensual); Proc. 6
+- Fuente: documento del administrador (Cuadro mensual); Proc. 6
 - Maqueta: reportes\reporte-18-*.png
 
 ### Reporte 19: Ocupación por tipo de habitación y género
@@ -284,7 +284,7 @@ Permiso necesario: ver el módulo indicado. Se excluyen registros anulados salvo
 - Columnas: Fecha, Operación, Importe original, Observación
 - Tablas de origen: cash_movements
 - Regla de cálculo: Movimientos con is_voided verdadero; el importe original se conserva en el registro.
-- Fuente: Doc. de Julián (Caja, anulación)
+- Fuente: documento del administrador (Caja, anulación)
 - Maqueta: reportes\reporte-23-*.png
 
 ## 3. Vistas de consulta (PostgreSQL)
@@ -370,6 +370,6 @@ El ABM (alta, baja y modificación) se maqueta para seis procesos, los que tiene
 | Residencias y unidades de negocio | CU04-CU05 | reportes\abm-unidades-de-negocio.png |
 | Habitaciones y camas | CU06 | reportes\abm-habitaciones.png |
 
-Quedan sin maqueta propia, por ser de configuración o estar cubiertos por los anteriores: reservas (CU08, se registran desde la ficha del residente), impuestos y servicios (CU28-CU30), operaciones, grupos y monedas (CU38-CU39). Fuente: Proc. 1, 4 y 7; Entrevista Nº 2 P5; Entrevista Nº 3 P1, P9 y P12; Doc. de Julián.
+Quedan sin maqueta propia, por ser de configuración o estar cubiertos por los anteriores: reservas (CU08, se registran desde la ficha del residente), impuestos y servicios (CU28-CU30), operaciones, grupos y monedas (CU38-CU39). Fuente: Proc. 1, 4 y 7; Entrevista Nº 2 P5; Entrevista Nº 3 P1, P9 y P12; documento del administrador.
 
 Reglas: solo se asigna una cama libre; el valor de la cuota se usa al generar la cuota mensual (CU16); el número de planilla no se exige si el pago fue bancario.
