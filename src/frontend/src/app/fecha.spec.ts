@@ -65,6 +65,13 @@ describe('Campo de fecha con calendario (D12)', () => {
     expect(texto()).toContain('Elegí una fecha');
   });
 
+  it('la fecha se ve como dd/mm/aaaa (es-AR), no como mm/dd/yyyy', () => {
+    const f = montar();
+    f.componentInstance.control.setValue('2027-03-05');
+    f.detectChanges();
+    expect((f.nativeElement.querySelector('input') as HTMLInputElement).value).toBe('05/03/2027');
+  });
+
   it('deIso y aIso son inversas y rechazan fechas inexistentes', () => {
     expect(aIso(deIso('2027-03-10')!)).toBe('2027-03-10');
     expect(deIso('2027-02-31')).toBeNull();
