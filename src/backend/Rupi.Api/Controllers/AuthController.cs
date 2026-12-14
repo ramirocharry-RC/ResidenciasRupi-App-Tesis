@@ -38,6 +38,17 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
         return Ok(new { usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
     }
 
+    /// <summary>Restaurar la sesión al recargar el navegador (F5): la cookie HttpOnly sigue vigente pero el JavaScript no puede leerla,
+    /// así que la pantalla pregunta quién es y qué permisos tiene. Un token vencido, revocado (logout) o de un usuario inactivo da 401.</summary>
+    [HttpGet("sesion"), UsuarioActivo]
+    public async Task<IActionResult> Sesion()
+    {
+        var id = User.Id()!.Value;
+        var u = (await db.Usuarios.FindAsync(id))!;
+        var modulos = (await usuarios.Modulos(id)).Select(p => new { moduleCode = p.ModuleCode, canView = p.CanView, canModify = p.CanModify });
+        return Ok(new { usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
+    }
+
     /// <summary>Cerrar sesión: el token deja de valer en el servidor, no solo en el navegador.</summary>
     [Authorize, HttpPost("logout")]
     public async Task<IActionResult> Logout()
