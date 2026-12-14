@@ -52,6 +52,9 @@ test.describe('Navegación por rutas (D11)', () => {
       await expect(page).toHaveURL(new RegExp(`${ruta === '/' ? '/$' : ruta + '$'}`));
       await expect(page).toHaveTitle(titulo);
     }
+    // La pantalla activa se resalta en el menú.
+    await expect(menu.getByRole('link', { name: 'Historial', exact: true })).toHaveClass(/activo/);
+    await expect(menu.getByRole('link', { name: 'Caja', exact: true })).not.toHaveClass(/activo/);
     // Una sola pantalla a la vez: en Historial no se ve la de Caja ni la de Usuarios.
     await expect(page.locator('app-historial')).toBeVisible();
     await expect(page.locator('app-caja')).toHaveCount(0);
@@ -59,6 +62,19 @@ test.describe('Navegación por rutas (D11)', () => {
     // Ruta desconocida (el navegador recarga la app): termina en el inicio.
     await page.goto('/no-existe');
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('ninguna pantalla se desborda horizontalmente en un celular de 390 px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await ingresar(page, admin, clave, 'Administrador: acceso total.');
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    for (const [texto, ruta] of PANTALLAS) {
+      await menu.getByRole('link', { name: texto, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${ruta === '/' ? '/$' : ruta + '$'}`));
+      await page.waitForTimeout(400);
+      const ancho = await page.evaluate(() => ({ contenido: document.documentElement.scrollWidth, ventana: document.documentElement.clientWidth }));
+      expect(ancho.contenido, `${ruta} se desborda (${ancho.contenido} px en una ventana de ${ancho.ventana})`).toBeLessThanOrEqual(ancho.ventana);
+    }
   });
 
   test('un usuario de un solo módulo ve solo ese ítem y, por URL directa a otra pantalla, vuelve al inicio', async ({ page }) => {
