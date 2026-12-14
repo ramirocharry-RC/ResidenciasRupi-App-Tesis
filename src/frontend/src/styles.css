@@ -25,3 +25,9 @@ table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 4
   body.imprimiendo-comprobante app-caja .no-imprimir { display: none !important; }
   body.imprimiendo-comprobante { max-width: none; }
 }
+
+/* Celular (390 px): ninguna pantalla se desborda; las tablas anchas se deslizan dentro de su tarjeta. */
+html, body { overflow-x: hidden; }
+.mat-mdc-card { max-width: 100%; box-sizing: border-box; }
+.mat-mdc-card-content { overflow-x: auto; }
+.mat-mdc-table { min-width: 100%; }
