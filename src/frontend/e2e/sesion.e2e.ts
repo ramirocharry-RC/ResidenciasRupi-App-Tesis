@@ -45,9 +45,9 @@ test.describe('Sesión al recargar', () => {
     await page.getByLabel('Contraseña', { exact: true }).fill(clave);
     await page.getByRole('button', { name: 'Ingresar' }).click();
     const menu = page.getByRole('navigation', { name: 'Menú principal' });
-    const limite = page.getByText('Demasiados intentos');
-    await expect(menu.or(limite)).toBeVisible();
-    if (await limite.isVisible()) {
+    const limiteLogin = page.getByText('Demasiados intentos');
+    await expect(menu.or(limiteLogin)).toBeVisible();
+    if (await limiteLogin.isVisible()) {
       await page.waitForTimeout(62_000);
       await page.getByRole('button', { name: 'Ingresar' }).click();
     }
