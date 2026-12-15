@@ -12,6 +12,10 @@ jobs:
         run: bash scripts/check-rules.sh
       - name: Prueba del control de reglas (un secreto plantado tiene que fallar)
         run: bash scripts/test-check-rules.sh
+      - name: Límites de los campos de las pantallas (D12)
+        run: bash scripts/check-inputs.sh
+      - name: Prueba del control de límites (un campo sin límite tiene que fallar)
+        run: bash scripts/test-check-inputs.sh
       - name: Specs con criterios de error y borde
         run: bash scripts/check-specs.sh
   base-de-datos:

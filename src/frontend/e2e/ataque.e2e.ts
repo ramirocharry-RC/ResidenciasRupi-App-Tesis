@@ -12,34 +12,74 @@ const nombre = () => `e2e_${Date.now() % 1_000_000_000}`;
 
 async function ingresar(page: Page) {
   await page.goto('/');
+  // Con la cookie vigente la sesión se restaura sola al cargar: ya está adentro.
+  // Se espera a ver cuál de las dos pantallas aparece (sesión restaurada o formulario de ingreso), sin plazos cortos.
+  await expect(page.getByText('Administrador: acceso total.').or(page.getByRole('button', { name: 'Ingresar' }))).toBeVisible();
+  if (await page.getByText('Administrador: acceso total.').isVisible()) return;
   await page.getByLabel('Usuario').fill(admin);
   await page.getByLabel('Contraseña').fill(clave);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   const limite = page.getByText('Demasiados intentos');
   const dentro = page.getByText('Administrador: acceso total.');
-  await expect(dentro.or(limite)).toBeVisible();
-  if (await limite.isVisible()) { // ya se gastaron los 5 intentos del minuto: esperar y repetir
+  for (let intento = 0; intento < 3; intento++) { // si se gastaron los 5 intentos del minuto: esperar y repetir
+    await expect(dentro.or(limite)).toBeVisible();
+    if (!(await limite.isVisible())) break;
     await page.waitForTimeout(62_000);
+    await page.getByLabel('Contraseña').fill(clave);
     await page.getByRole('button', { name: 'Ingresar' }).click();
   }
   await expect(dentro).toBeVisible();
 }
 
 async function conSesion(page: Page) {
-  if (!(await page.getByText('Administrador: acceso total.').isVisible().catch(() => false))) await ingresar(page);
+  if (!(await page.getByRole('navigation', { name: 'Menú principal' }).isVisible().catch(() => false))) await ingresar(page);
+}
+
+/** Cada módulo es una pantalla propia (D11): el formulario de usuarios está en /usuarios. */
+async function irAUsuarios(page: Page) {
+  if (!/\/usuarios$/.test(page.url()))
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios', exact: true }).click();
+  await expect(page).toHaveURL(/\/usuarios$/);
+  await expect(page.locator('app-usuarios').getByLabel('Usuario (hasta 20 caracteres)')).toBeVisible();
+}
+
+/** Espera con tope el botón habilitado; si no, la falla informa qué tienen los campos (diagnóstico para CI). */
+async function botonCrearHabilitado(page: Page) {
+  const boton = page.getByRole('button', { name: 'Crear usuario' });
+  try {
+    await expect(boton).toBeEnabled({ timeout: 15_000 });
+  } catch (e) {
+    const u = await page.getByLabel('Usuario (hasta 20 caracteres)').inputValue().catch(() => '(sin campo)');
+    const c = (await page.getByLabel('Contraseña (12 caracteres o más)').inputValue().catch(() => '')).length;
+    throw new Error(`Botón deshabilitado: usuario="${u}", largo de contraseña=${c}, url=${page.url()}, carteles=${await page.locator('mat-snack-bar-container').count()}\n${e}`);
+  }
+}
+
+/** Completa el formulario de alta, una sola vez, dentro de la pantalla de Usuarios, y verifica lo escrito (sin reintentos). */
+async function completarAlta(page: Page, user: string, pass: string) {
+  await expect(page).toHaveURL(/\/usuarios$/);
+  const pantalla = page.locator('app-usuarios');
+  await expect(pantalla).toBeVisible();
+  const campoUsuario = pantalla.getByLabel('Usuario (hasta 20 caracteres)');
+  const campoClave = pantalla.getByLabel('Contraseña (12 caracteres o más)');
+  await campoUsuario.fill(user);
+  await campoClave.fill(pass);
+  await expect(campoUsuario, 'el formulario de Usuarios perdió lo escrito').toHaveValue(user);
+  await expect(campoClave, 'el formulario de Usuarios perdió lo escrito').toHaveValue(pass);
 }
 
 async function crear(page: Page, user: string, pass = CLAVE_NUEVA) {
   // Cada prueba empieza sin carteles de la anterior (duran 5 s): así el cartel que se mira es el propio.
   await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 8000 });
-  await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-  await page.getByLabel('Contraseña (12 caracteres o más)').fill(pass);
+  await irAUsuarios(page);
+  await completarAlta(page, user, pass);
+  await botonCrearHabilitado(page);
   await page.getByRole('button', { name: 'Crear usuario' }).click();
 }
 
 test.describe('Ataque de profesores a HU01 (navegador)', () => {
   // El login admite 5 intentos por minuto y el resto de los E2E ya gastaron algunos: si hace falta se espera 62 s.
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -63,8 +103,9 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     const altas: string[] = [];
     page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/usuarios')) altas.push(r.url()); });
     const user = nombre();
-    await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
-    await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
+    await irAUsuarios(page);
+    await completarAlta(page, user, CLAVE_NUEVA);
+    await botonCrearHabilitado(page);
     await page.getByRole('button', { name: 'Crear usuario' }).dblclick();
     await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     await expect(page.locator('mat-snack-bar-container')).not.toContainText('ya existe');
@@ -94,6 +135,7 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     });
     const respuestas: number[] = [];
     page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith('/api/usuarios')) respuestas.push(r.status()); });
+    await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill(user);
     await page.getByLabel('Contraseña (12 caracteres o más)').fill('corta');
     await page.getByRole('button', { name: 'Crear usuario' }).click({ force: true });
@@ -140,13 +182,15 @@ test.describe('Ataque de profesores a HU01 (navegador)', () => {
     await expect(page.getByText('Crear usuario')).toHaveCount(0);
   });
 
-  test('recarga a mitad de formulario: cierra la sesión y no deja la contraseña escrita en pantalla', async () => {
+  test('recarga a mitad de formulario: conserva la sesión pero no deja lo escrito ni la contraseña en pantalla', async () => {
     await ingresar(page);
+    await irAUsuarios(page);
     await page.getByLabel('Usuario (hasta 20 caracteres)').fill('a_medias');
     await page.getByLabel('Contraseña (12 caracteres o más)').fill(CLAVE_NUEVA);
     await page.reload();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
-    await expect(page.getByLabel('Usuario')).toHaveValue('');
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toBeVisible();
+    await expect(page.getByLabel('Usuario (hasta 20 caracteres)')).toHaveValue('');
+    await expect(page.getByLabel('Contraseña (12 caracteres o más)')).toHaveValue('');
     expect(await page.content()).not.toContain(CLAVE_NUEVA);
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('token');
   });

@@ -28,6 +28,10 @@ async function sesionPorApi(api: APIRequestContext): Promise<void> {
 
 async function ingresar(page: Page) {
   await page.goto('/');
+  // La sesión por API dejó la cookie vigente: la app la restaura sola al cargar.
+  // Se espera a ver cuál de las dos pantallas aparece (sesión restaurada o formulario de ingreso), sin plazos cortos.
+  await expect(page.getByText('Administrador: acceso total.').or(page.getByRole('button', { name: 'Ingresar' }))).toBeVisible();
+  if (await page.getByText('Administrador: acceso total.').isVisible()) return;
   await page.getByLabel('Usuario').fill(admin);
   await page.getByLabel('Contraseña').fill(clave);
   await page.getByRole('button', { name: 'Ingresar' }).click();
@@ -66,6 +70,7 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
 
     // La pantalla carga las residencias al ingresar: se ingresa después de crear los datos.
     await ingresar(page);
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Alta de residente', exact: true }).click();
     const alta = page.locator('app-alta-residente');
     await expect(alta.getByText('Alta de residente')).toBeVisible();
     // Sin carteles de pasos anteriores (duran 5 s): el cartel que se mira es el del alta.
@@ -78,7 +83,10 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     await elegir(page, 'Residencia', residencia);
     await elegir(page, 'Habitación', 'H1 (doble)');
     await elegir(page, 'Cama', 'H1-C1 (libre)');
-    await alta.getByLabel('Fecha de inicio', { exact: true }).fill('2027-03-01');
+    // La fecha se elige en el calendario (el campo es de solo lectura, sin texto libre): el día de hoy.
+    await expect(alta.getByLabel('Fecha de inicio', { exact: true })).not.toBeEditable();
+    await alta.getByLabel('Fecha de inicio', { exact: true }).click();
+    await page.locator('.mat-calendar-body-today').click();
 
     const guardar = alta.getByRole('button', { name: 'Guardar alta' });
     await expect(guardar).toBeEnabled();

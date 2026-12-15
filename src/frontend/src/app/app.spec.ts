@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { AppModule } from './app-module';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AuthService } from './auth.service';
+import { AuthService } from './core/auth.service';
+import { Router } from '@angular/router';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -20,10 +21,48 @@ describe('App', () => {
     auth.sesion.set({ usuario: 'lectura_test', esAdministrador: false,
       modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
     const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('caja: solo ver');
     expect(texto).not.toContain('informes');
+  });
+
+  it('tras iniciar sesión cada módulo es una pantalla (ruta) propia y no todas juntas', async () => {
+    TestBed.inject(AuthService).sesion.set({ usuario: 'lectura_test', esAdministrador: false,
+      modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
+    const fixture = TestBed.createComponent(App);
+    const raiz = fixture.nativeElement as HTMLElement;
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+    expect(raiz.querySelector('app-caja')).toBeNull();
+    const enlaces = Array.from(raiz.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    expect(enlaces).toEqual(['Inicio', 'Caja']);
+    await TestBed.inject(Router).navigateByUrl('/caja');
+    await fixture.whenStable();
+    expect(raiz.querySelector('app-caja')).toBeTruthy();
+    expect(raiz.querySelector('app-residencias')).toBeNull();
+  });
+
+  it('por la URL no se entra a una pantalla sin permiso: vuelve al inicio', async () => {
+    TestBed.inject(AuthService).sesion.set({ usuario: 'lectura_test', esAdministrador: false,
+      modulos: [{ moduleCode: 'caja', canView: true, canModify: false }] });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/usuarios');
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+    await router.navigateByUrl('/no-existe');
+    expect(router.url).toBe('/');
+  });
+
+  it('el Administrador ve todas las entradas del menú', async () => {
+    TestBed.inject(AuthService).sesion.set({ usuario: 'admin_test', esAdministrador: true, modulos: [] });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    await fixture.whenStable();
+    const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    expect(enlaces).toEqual(['Inicio', 'Usuarios', 'Residencias', 'Habitaciones', 'Alta de residente', 'Reservas', 'Caja', 'Impuestos', 'Empleados', 'Configuración', 'Historial']);
   });
 
   it('el cartel es efímero: usa un snackbar con duración (5 s, también los errores)', () => {
@@ -52,7 +91,8 @@ describe('App', () => {
   it('el doble clic envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
     let pedidos = 0;
     let liberar!: () => void;
-    vi.stubGlobal('fetch', () => {
+    vi.stubGlobal('fetch', (url: string) => {
+      if (String(url).includes('/api/auth/sesion')) return Promise.resolve(new Response('{}', { status: 401 })); // restauración al arrancar
       pedidos++;
       return new Promise((resolver) => {
         liberar = () => resolver(new Response(JSON.stringify({ mensaje: 'x' }), { status: 401 }));

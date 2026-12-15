@@ -16,7 +16,10 @@ public class MovimientoCajaValidator : AbstractValidator<MovimientoCajaRequest>
         RuleFor(x => x.BusinessUnitId).NotNull().WithMessage("La unidad de gestión es obligatoria");
         RuleFor(x => x.CashOperationId).NotNull().WithMessage("La operación es obligatoria");
         RuleFor(x => x.CurrencyId).NotNull().WithMessage("La moneda es obligatoria");
-        RuleFor(x => x.MovementDate).NotNull().WithMessage("La fecha es obligatoria");
+        RuleFor(x => x.MovementDate).NotNull().WithMessage("La fecha es obligatoria")
+            .EnRangoDeFechas("La fecha")
+            // Tope de un año hacia adelante: Estimado (la spec no lo fija). El rótulo va acá y no en el mensaje que ve la persona.
+            .Must(f => f is null || f.Value <= ReservaService.Hoy().AddYears(1)).WithMessage("La fecha no puede ser futura más allá de un año");
         RuleFor(x => x.Amount).NotNull().WithMessage("El importe es obligatorio")
             .GreaterThan(0).WithMessage("El importe debe ser mayor que cero")
             .PrecisionScale(12, 2, true).WithMessage("El importe admite hasta 10 enteros y 2 decimales");

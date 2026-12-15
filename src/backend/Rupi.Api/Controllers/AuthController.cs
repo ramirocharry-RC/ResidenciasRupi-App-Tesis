@@ -17,6 +17,8 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
     [EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginRequest pedido)
     {
+        // Sin hashear una contraseña gigante (cuesta CPU): el máximo es el mismo que al crear el usuario (ASVS V2.1.2).
+        if ((pedido.Password?.Length ?? 0) > 128) return BadRequest(new { mensaje = "La contraseña admite hasta 128 caracteres" });
         var u = await usuarios.Autenticar(pedido.UserName, pedido.Password);
         // Mensaje genérico: no revela si falló el usuario o la contraseña.
         if (u is null)
@@ -35,6 +37,17 @@ public class AuthController(UsuarioService usuarios, TokenService tokens, RupiDb
             HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = Request.IsHttps, Path = "/api",
             MaxAge = TimeSpan.FromMinutes(int.TryParse(config["Jwt:Minutos"], out var m) ? m : 60),
         });
+        return Ok(new { usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
+    }
+
+    /// <summary>Restaurar la sesión al recargar el navegador (F5): la cookie HttpOnly sigue vigente pero el JavaScript no puede leerla,
+    /// así que la pantalla pregunta quién es y qué permisos tiene. Un token vencido, revocado (logout) o de un usuario inactivo da 401.</summary>
+    [HttpGet("sesion"), UsuarioActivo]
+    public async Task<IActionResult> Sesion()
+    {
+        var id = User.Id()!.Value;
+        var u = (await db.Usuarios.FindAsync(id))!;
+        var modulos = (await usuarios.Modulos(id)).Select(p => new { moduleCode = p.ModuleCode, canView = p.CanView, canModify = p.CanModify });
         return Ok(new { usuario = u.UserName, esAdministrador = u.IsAdmin, modulos });
     }
 
