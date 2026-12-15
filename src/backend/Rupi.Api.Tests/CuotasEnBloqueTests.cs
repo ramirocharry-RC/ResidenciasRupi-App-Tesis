@@ -44,7 +44,11 @@ public class CuotasEnBloqueTests : IDisposable
         Residente(300m, activo: false);
     }
 
-    private static object Pedido(decimal actual = 300m, decimal nuevo = 310m, int? esperados = 5) => new { currentAmount = actual, newAmount = nuevo, expectedCount = esperados };
+    /// <summary>Ids de los residentes activos con esa cuota, como los devolvería el listado previo.</summary>
+    private static int[] Ids(decimal cuota) => RupiFactory.Escalar<string>(
+            $"SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM residents WHERE is_active AND monthly_fee_amount={cuota.ToString(System.Globalization.CultureInfo.InvariantCulture)}")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+    private static object Pedido(decimal actual = 300m, decimal nuevo = 310m, int[]? ids = null) => new { currentAmount = actual, newAmount = nuevo, expectedIds = ids ?? Ids(actual) };
     private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
     private static int Con(decimal cuota, bool activos = true) => RupiFactory.Escalar<int>(
         $"SELECT count(*) FROM residents WHERE monthly_fee_amount={cuota.ToString(System.Globalization.CultureInfo.InvariantCulture)} AND is_active={(activos ? "true" : "false")}");
@@ -141,7 +145,7 @@ public class CuotasEnBloqueTests : IDisposable
         var admin = await Admin();
         DatosDeLaSpec();
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 300m))).StatusCode);
-        var sinActual = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { newAmount = 310m, expectedCount = 5 });
+        var sinActual = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { newAmount = 310m, expectedIds = Ids(300m) });
         Assert.Equal(HttpStatusCode.BadRequest, sinActual.StatusCode);
         Assert.Equal("currentAmount", (await Json(sinActual)).GetProperty("errores")[0].GetProperty("campo").GetString());
         Assert.Equal(5, Con(300m));
@@ -155,11 +159,41 @@ public class CuotasEnBloqueTests : IDisposable
         DatosDeLaSpec();
         var sin = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { currentAmount = 300m, newAmount = 310m });
         Assert.Equal(HttpStatusCode.BadRequest, sin.StatusCode);
-        Assert.Equal("expectedCount", (await Json(sin)).GetProperty("errores")[0].GetProperty("campo").GetString());
-        var cambio = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(esperados: 4));
+        Assert.Equal("expectedIds", (await Json(sin)).GetProperty("errores")[0].GetProperty("campo").GetString());
+        var cambio = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(ids: Ids(300m).Take(4).ToArray()));
         Assert.Equal(HttpStatusCode.Conflict, cambio.StatusCode);
         Assert.Contains("cambió", (await Json(cambio)).GetProperty("mensaje").GetString());
         Assert.Equal(5, Con(300m));
+    }
+
+    // Confirmación por identidad: misma cantidad pero otro residente => 409 y no se toca nada.
+    [Fact]
+    public async Task HU02b_MismaCantidadOtroResidente_409_SinTocarNada()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var vistos = Ids(300m);
+        // Entre el listado y la confirmación un residente se da de baja y entra otro con la misma cuota: la cantidad sigue siendo 5.
+        RupiFactory.Escalar<int>($"UPDATE residents SET is_active=false WHERE id={vistos[0]} RETURNING id");
+        var nuevo = Residente(300m);
+        Assert.Equal(5, Ids(300m).Length);
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(ids: vistos));
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Contains("cambió", (await Json(r)).GetProperty("mensaje").GetString());
+        Assert.Equal(5, Con(300m));
+        Assert.Equal(0, Con(310m));
+        Assert.Contains(nuevo, Ids(300m));
+    }
+
+    // El listado previo informa todos los ids del conjunto aunque la lista esté paginada.
+    [Fact]
+    public async Task HU02b_ListadoPrevio_DevuelveTodosLosIdsAunPaginado()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var j = await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300&pagina=1&tamano=2"));
+        Assert.Equal(2, j.GetProperty("items").GetArrayLength());
+        Assert.Equal(Ids(300m), j.GetProperty("ids").EnumerateArray().Select(x => x.GetInt32()).ToArray());
     }
 
     [Fact]
@@ -167,7 +201,7 @@ public class CuotasEnBloqueTests : IDisposable
     {
         var admin = await Admin();
         DatosDeLaSpec();
-        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 999m, esperados: 0));
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 999m, ids: Array.Empty<int>()));
         Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
         Assert.Contains("No hay residentes activos", (await Json(r)).GetProperty("mensaje").GetString());
     }
