@@ -36,9 +36,11 @@ public static class Migraciones
                 }
                 catch (PostgresException ex)
                 {
-                    throw new InvalidOperationException(
-                        $"No se pudo aplicar la migración {id}: {ex.MessageText}. El usuario de la base necesita permiso para ejecutarla " +
-                        "(por ejemplo, ser dueño de la base para crear la extensión unaccent).", ex);
+                    // Sin permiso (42501 y similares) se explica qué hace falta; un dato que viola una regla nueva se informa tal cual.
+                    var permiso = ex.SqlState is PostgresErrorCodes.InsufficientPrivilege or PostgresErrorCodes.FeatureNotSupported
+                        ? " El usuario de la base necesita permiso para ejecutarla (por ejemplo, ser dueño de la base para crear la extensión unaccent)."
+                        : "";
+                    throw new InvalidOperationException($"No se pudo aplicar la migración {id}: {ex.MessageText}{permiso}", ex);
                 }
                 await using var reg = new NpgsqlCommand("INSERT INTO schema_migrations(id) VALUES (@id)", cn, tx);
                 reg.Parameters.AddWithValue("id", id);
