@@ -42,6 +42,37 @@ public class ResidenteService(RupiDbContext db)
         return Paginacion.Paginar((IOrderedQueryable<ResidenteFila>)filas, f => f, pagina, tamano);
     }
 
+    /// <summary>HU06c: observaciones del residente, la más reciente primero (fecha y después id).</summary>
+    public async Task<Resultado> ListarNotas(int residenteId, int pagina, int tamano)
+    {
+        if (!await db.Residentes.AnyAsync(r => r.Id == residenteId)) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var q = db.NotasResidente.AsNoTracking().Where(n => n.ResidentId == residenteId).OrderByDescending(n => n.NoteDate).ThenByDescending(n => n.Id);
+        return new Resultado(200, await Paginacion.Paginar(q, n => new NotaFila(n.Id, n.NoteDate, n.Text, n.IsDebtDetail, n.Amount), pagina, tamano));
+    }
+
+    /// <summary>HU06c CA2 y CA5: guarda la observación y su fila de audit_log en una sola transacción.</summary>
+    public async Task<Resultado> AgregarNota(int actorId, int residenteId, NotaResidenteRequest p)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var r = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == residenteId);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var nota = new NotaResidente
+        {
+            ResidentId = residenteId, NoteDate = p.NoteDate!.Value, Text = p.Text!.Trim(), IsDebtDetail = p.IsDebtDetail,
+            Amount = p.IsDebtDetail ? p.Amount : null
+        };
+        db.NotasResidente.Add(nota);
+        await db.SaveChangesAsync();
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = actorId, ActionAt = Ahora(), Action = "crear", TableName = "resident_notes", RecordId = nota.Id,
+            Detail = JsonSerializer.Serialize(new { antes = (object?)null, despues = new { residentId = residenteId, noteDate = nota.NoteDate, text = nota.Text, isDebtDetail = nota.IsDebtDetail, amount = nota.Amount } })
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return new Resultado(201, new { id = nota.Id, mensaje = $"Se registró la observación de {r.FirstName} {r.LastName}" });
+    }
+
     public async Task<Resultado> DarDeAlta(int actorId, AltaResidenteRequest p)
     {
         var camaId = p.BedId!.Value;
@@ -187,6 +218,8 @@ public class ResidenteService(RupiDbContext db)
 
     private static string? Limpio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }
+
+public record NotaFila(int Id, DateOnly NoteDate, string Text, bool IsDebtDetail, decimal? Amount);
 
 public record ResidenteFila(int Id, string FirstName, string LastName, string? DocumentNumber, string? Phone, bool IsActive,
     string? UnitName, string? RoomNumber, string? BedNumber);

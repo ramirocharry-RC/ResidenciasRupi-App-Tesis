@@ -119,10 +119,27 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Residentes', exact: true }).click();
     const lista = page.locator('app-lista-residentes');
     await lista.getByLabel('Buscar por nombre o documento').fill('demo e2e');
-    const fila = lista.getByRole('row').filter({ hasText: 'DOC-E2E-1' });
+    const fila = lista.getByRole('row').filter({ hasText: residencia });
     await expect(fila).toContainText(residencia);
     await expect(fila).toContainText('Activo');
     await lista.getByLabel('Buscar por nombre o documento').fill('zzz-nadie-zzz');
     await expect(lista.getByText('No hay residentes que coincidan con la búsqueda')).toBeVisible();
+
+    // HU06c CA2 y CA5: una observación con detalle de deuda se guarda, se muestra el cartel y aparece en la lista.
+    await lista.getByLabel('Buscar por nombre o documento').fill('DOC-E2E-1');
+    await expect(fila).toContainText(residencia);
+    await fila.getByRole('button', { name: 'Observaciones' }).click();
+    const panel = lista.getByRole('region', { name: 'Observaciones del residente' });
+    await expect(panel).toContainText('Observaciones de Residente Demo E2E');
+    await expect(panel).toContainText('Sin observaciones');
+    // La fecha viene con la de hoy: no hace falta elegirla.
+    await expect(panel.getByLabel('Fecha', { exact: false })).not.toHaveValue('');
+    await panel.getByLabel('Observación', { exact: false }).fill('Debe la luz de noviembre');
+    await panel.getByLabel('Es un detalle de deuda').check();
+    await panel.getByLabel('Importe', { exact: false }).fill('150,50');
+    await panel.getByRole('button', { name: 'Guardar observación' }).click();
+    await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se registró la observación de Residente Demo E2E' })).toBeVisible();
+    await expect(panel).toContainText('Debe la luz de noviembre');
+    await expect(panel).toContainText('Deuda $ 150,50');
   });
 });

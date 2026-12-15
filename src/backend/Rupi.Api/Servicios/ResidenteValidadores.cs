@@ -7,6 +7,30 @@ namespace Rupi.Api.Servicios;
 /// <summary>HU11: confirmarDeuda acepta dar de baja con saldo pendiente (después del aviso).</summary>
 public record BajaResidenteRequest(bool ConfirmarDeuda = false);
 
+/// <summary>HU06c: observación del residente. Con isDebtDetail lleva importe; sin él, no.</summary>
+public record NotaResidenteRequest(DateOnly? NoteDate, string? Text, bool IsDebtDetail, decimal? Amount);
+
+public class NotaResidenteValidator : AbstractValidator<NotaResidenteRequest>
+{
+    /// <summary>Largo máximo del texto (Estimado): el esquema no lo limita, el sistema sí (D12).</summary>
+    public const int TextoMaximo = 500;
+
+    public NotaResidenteValidator()
+    {
+        RuleFor(x => x.NoteDate).NotNull().WithMessage("La fecha de la observación es obligatoria").EnRangoDeFechas("La fecha de la observación");
+        RuleFor(x => x.Text).NotEmpty().WithMessage("El texto de la observación es obligatorio")
+            .Must(s => s is null || s.Trim().Length <= TextoMaximo).WithMessage($"La observación admite hasta {TextoMaximo} caracteres")
+            .Must(s => s is null || !s.Any(c => char.IsControl(c) && c is not '\n' and not '\r')).WithMessage("La observación tiene caracteres no permitidos");
+        When(x => x.IsDebtDetail, () =>
+            RuleFor(x => x.Amount).NotNull().WithMessage("El importe de la deuda es obligatorio")
+                .GreaterThan(0).WithMessage("El importe de la deuda debe ser mayor a 0")
+                .LessThanOrEqualTo(AltaResidenteValidator.CuotaMaxima).WithMessage("El importe de la deuda es demasiado grande")
+                .Must(c => c is null || decimal.Round(c.Value, 2) == c.Value).WithMessage("El importe de la deuda admite hasta 2 decimales"));
+        When(x => !x.IsDebtDetail, () =>
+            RuleFor(x => x.Amount).Null().WithMessage("Solo un detalle de deuda lleva importe"));
+    }
+}
+
 public record AltaResidenteRequest(string? FirstName, string? LastName, string? DocumentNumber, string? Phone, string? Email,
     decimal? MonthlyFeeAmount, int? BedId, DateOnly? StartDate);
 
