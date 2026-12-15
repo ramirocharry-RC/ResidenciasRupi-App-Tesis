@@ -196,9 +196,22 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     for (const tr of await lista.locator('tbody tr').all()) {
       const alto = (await tr.boundingBox())!.height;
       expect(alto, `fila "${(await tr.innerText()).slice(0, 30)}" de menos de 100 px`).toBeLessThan(100);
-      const estado = tr.locator('td').nth(-2);
+      const estado = tr.locator('td.estado');
       expect(await estado.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects().length; }), `Estado "${await estado.innerText()}" en una línea`).toBe(1);
     }
+    // Tester (celular, hasta 600 px): los botones de acción se pueden tocar sin errar: 36 a 40 px de alto y separados al menos 4 px.
+    await page.setViewportSize({ width: 390, height: 800 });
+    const botonesFila = lista.locator('tbody tr').filter({ hasText: 'Villalobos' }).locator('.acciones-fila button');
+    const cajas = await botonesFila.evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+    expect(cajas.length).toBeGreaterThanOrEqual(3);
+    for (const c of cajas) expect(c.h, 'alto del botón').toBeGreaterThanOrEqual(36);
+    for (const c of cajas) expect(c.h, 'alto del botón').toBeLessThanOrEqual(40);
+    for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
+      const a = cajas[i], b = cajas[j];
+      const sepX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)); const sepY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+      expect(Math.max(sepX, sepY), 'separación entre botones vecinos').toBeGreaterThanOrEqual(4);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     await lista.getByLabel('Buscar por nombre o documento').fill('DOC-E2E-1');
     await expect(fila).toHaveCount(1);
     await expect(fila).toContainText(residencia);

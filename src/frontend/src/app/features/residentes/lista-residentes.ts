@@ -113,7 +113,7 @@ export class ListaResidentesService {
                 } @else {
                   <td colspan="3">Sin cama</td>
                 }
-                <td>{{ r.isActive ? 'Activo' : 'Inactivo' }}</td>
+                <td class="estado">{{ r.isActive ? 'Activo' : 'Inactivo' }}</td>
                 <td>
                   <div class="acciones-fila">
                   @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirEdicion(r)">Editar</button> }
@@ -217,13 +217,15 @@ export class ListaResidentesService {
     /* La columna de contenido es angosta: los textos largos se parten, las acciones se apilan y, si aun así no entra, la tabla se desplaza sola. */
     .tabla { overflow-x: auto; }
     .lista { width: 100%; margin-top: 12px; }
-    .lista td, .lista th { padding: 4px 6px; font-size: 13px; }
+    .lista td, .lista th { padding: 2px 6px; font-size: 13px; }
     .lista td { overflow-wrap: anywhere; }
     /* Los encabezados no se parten en medio de una palabra: fijan el ancho mínimo de cada columna. */
     .lista th { white-space: nowrap; overflow-wrap: normal; }
-    .acciones-fila { display: flex; flex-flow: row wrap; align-items: center; max-width: 150px; }
-    .lista td:nth-last-child(2) { white-space: nowrap; }
+    .acciones-fila { display: flex; flex-flow: row wrap; align-items: center; gap: 4px; max-width: 160px; }
+    .lista td.estado { white-space: nowrap; }
     .acciones-fila button { white-space: nowrap; min-width: 0; padding: 0 6px; height: 28px; line-height: 28px; font-size: 13px; }
+    /* Celular: botones para tocar sin errar (36 a 40 px); la tabla se desplaza, así que la fila más alta no molesta. */
+    @media (max-width: 600px) { .acciones-fila button { height: 36px; line-height: 36px; padding: 0 8px; } }
     .inactivo { color: #777; }
     .observaciones { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }

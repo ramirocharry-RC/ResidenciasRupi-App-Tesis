@@ -66,7 +66,7 @@ public class CuotaDelResidenteTests : IDisposable
     [Theory]
     [InlineData("-1")]
     [InlineData("-0.01")]
-    public async Task HU02a_Guarda_ValorMenorIgualCero_Rechaza(string valor)
+    public async Task HU02a_Guarda_ValorNegativo_Rechaza(string valor)
     {
         var admin = await Admin();
         var id = Residente();
