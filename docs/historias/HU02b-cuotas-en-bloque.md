@@ -31,3 +31,10 @@ Aumento por porcentaje (la spec lo excluye).
 ## Pregunta abierta
 - El valor nuevo debe ser mayor a 0 (CA3), pero el alta y la edición de un residente aceptan 0 (ver HU02a). Se resuelve junto con esa pregunta.
 - ¿Las cuotas ya generadas y pendientes de ese valor también suben? CA1 dice «todas las cuotas de ese valor se actualizan», CA2 excluye solo la cuota ya cobrada, y CU22 y RF10 dicen «todas las cuotas de ese valor»: sugiere que sí. Hoy el código solo actualiza la ficha. Si se decide actualizar también las pendientes, va en un PR aparte. Decide el negocio.
+
+## Pantalla (agregado 15/12)
+- Ruta `/cuotas/actualizar` (módulo cuotas, permiso modificar), con un enlace «Actualizar cuotas en bloque» en la pantalla de Cuotas para quien puede modificar.
+- Se escribe la cuota actual y «Ver residentes» muestra la cantidad y la lista (paginada). Cambiar la cuota actual descarta el listado.
+- Cuota nueva: mayor a 0, hasta 2 decimales, distinta de la actual. «Actualizar» pide una confirmación explícita («¿Actualizar la cuota de N residentes de $ X a $ Y?») y recién «Confirmar» envía el POST con los ids del listado previo.
+- Ante un 409 (la lista cambió) se muestra el mensaje y se vuelve a cargar el listado; no se reintenta solo.
+- Tests: `actualizar-cuotas.spec.ts` y `e2e/cuotas-bloque.e2e.ts`.
