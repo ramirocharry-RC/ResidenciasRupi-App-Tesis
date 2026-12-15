@@ -116,6 +116,35 @@ public class EmpleadosTests : IDisposable
     }
 
     // Los nombres repetidos se permiten (Ramiro 15/12): dos personas pueden llamarse igual y solo el DNI las distingue.
+    // El DNI se compara y se guarda solo con dígitos: "4.192.420", "4-192-420" y "4192420" son el mismo documento (Ramiro 15/12).
+    [Fact]
+    public async Task HU16_Guarda_DniConPuntosOGuiones_SeNormalizaYDetectaRepetido()
+    {
+        var admin = await Admin();
+        var primero = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Demo", documentNumber = "4.192.420" });
+        Assert.Equal(HttpStatusCode.Created, primero.StatusCode);
+        Assert.Equal("4192420", RupiFactory.Escalar<string>($"SELECT document_number FROM employees WHERE id={await Id(primero)}"));
+
+        foreach (var variante in new[] { "4192420", "4-192-420", " 4 192 420 " })
+        {
+            var repetido = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Otra", lastName = "Persona", documentNumber = variante });
+            Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
+            Assert.Contains("Ya existe un empleado con ese DNI", await repetido.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE document_number='4192420'"));
+    }
+
+    [Fact]
+    public async Task HU16_Guarda_DniSinNingunNumero_SenalaElCampo()
+    {
+        var admin = await Admin();
+        var r = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Demo", documentNumber = "abc.-" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var campos = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errores").EnumerateArray()
+            .Select(e => e.GetProperty("campo").GetString()).ToList();
+        Assert.Equal(["documentNumber"], campos);
+    }
+
     [Fact]
     public async Task HU16_Guarda_MismoNombreSinDocumento_Permite()
     {
