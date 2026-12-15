@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: process.env['E2E_URL'] ?? 'http://localhost:4200',
     channel: 'chrome',
     screenshot: 'only-on-failure',
+    // Traza (pasos, red, DOM) solo del intento que falla: en CI se sube como artefacto para investigar fallas intermitentes.
+    trace: 'retain-on-failure',
     viewport: { width: 420, height: 800 },
   },
 });
