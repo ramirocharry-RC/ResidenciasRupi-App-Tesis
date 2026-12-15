@@ -37,6 +37,7 @@ export class AuthService {
   mostrar(cartel: Cartel) {
     this.snackBar.open(cartel.texto, 'Cerrar', {
       duration: 5000,
+      verticalPosition: 'top', // abajo tapaba los campos del formulario unos 5 s, sobre todo en el celular
       panelClass: cartel.tipo === 'error' ? 'cartel-error' : 'cartel-ok',
       politeness: 'polite',
     });
