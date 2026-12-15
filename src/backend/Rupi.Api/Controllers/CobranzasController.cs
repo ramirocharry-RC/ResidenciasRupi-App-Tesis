@@ -24,4 +24,12 @@ public class CobranzasController(CobranzaService cobranzas, IValidator<CobranzaR
         var r = await cobranzas.Registrar(User.Id()!.Value, id, pedido!);
         return StatusCode(r.Estado, r.Cuerpo);
     }
+
+    /// <summary>Datos para armar el formulario de cobranza (permiso ver en cuotas): no abre configuración ni caja.</summary>
+    [HttpGet("context"), RequiereModulo("cuotas", Permiso.Ver)]
+    public async Task<IActionResult> Contexto(int id)
+    {
+        var r = await cobranzas.Contexto(id);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
 }

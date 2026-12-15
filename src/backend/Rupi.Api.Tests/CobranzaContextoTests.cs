@@ -107,7 +107,7 @@ public class CobranzaContextoTests : IDisposable
     [InlineData("residentes")]
     public async Task Contexto_SinPermisoDeCuotas_403_YSinSesion401(string modulo)
     {
-        var otro = await ConModulo($"sin_cuotas_{modulo}", modulo, true, true);
+        var otro = await ConModulo($"sc_{modulo}", modulo, true, true);
         Assert.Equal(HttpStatusCode.Forbidden, (await otro.GetAsync(Ruta(_residente))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync(Ruta(_residente))).StatusCode);
     }
