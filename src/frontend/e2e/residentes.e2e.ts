@@ -192,11 +192,11 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
       expect(ok, `encabezado "${await th.innerText()}" en una sola línea y sin cortarse`).toBe(true);
     }
 
-    // Menores del tester: las filas no se estiran (acciones en 3 líneas) y "Inactivo" no se parte en la columna Estado.
+    // Menores del tester: las filas no se estiran más de lo necesario (3 botones táctiles apilados: 3 x 36 px) y "Inactivo" no se parte en la columna Estado.
     for (const tr of await lista.locator('tbody tr').all()) {
       const alto = (await tr.boundingBox())!.height;
-      expect(alto, `fila "${(await tr.innerText()).slice(0, 30)}" de menos de 100 px`).toBeLessThan(100);
-      const estado = tr.locator('td').nth(-2);
+      expect(alto, `fila "${(await tr.innerText()).slice(0, 30)}" de menos de 140 px`).toBeLessThan(140);
+      const estado = tr.locator('td.estado');
       expect(await estado.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects().length; }), `Estado "${await estado.innerText()}" en una línea`).toBe(1);
     }
     // Tester (celular): los botones de acción se pueden tocar sin errar: 36 a 40 px de alto y separados al menos 4 px.
