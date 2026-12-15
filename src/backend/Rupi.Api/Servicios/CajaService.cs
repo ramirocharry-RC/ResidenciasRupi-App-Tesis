@@ -110,13 +110,16 @@ public class CajaService(RupiDbContext db)
         var asiento = await db.AsientosCuentaResidente.FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
         var (error, d) = await Resolver(p, asiento?.ResidentId);
         if (error is not null) return error;
+        // Un movimiento que acredita a un residente (seña o cobranza) tiene que seguir siendo un ingreso.
+        if (asiento is not null && !d!.EsIngreso)
+            return Invalido("cashOperationId", "El movimiento acredita a un residente: tiene que seguir siendo un ingreso");
         var antes = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations };
         Copiar(p, d!, m);
         if (asiento is not null)
         {
             asiento.Amount = m.Amount;
             asiento.EntryDate = m.MovementDate;
-            asiento.Concept = ConceptoSena(m.MovementDate);
+            if (EsSena(d.Operacion)) asiento.Concept = ConceptoSena(m.MovementDate); // la cobranza conserva su concepto «Cobranza cuota mm/aaaa»
         }
         await db.SaveChangesAsync();
         await Auditar(actorId, "modificar", m, new { antes, despues = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations } });
