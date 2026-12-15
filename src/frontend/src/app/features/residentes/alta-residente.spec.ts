@@ -178,6 +178,21 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(boton(f, 'Guardar alta').disabled).toBe(false);
   });
 
+  it('después de un alta exitosa el formulario queda limpio: sin campos en rojo ni errores (el formulario se envió de verdad)', async () => {
+    const mensaje = 'Se dio de alta a Residente Demo en la cama C1';
+    backend((p) => p.metodo === 'POST' ? json({ id: 7, mensaje }, 201) : undefined);
+    const f = await pantalla();
+    await completar(f);
+    const el = f.nativeElement as HTMLElement;
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit')); // ngSubmit: el formulario queda "enviado"
+    await listo(f);
+    await listo(f);
+    expect(abrir.mock.calls.at(-1)![0]).toBe(mensaje);
+    expect(f.componentInstance.form.controls.firstName.value).toBe('');
+    expect(el.querySelectorAll('.mat-form-field-invalid').length).toBe(0);
+    expect(el.querySelectorAll('mat-error').length).toBe(0);
+  });
+
   it('da de alta con la cama elegida, muestra el cartel verde con el mensaje del backend y la cama deja de aparecer', async () => {
     let alta = false;
     const mensaje = 'Se dio de alta a Residente Demo en la cama C1 de la habitación H2 (Residencia demo 1)';

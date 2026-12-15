@@ -30,14 +30,15 @@ test.describe('Acceso (HU01) de punta a punta', () => {
     await expect(page.getByRole('heading', { name: 'Iniciar sesión' }).or(page.getByText('Iniciar sesión'))).toBeVisible();
   });
 
-  test('recargar la página cierra la sesión y pide ingresar de nuevo (sin pantalla rota)', async ({ page }) => {
+  test('recargar la página conserva la sesión (la cookie sigue vigente) y no muestra el login (sin pantalla rota)', async ({ page }) => {
     await page.goto('/');
     await page.getByLabel('Usuario').fill(admin);
     await page.getByLabel('Contraseña').fill(clave);
     await page.getByRole('button', { name: 'Ingresar' }).click();
     await expect(page.getByText('Administrador: acceso total.')).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('Usuario')).toBeVisible();
+    await expect(page.getByText('Administrador: acceso total.')).toBeVisible();
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0);
   });
 
   test('una URL inventada no rompe la aplicación', async ({ page }) => {

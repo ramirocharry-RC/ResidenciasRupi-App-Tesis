@@ -8,9 +8,23 @@ import { AuthService } from './auth.service';
  */
 const alInicio = () => inject(Router).createUrlTree(['/']);
 
+/** Con sesión pero sin permiso: vuelve al inicio y lo avisa (sin sesión no hace falta: la pantalla ya muestra el inicio de sesión). */
+function sinPermiso() {
+  const auth = inject(AuthService);
+  if (auth.sesion()) auth.mostrar({ tipo: 'error', texto: 'No tenés permiso para entrar a esa pantalla' });
+  return alInicio();
+}
+
 export const guardaSesion: CanActivateFn = () => inject(AuthService).sesion() ? true : alInicio();
 
-export const guardaAdministrador: CanActivateFn = () => inject(AuthService).sesion()?.esAdministrador ? true : alInicio();
+export const guardaAdministrador: CanActivateFn = () => inject(AuthService).sesion()?.esAdministrador ? true : sinPermiso();
 
 export const guardaModulo = (modulo: string, accion: 'ver' | 'modificar'): CanActivateFn =>
-  () => inject(AuthService).puede(modulo, accion) ? true : alInicio();
+  () => inject(AuthService).puede(modulo, accion) ? true : sinPermiso();
+
+/** Ruta que no existe: vuelve al inicio y lo avisa (con sesión). */
+export const guardaPaginaInexistente: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (auth.sesion()) auth.mostrar({ tipo: 'error', texto: 'La página no existe' });
+  return alInicio();
+};
