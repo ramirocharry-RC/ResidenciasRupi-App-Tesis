@@ -14,4 +14,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Migraciones de la base (src/db/migraciones): van dentro de la API y se aplican al arrancar (ADR-011). -->
+    <EmbeddedResource Include="../../db/migraciones/*.sql" LogicalName="Rupi.Api.migraciones.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

@@ -5,6 +5,8 @@ B=src/backend; [ -d "$B" ] || { echo "Sin backend todavía: nada que revisar"; B
 if [ -n "$B" ]; then
   if grep -rnE '\b(double|float)\b[^;]*(amount|importe|monto|fee|saldo|price)' --include=*.cs "$B" | grep -v '/obj/\|/bin/'; then echo "ERROR: dinero con double/float (debe ser decimal)"; fail=1; fi
   if grep -rnE 'DELETE FROM (residents|business_units|cash_movements)|Remove(Range)?\((resident|businessUnit|cashMovement)' --include=*.cs --include=*.sql src | grep -v '/obj/\|/bin/'; then echo "ERROR: borrado físico de residentes, residencias o movimientos (RNF03)"; fail=1; fi
+  # D14: toda búsqueda de texto con ILike ignora tildes (Unaccent) y fija el escape (\\) para tomar % y _ como texto.
+  if grep -rnE 'ILike\(' --include=*.cs "$B/Rupi.Api" | grep -v '/obj/\|/bin/' | grep -vE 'ILike\(EF\.Functions\.Unaccent\([^;]*"\\\\"'; then echo "ERROR: ILike sin Unaccent o sin escape explícito (D14: tildes y % _ literales)"; fail=1; fi
   # Los rótulos de documentación (Estimado, Deducido, Pendiente) no pueden verse en pantalla: ni en mensajes del backend ni en la web.
   if grep -rnE 'WithMessage\("[^"]*\((Estimado|Deducido|Pendiente)\)' --include=*.cs "$B" | grep -v '/obj/\|/bin/'; then echo "ERROR: un mensaje al usuario lleva un rótulo de documentación (Estimado/Deducido/Pendiente)"; fail=1; fi
 fi

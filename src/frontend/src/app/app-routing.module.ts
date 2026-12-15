@@ -17,6 +17,8 @@ export const RUTAS: Routes = [
     loadChildren: () => import('./features/residencias/residencias.module').then((m) => m.ResidenciasModule) },
   { path: 'habitaciones', canActivate: [guardaModulo('habitaciones', 'ver')], title: 'Habitaciones y camas',
     loadChildren: () => import('./features/habitaciones/habitaciones.module').then((m) => m.HabitacionesModule) },
+  { path: 'residentes', canActivate: [guardaModulo('residentes', 'ver')], title: 'Residentes',
+    loadChildren: () => import('./features/residentes/lista-residentes.module').then((m) => m.ListaResidentesModule) },
   { path: 'residentes/alta', canActivate: [guardaModulo('residentes', 'modificar')], title: 'Alta de residente',
     loadChildren: () => import('./features/residentes/alta-residente.module').then((m) => m.AltaResidenteModule) },
   { path: 'reservas', canActivate: [guardaModulo('reservas', 'ver')], title: 'Reservas',

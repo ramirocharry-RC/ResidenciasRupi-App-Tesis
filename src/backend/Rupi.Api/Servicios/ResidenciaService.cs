@@ -21,7 +21,7 @@ public class ResidenciaService(RupiDbContext db)
     {
         var q = db.Unidades.AsNoTracking().Where(u => incluirInactivas || u.IsActive);
         var patron = Paginacion.Patron(buscar);
-        if (patron is not null) q = q.Where(u => EF.Functions.ILike(u.Name, patron));
+        if (patron is not null) q = q.Where(u => EF.Functions.ILike(EF.Functions.Unaccent(u.Name), EF.Functions.Unaccent(patron), "\\"));
         return Paginacion.Paginar(q.OrderBy(u => u.Name).ThenBy(u => u.Id), u => new UnidadDto(u.Id, u.Name, u.UnitType, u.IsActive), pagina, tamano);
     }
 
