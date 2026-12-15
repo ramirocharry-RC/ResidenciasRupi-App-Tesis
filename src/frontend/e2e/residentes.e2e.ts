@@ -68,6 +68,7 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
 
     // La pantalla carga las residencias al ingresar: se ingresa después de crear los datos.
     await ingresar(page);
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Alta de residente', exact: true }).click();
     const alta = page.locator('app-alta-residente');
     await expect(alta.getByText('Alta de residente')).toBeVisible();
     // Sin carteles de pasos anteriores (duran 5 s): el cartel que se mira es el del alta.

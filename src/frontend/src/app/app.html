@@ -1,44 +1,29 @@
 <header>
   <h1>Residencias Rupi</h1>
   @if (auth.sesion(); as s) {
-    <span>{{ s.usuario }} <button type="button" (click)="auth.cerrarSesion()">Salir</button></span>
+    <span>{{ s.usuario }} <button type="button" (click)="salir()">Salir</button></span>
   }
 </header>
 
+@if (auth.sesion(); as s) {
+  <nav aria-label="Menú principal">
+    <a routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+    @if (s.esAdministrador) { <a routerLink="/usuarios" routerLinkActive="activo">Usuarios</a> }
+    @if (menu.puede('residencias', 'ver')) { <a routerLink="/residencias" routerLinkActive="activo">Residencias</a> }
+    @if (menu.puede('habitaciones', 'ver')) { <a routerLink="/habitaciones" routerLinkActive="activo">Habitaciones</a> }
+    @if (menu.puede('residentes', 'modificar')) { <a routerLink="/residentes/alta" routerLinkActive="activo">Alta de residente</a> }
+    @if (menu.puede('reservas', 'ver')) { <a routerLink="/reservas" routerLinkActive="activo">Reservas</a> }
+    @if (menu.puede('caja', 'ver')) { <a routerLink="/caja" routerLinkActive="activo">Caja</a> }
+    @if (menu.puede('impuestos', 'ver')) { <a routerLink="/impuestos" routerLinkActive="activo">Impuestos</a> }
+    @if (menu.puede('empleados', 'ver')) { <a routerLink="/empleados" routerLinkActive="activo">Empleados</a> }
+    @if (menu.puede('configuracion', 'ver')) { <a routerLink="/configuracion" routerLinkActive="activo">Configuración</a> }
+    @if (menu.puede('auditoria', 'ver')) { <a routerLink="/historial" routerLinkActive="activo">Historial</a> }
+  </nav>
+}
+
 <main>
-  @if (auth.sesion(); as s) {
-    <section class="tarjeta">
-      <h2>Módulos habilitados</h2>
-      @let habilitados = menu.menu() ?? s;
-      @if (habilitados.esAdministrador) {
-        <p>Administrador: acceso total.</p>
-      } @else if (habilitados.modulos.length === 0) {
-        <p>Sin acceso a ningún módulo.</p>
-      } @else {
-        <ul>
-          @for (m of habilitados.modulos; track m.moduleCode) {
-            <li>{{ m.moduleCode }}: {{ m.canModify ? 'ver y modificar' : 'solo ver' }}</li>
-          }
-        </ul>
-      }
-    </section>
-    @if (s.esAdministrador) { <app-usuarios /> }
-    <!-- P-10 Residencias (HU12): se muestra sola si la sesión tiene "ver" en residencias o es Administrador. -->
-    <app-residencias />
-    @if (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'empleados' && m.canView)) { <app-empleados /> }
-    @if (menu.puede('configuracion', 'ver')) { <app-configuracion /> }
-    <!-- HU19: el historial se muestra solo al Administrador o a quien tenga "ver" en auditoria (lo decide el componente). -->
-    <app-historial />
-    <!-- Impuestos y servicios (HU09a, HU09b, HU09d): se muestra sola si la sesión tiene "ver" en impuestos o es Administrador. -->
-    <app-impuestos />
-    <!-- Habitaciones y camas (HU14): se muestra sola si la sesión tiene "ver" en habitaciones o es Administrador. -->
-    <app-habitaciones />
-    <!-- P-06 Reservas de camas (HU06a): se muestra sola si la sesión tiene "ver" en reservas o es Administrador. -->
-    <app-reservas />
-    <!-- Caja (HU04): se muestra sola si la sesión tiene "ver" en caja o es Administrador. -->
-    <app-caja />
-    <!-- P-03 Alta de residente (HU06b): se muestra sola si la sesión tiene "modificar" en residentes o es Administrador. -->
-    <app-alta-residente />
+  @if (auth.sesion()) {
+    <router-outlet />
   } @else {
     <app-login />
   }

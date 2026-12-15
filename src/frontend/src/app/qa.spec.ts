@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { AppModule } from './app-module';
-import { Login } from './login';
-import { AuthService } from './auth.service';
+import { Login } from './core/acceso/login';
+import { AuthService } from './core/auth.service';
 
 /** Pruebas de QA (Murat, 13/12) sobre el frontend de HU01 con NgModules y Angular Material. */
 describe('QA frontend HU01', () => {
