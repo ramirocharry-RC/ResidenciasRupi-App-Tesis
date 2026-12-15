@@ -1,12 +1,13 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { App } from '../../app';
 import { AppModule } from '../../app-module';
 import { AuthService, Sesion } from '../../core/auth.service';
 import { ListaResidentes } from './lista-residentes';
 
 /** Pantalla de lista y búsqueda de residentes (HU06c). Datos de prueba inventados; el servidor se simula con fetch. */
-interface Pedido { metodo: string; url: string; csrf: string | null; }
+interface Pedido { metodo: string; url: string; csrf: string | null; cuerpo?: unknown; }
 
 const ANA = { id: 1, firstName: 'Ana', lastName: 'Demo', documentNumber: '30111222', phone: '351-555-0101', isActive: true,
   unitName: 'Residencia Norte', roomNumber: '101', bedNumber: '2' };
@@ -20,7 +21,7 @@ function servidor(responder: (p: Pedido) => { estado: number; cuerpo?: unknown }
   pedidos = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
-    const p: Pedido = { metodo: init?.method ?? 'GET', url, csrf: headers['X-Rupi-Csrf'] ?? null };
+    const p: Pedido = { metodo: init?.method ?? 'GET', url, csrf: headers['X-Rupi-Csrf'] ?? null, cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined };
     pedidos.push(p);
     if (url === '/api/menu') return new Response(JSON.stringify({ esAdministrador: true, modulos: [] }), { status: 200 });
     const r = responder(p) ?? { estado: 200, cuerpo: { items: [BETO, ANA], total: 2, pagina: 1, tamano: 20 } };
@@ -128,5 +129,113 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
     expect(el(f).querySelector('app-lista-residentes')).toBeTruthy();
     const menu = Array.from(el(f).querySelectorAll('nav a')).map((a) => a.textContent?.trim());
     expect(menu).toContain('Residentes');
+  });
+
+  describe('Observaciones (HU06c CA2 y CA5)', () => {
+    const NOTA = { id: 7, noteDate: '2026-12-10', text: 'Pidió cambio de habitación', isDebtDetail: false, amount: null };
+    const DEUDA = { id: 8, noteDate: '2026-12-11', text: 'Debe la luz', isDebtDetail: true, amount: 150.5 };
+    const PAGINA = { items: [DEUDA, NOTA], total: 2, pagina: 1, tamano: 20 };
+    const boton = (f: ComponentFixture<unknown>, texto: string) =>
+      Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement;
+    /** Abre las observaciones de Ana Demo (id 1): el botón de su fila. */
+    const observaciones = (f: ComponentFixture<unknown>) => {
+      const tr = filas(f).find((x) => x.textContent?.includes('Demo'))!;
+      (Array.from(tr.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Observaciones') as HTMLButtonElement).click();
+    };
+    const conNotas = (extra?: (p: Pedido) => { estado: number; cuerpo?: unknown } | undefined) =>
+      servidor((p) => extra?.(p) ?? (p.url.startsWith('/api/residents/1/notes')
+        ? (p.metodo === 'GET' ? { estado: 200, cuerpo: PAGINA } : { estado: 201, cuerpo: { id: 9, mensaje: 'Se registró la observación de Ana Demo' } })
+        : undefined));
+
+    it('"Observaciones" pide las del residente y las muestra con fecha, texto y la deuda con su importe', async () => {
+      conNotas();
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      expect(pedidos.some((p) => p.metodo === 'GET' && p.url.startsWith('/api/residents/1/notes'))).toBe(true);
+      const texto = el(f).querySelector('.observaciones')?.textContent ?? '';
+      expect(texto).toContain('Observaciones de Ana Demo');
+      expect(texto).toContain('10/12/2026');
+      expect(texto).toContain('Pidió cambio de habitación');
+      expect(texto).toContain('Debe la luz');
+      expect(texto).toContain('Deuda');
+      expect(texto).toContain('150,50');
+    });
+
+    it('sin observaciones dice "Sin observaciones"', async () => {
+      conNotas((p) => p.url.startsWith('/api/residents/1/notes') ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 20 } } : undefined);
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')?.textContent).toContain('Sin observaciones');
+    });
+
+    it('guardar envía la fecha, el texto y que no es deuda; muestra el cartel del backend y recarga la lista', async () => {
+      conNotas();
+      const f = await abrir();
+      const cartel = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      observaciones(f);
+      await estabilizar(f);
+      const pantalla = f.componentInstance as ListaResidentes;
+      pantalla.formNota.patchValue({ noteDate: '2026-12-12', text: '  Llamó la familia  ' });
+      f.detectChanges();
+      boton(f, 'Guardar observación').click();
+      await estabilizar(f);
+      const post = pedidos.find((p) => p.metodo === 'POST');
+      expect(post?.url).toBe('/api/residents/1/notes');
+      expect(post?.csrf).toBe('1');
+      expect(post?.cuerpo).toEqual({ noteDate: '2026-12-12', text: 'Llamó la familia', isDebtDetail: false, amount: null });
+      expect(cartel).toHaveBeenCalled();
+      expect(String(cartel.mock.calls.at(-1)?.[0])).toContain('Se registró la observación de Ana Demo');
+      expect(pedidos.filter((p) => p.metodo === 'GET' && p.url.startsWith('/api/residents/1/notes')).length).toBe(2);
+      expect(pantalla.formNota.controls.text.value).toBe('');
+    });
+
+    it('el importe aparece solo si es detalle de deuda, se envía como número (coma o punto) y rechaza más de 2 decimales', async () => {
+      conNotas();
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      const pantalla = f.componentInstance as ListaResidentes;
+      expect(el(f).querySelector('[formControlName=amount]')).toBeNull();
+      pantalla.formNota.patchValue({ noteDate: '2026-12-12', text: 'Debe agua', isDebtDetail: true });
+      f.detectChanges();
+      expect(el(f).querySelector('[formControlName=amount]')).toBeTruthy();
+      expect(boton(f, 'Guardar observación').disabled).toBe(true); // el importe es obligatorio
+      pantalla.formNota.patchValue({ amount: '150,123' });
+      f.detectChanges();
+      expect(boton(f, 'Guardar observación').disabled).toBe(true);
+      pantalla.formNota.patchValue({ amount: '150,50' });
+      f.detectChanges();
+      boton(f, 'Guardar observación').click();
+      await estabilizar(f);
+      expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({ noteDate: '2026-12-12', text: 'Debe agua', isDebtDetail: true, amount: 150.5 });
+    });
+
+    it('un error del backend se muestra en el cartel y la observación escrita no se pierde', async () => {
+      conNotas((p) => p.metodo === 'POST' ? { estado: 400, cuerpo: { mensaje: 'La fecha de la observación es obligatoria',
+        errores: [{ campo: 'noteDate', mensaje: 'La fecha de la observación es obligatoria' }] } } : undefined);
+      const f = await abrir();
+      const cartel = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      observaciones(f);
+      await estabilizar(f);
+      const pantalla = f.componentInstance as ListaResidentes;
+      pantalla.formNota.patchValue({ noteDate: '2026-12-12', text: 'No se pierde' });
+      boton(f, 'Guardar observación').click();
+      await estabilizar(f);
+      expect(String(cartel.mock.calls.at(-1)?.[0])).toContain('La fecha de la observación es obligatoria');
+      expect(pantalla.formNota.controls.text.value).toBe('No se pierde');
+    });
+
+    it('con permiso solo de ver se leen las observaciones pero no hay formulario para agregar', async () => {
+      conNotas();
+      const solo: Sesion = { usuario: 'lector', esAdministrador: false,
+        modulos: [{ moduleCode: 'residentes', canView: true, canModify: false }] as Sesion['modulos'] };
+      const f = await abrir(solo);
+      observaciones(f);
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')?.textContent).toContain('Debe la luz');
+      expect(el(f).querySelector('[formControlName=text]')).toBeNull();
+    });
   });
 });
