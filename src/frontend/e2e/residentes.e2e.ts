@@ -192,6 +192,13 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
       expect(ok, `encabezado "${await th.innerText()}" en una sola línea y sin cortarse`).toBe(true);
     }
 
+    // Menores del tester: las filas no se estiran (acciones en 3 líneas) y "Inactivo" no se parte en la columna Estado.
+    for (const tr of await lista.locator('tbody tr').all()) {
+      const alto = (await tr.boundingBox())!.height;
+      expect(alto, `fila "${(await tr.innerText()).slice(0, 30)}" de menos de 100 px`).toBeLessThan(100);
+      const estado = tr.locator('td').nth(-2);
+      expect(await estado.evaluate((n) => n.scrollWidth <= n.clientWidth + 1 && (n as HTMLElement).getBoundingClientRect().height < 60), `Estado en una línea`).toBe(true);
+    }
     await lista.getByLabel('Buscar por nombre o documento').fill('DOC-E2E-1');
     await expect(fila).toHaveCount(1);
     await expect(fila).toContainText(residencia);
