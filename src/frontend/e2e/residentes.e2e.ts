@@ -226,6 +226,11 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     const filaBaja = lista.getByRole('row').filter({ hasText: 'DOC-E2E-1' });
     await expect(filaBaja).toContainText('Inactivo');
     await expect(filaBaja.getByRole('button', { name: 'Dar de baja' })).toHaveCount(0);
+    // Tester (celular): "Inactivo" tampoco se parte en dos líneas a 390 px.
+    await page.setViewportSize({ width: 390, height: 800 });
+    const estadoCel = filaBaja.locator('td.estado');
+    expect(await estadoCel.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects().length; }), `Estado "${await estadoCel.innerText()}" en una línea a 390 px`).toBe(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
     const d3 = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
     const camas3 = ((await d3.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
     // La C2 quedó libre; la C1 la ocupa el residente de textos largos.
