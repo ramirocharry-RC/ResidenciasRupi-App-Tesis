@@ -23,4 +23,9 @@
     <ProjectReference Include="..\Rupi.Api\Rupi.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- El schema.sql inicial (antes del 13/12): base de partida de las pruebas de migración. -->
+    <None Include="Fixtures/*.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
