@@ -1,5 +1,9 @@
 body { font-family: Arial, sans-serif; color: #222; max-width: 760px; margin: 0 auto; padding: 16px; }
 header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #D4E9D3; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid #ccc; }
+nav a { padding: 6px 10px; border-radius: 4px; color: #1b3a1a; text-decoration: none; font-size: 15px; }
+nav a:hover { background: #eef6ee; }
+nav a.activo { background: #D4E9D3; font-weight: bold; }
 h1 { font-size: 22px; } h2 { font-size: 16px; }
 .tarjeta { display: flex; flex-direction: column; gap: 8px; border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin: 12px 0; }
 .tarjeta label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
@@ -17,7 +21,13 @@ table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 4
 /* Imprimir el comprobante de caja (HU04, CU42): solo queda el comprobante, en A4. */
 @page { size: A4; margin: 15mm; }
 @media print {
-  body.imprimiendo-comprobante header, body.imprimiendo-comprobante app-root main > :not(app-caja),
+  body.imprimiendo-comprobante header, body.imprimiendo-comprobante nav, body.imprimiendo-comprobante app-root main > :not(app-caja),
   body.imprimiendo-comprobante app-caja .no-imprimir { display: none !important; }
   body.imprimiendo-comprobante { max-width: none; }
 }
+
+/* Celular (390 px): ninguna pantalla se desborda; las tablas anchas se deslizan dentro de su tarjeta. */
+html, body { overflow-x: hidden; }
+.mat-mdc-card { max-width: 100%; box-sizing: border-box; }
+.mat-mdc-card-content { overflow-x: auto; }
+.mat-mdc-table { min-width: 100%; }
