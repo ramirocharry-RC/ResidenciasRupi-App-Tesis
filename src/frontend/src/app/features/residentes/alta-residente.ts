@@ -253,6 +253,12 @@ export class AltaResidente {
       return;
     }
 
+    if (r.estado === 409 && r.errores.some((e) => e.campo === 'documentNumber')) {
+      // DNI repetido: el error va junto al documento y no se toca la cama elegida.
+      for (const e of r.errores) this.marcar(e.campo, e.mensaje);
+      return;
+    }
+
     if (r.estado === 404 || r.estado === 409) {
       // Cama ocupada, deshabilitada o inexistente, o residencia inactiva: el error va junto al campo Cama
       // y la lista se actualiza con las camas que siguen libres, sin perder los datos personales.

@@ -16,6 +16,7 @@
 - CA3 [error]: Dada una cama nueva ocupada, cuando se intenta el cambio, entonces se rechaza.
 - CA4 [normal, agregado]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle.
 - CA5 [borde, agregado]: Dado un cambio de cama, cuando se abre el listado de camas, entonces las camas ocupadas no aparecen; si se envía igual una cama ocupada, entonces se rechaza con "Esa cama está ocupada" y no se crea ninguna asignación.
+- CA6 [error, agregado 15/12, decisión de Ramiro]: Dado un residente con el mismo DNI (sin puntos, guiones ni distinción de mayúsculas, incluso dado de baja), cuando se da de alta o se modifica otro, entonces se rechaza con 409 "Ya existe un residente con ese DNI" junto al campo Documento y no se crea ni cambia nada. Sin DNI no hay repetido; los nombres repetidos se permiten. Tests: `DniResidentesTests`, `alta-residente.spec.ts`, `editar-residente.spec.ts`.
 
 **3. Alcance.**
 - `GET /api/residents/{id}` (ver): ficha y cama vigente (`bed`, nulo si no tiene).

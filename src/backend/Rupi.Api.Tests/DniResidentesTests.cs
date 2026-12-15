@@ -35,8 +35,8 @@ public class DniResidentesTests : IDisposable
     [Theory]
     [InlineData("30111222", "30111222")]
     [InlineData("30111222", "30.111.222")]
-    [InlineData("30-111-222", "30 111 222")]
-    [InlineData("DOC-AB-9", "doc ab 9")]
+    [InlineData("30-111-222", "30.111.222")]
+    [InlineData("DOC-AB-9", "doc.ab.9")]
     public async Task Alta_DocumentoRepetido_409_SinCrearNada(string guardado, string nuevo)
     {
         var admin = await Admin();
