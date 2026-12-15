@@ -34,6 +34,53 @@ public class CuotaService(RupiDbContext db)
                 amount = x.f.Amount, dueDate = x.f.DueDate, period = x.f.Period, status = x.f.Status }, pagina, tamano);
     }
 
+    private static string Pesos(decimal v) => v.ToString("#,##0.00", new NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "." });
+
+    /// <summary>HU02b CA4 (reporte 13): residentes activos con la cuota actual indicada, ordenados por apellido y nombre sin tildes.</summary>
+    public Task<ListaPaginada<object>> VistaPreviaEnBloque(decimal actual, int pagina, int tamano) =>
+        Paginacion.Paginar(db.Residentes.AsNoTracking().Where(r => r.IsActive && r.MonthlyFeeAmount == actual)
+                .OrderBy(r => EF.Functions.Unaccent(r.LastName).ToLower()).ThenBy(r => EF.Functions.Unaccent(r.FirstName).ToLower()).ThenBy(r => r.Id),
+            r => (object)new { id = r.Id, residentName = r.LastName + ", " + r.FirstName, monthlyFeeAmount = r.MonthlyFeeAmount }, pagina, tamano);
+
+    /// <summary>HU02b CA1, CA2 y CA5: cambia la cuota de la ficha de los residentes activos con el valor actual. No toca cuotas ya generadas
+    /// (pendientes o cobradas): el valor nuevo rige para las que se generen después (igual que HU02a). Una sola transacción, un bloqueo para todo el lote y un
+    /// registro en el historial por residente. La confirmación es la cantidad vista en el listado previo: si cambió, se rechaza.</summary>
+    public async Task<Resultado> ActualizarEnBloque(int actorId, decimal actual, decimal nuevo, int esperados)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Dos lotes simultáneos se serializan: el segundo ve lo que dejó el primero.
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext({0}))", "residents.fee_bulk_update");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM residents WHERE is_active AND monthly_fee_amount = {actual} ORDER BY id FOR UPDATE");
+        var afectados = await db.Residentes.Where(r => r.IsActive && r.MonthlyFeeAmount == actual).OrderBy(r => r.Id).ToListAsync();
+        if (afectados.Count == 0)
+            return new Resultado(409, new { mensaje = $"No hay residentes activos con la cuota de $ {Pesos(actual)}: volvé a pedir el listado" });
+        if (afectados.Count != esperados)
+            return new Resultado(409, new { mensaje = $"La lista cambió: ahora hay {afectados.Count} residentes activos con la cuota de $ {Pesos(actual)} y el listado que viste tenía {esperados}. Volvé a pedir el listado" });
+
+        var ids = afectados.Select(r => r.Id).ToList();
+        var unidades = await (from a in db.AsignacionesDeCama.AsNoTracking() where a.EndDate == null && ids.Contains(a.ResidentId)
+                              join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
+                              join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
+                              select new { a.ResidentId, h.BusinessUnitId }).ToDictionaryAsync(x => x.ResidentId, x => (int?)x.BusinessUnitId);
+        foreach (var r in afectados)
+        {
+            r.MonthlyFeeAmount = nuevo;
+            db.Auditoria.Add(new RegistroAuditoria
+            {
+                UserId = actorId, ActionAt = Ahora(), Action = "modificar", TableName = "residents", RecordId = r.Id,
+                BusinessUnitId = unidades.GetValueOrDefault(r.Id),
+                Detail = JsonSerializer.Serialize(new { antes = new { monthly_fee_amount = actual }, despues = new { monthly_fee_amount = nuevo }, lote = true })
+            });
+        }
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return new Resultado(200, new
+        {
+            actualizados = afectados.Count,
+            mensaje = $"Se actualizó la cuota de {afectados.Count} residentes de $ {Pesos(actual)} a $ {Pesos(nuevo)}. Rige para las cuotas que se generen desde ahora"
+        });
+    }
+
     public async Task<Resultado> Generar(int actorId, DateOnly cualquierDiaDelMes)
     {
         var periodo = new DateOnly(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month, 1);

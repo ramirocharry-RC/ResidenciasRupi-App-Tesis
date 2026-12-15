@@ -26,3 +26,25 @@ public class EditarCuotaValidator : AbstractValidator<EditarCuotaRequest>
             .Must(c => c is null || !c.Any(char.IsControl)).WithMessage("El concepto tiene caracteres no permitidos");
     }
 }
+
+/// <summary>HU02b: cambia el valor de la cuota de la ficha de todos los residentes ACTIVOS que hoy tienen `CurrentAmount`.
+/// `ExpectedCount` es la cantidad que se vio en el listado previo: es la confirmación; si la lista cambió, no se actualiza.</summary>
+public record ActualizarCuotasEnBloqueRequest(decimal? CurrentAmount, decimal? NewAmount, int? ExpectedCount);
+
+public class ActualizarCuotasEnBloqueValidator : AbstractValidator<ActualizarCuotasEnBloqueRequest>
+{
+    public ActualizarCuotasEnBloqueValidator()
+    {
+        RuleFor(x => x.CurrentAmount).NotNull().WithMessage("El valor actual de la cuota es obligatorio")
+            .Must(c => c is null || (c >= 0 && c <= AltaResidenteValidator.CuotaMaxima && decimal.Round(c.Value, 2) == c.Value))
+            .WithMessage("El valor actual de la cuota no es válido (0 o más, hasta 2 decimales)");
+        RuleFor(x => x.NewAmount).NotNull().WithMessage("El valor nuevo de la cuota es obligatorio")
+            .GreaterThan(0).WithMessage("El valor nuevo de la cuota debe ser mayor a 0")
+            .LessThanOrEqualTo(AltaResidenteValidator.CuotaMaxima).WithMessage("El valor nuevo de la cuota es demasiado grande")
+            .Must(c => c is null || decimal.Round(c.Value, 2) == c.Value).WithMessage("El valor nuevo de la cuota admite hasta 2 decimales");
+        RuleFor(x => x.NewAmount).Must((x, n) => n is null || x.CurrentAmount is null || n != x.CurrentAmount)
+            .WithMessage("El valor nuevo es igual al actual: no hay nada que actualizar");
+        RuleFor(x => x.ExpectedCount).NotNull().WithMessage("Falta confirmar la cantidad de residentes del listado previo")
+            .GreaterThanOrEqualTo(0).WithMessage("La cantidad de residentes no es válida");
+    }
+}
