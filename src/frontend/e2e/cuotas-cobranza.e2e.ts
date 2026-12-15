@@ -80,7 +80,10 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await expect(pantalla).toContainText(`Ana ${apellido}`);
     await expect(pantalla.getByLabel('Unidad de gestión')).toContainText(`Residencia cobranza E2E ${marca}`);
     await expect(pantalla.getByLabel('Moneda')).toContainText('ARS');
-    await expect(pantalla.getByLabel('Período que se cobra')).toHaveValue('2027-03');
+    // Período: mes y año en dos selects acotados a 2000-2100 (no un campo de texto que cambia según el navegador).
+    await expect(pantalla.getByLabel('Mes del período')).toContainText('Marzo');
+    await expect(pantalla.getByLabel('Año del período')).toContainText('2027');
+    await expect(pantalla.locator('input[type=month]')).toHaveCount(0);
     await pantalla.getByLabel('Operación').click();
     await page.getByRole('option', { name: `Cobro efectivo E2E ${marca}` }).click();
     // Efectivo sin planilla: no se puede registrar.
@@ -88,6 +91,19 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await pantalla.getByLabel('Nº de planilla').focus();
     await pantalla.getByLabel('Importe').focus();
     await expect(pantalla.getByRole('button', { name: 'Registrar cobranza' })).toBeDisabled();
+    await expect(pantalla).toContainText('Falta el nº de planilla');
+    // Celular (390 px): el mensaje largo del importe no tapa el campo que sigue.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await pantalla.getByLabel('Importe').fill('abc');
+    await pantalla.getByLabel('Nº de planilla').focus();
+    const error = pantalla.locator('mat-form-field', { has: page.getByLabel('Importe') }).locator('mat-error');
+    await expect(error).toBeVisible();
+    const siguiente = pantalla.locator('mat-form-field', { has: page.getByLabel('Nº de planilla') });
+    const eBox = (await error.boundingBox())!;
+    const sBox = (await siguiente.boundingBox())!;
+    expect(eBox.y + eBox.height, 'el mensaje del importe termina antes de que empiece el campo siguiente').toBeLessThanOrEqual(sBox.y + 1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await pantalla.getByLabel('Importe').fill('200,50');
     await pantalla.getByLabel('Nº de planilla').fill('15');
     await pantalla.getByRole('button', { name: 'Registrar cobranza' }).click();
     await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se registró la cobranza de $ 200,50' })).toBeVisible();
@@ -95,5 +111,15 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
 
     const ctx = await (await page.request.get(`/api/residents/${residenteId}/collections/context`)).json();
     expect(ctx.balance).toBeCloseTo(-200.5, 2); // sin cargos cargados en la cuenta: queda a favor lo cobrado
+  });
+
+  test('un id de residente inválido o inexistente muestra el aviso en vez de una pantalla vacía', async ({ page }) => {
+    await sesionPorApi(page.request);
+    await ingresar(page);
+    for (const id of ['abc', '0', '99999999']) {
+      await page.goto(`/cuotas/cobranza/${id}`);
+      await expect(page.locator('app-registrar-cobranza')).toContainText('El residente no existe');
+      await expect(page.locator('app-registrar-cobranza form')).toHaveCount(0);
+    }
   });
 });

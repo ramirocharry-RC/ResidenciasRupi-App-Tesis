@@ -127,19 +127,68 @@ describe('RegistrarCobranza (HU07b1)', () => {
     expect(posts().length).toBe(0);
   });
 
-  it('el período fuera de 2000 a 2100 o vacío no deja registrar y lo explica', async () => {
+  it('el período se elige con un select de mes y otro de año acotado a 2000-2100 (no depende del navegador)', async () => {
+    servidor();
+    const f = await abrir();
+    expect(el(f).querySelector('input[type=month]')).toBeNull();
+    expect(el(f).querySelector('[formControlName=period]')).toBeNull();
+    const c = f.componentInstance as RegistrarCobranza;
+    expect(c.meses.length).toBe(12);
+    expect(c.anios[0]).toBe(2000);
+    expect(c.anios.at(-1)).toBe(2100);
+    expect(c.anios.length).toBe(101);
+    // Llega elegido el período de la dirección (2026-12).
+    expect(c.form.getRawValue().periodMonth).toBe(12);
+    expect(c.form.getRawValue().periodYear).toBe(2026);
+    await elegir(f, 'periodMonth', 'Marzo');
+    await elegir(f, 'periodYear', '2027');
+    expect(c.periodo()).toBe('2027-03');
+  });
+
+  it('un período de la dirección fuera de 2000 a 2100 se descarta y propone el mes actual', async () => {
+    servidor();
+    const f = await abrir(ADMIN, CONTEXTO, { period: '1999-05' });
+    const v = (f.componentInstance as RegistrarCobranza).form.getRawValue();
+    expect(v.periodYear).toBeGreaterThanOrEqual(2000);
+    expect(v.periodYear).toBeLessThanOrEqual(2100);
+    expect(v.periodYear).not.toBe(1999);
+  });
+
+  it('con el botón deshabilitado dice por qué: planilla en efectivo y cuenta en banco, apenas se elige la operación', async () => {
     servidor();
     const f = await abrir();
     await elegir(f, 'cashOperationId', 'Cobro en efectivo');
-    escribir(f, 'receiptNumber', '15');
-    escribir(f, 'amount', '200');
-    escribir(f, 'period', '1999-12');
     expect(boton(f, 'Registrar cobranza')!.disabled).toBe(true);
-    expect(el(f).textContent).toContain('entre los años 2000 y 2100');
-    escribir(f, 'period', '');
-    expect(boton(f, 'Registrar cobranza')!.disabled).toBe(true);
-    escribir(f, 'period', '2026-12');
-    expect(boton(f, 'Registrar cobranza')!.disabled).toBe(false);
+    expect(el(f).textContent).toContain('Falta el nº de planilla');
+    await elegir(f, 'cashOperationId', 'Cobro por transferencia');
+    expect(el(f).textContent).toContain('Elegí la cuenta bancaria');
+    expect(el(f).textContent).not.toContain('Falta el nº de planilla');
+  });
+
+  it('los campos crecen con su mensaje (subscriptSizing dinámico) para no tapar el campo siguiente', async () => {
+    servidor();
+    const f = await abrir();
+    const campos = Array.from(el(f).querySelectorAll('mat-form-field'));
+    expect(campos.length).toBeGreaterThan(4);
+    for (const c of campos) expect(c.classList.contains('mat-form-field-subscript-dynamic-size'), c.textContent ?? '').toBe(true);
+  });
+
+  it('un id que no es un número positivo dice que el residente no existe, sin pedir nada al servidor', async () => {
+    for (const id of ['abc', '0', '-3', '1.5', '99999999999999999999']) {
+      servidor();
+      rutaDePrueba.snapshot.paramMap = convertToParamMap({ id });
+      const f = await abrir();
+      expect(el(f).textContent, id).toContain('El residente no existe');
+      expect(el(f).querySelector('form'), id).toBeNull();
+      expect(pedidos.filter((p) => p.url.includes('collections')).length, id).toBe(0);
+    }
+    rutaDePrueba.snapshot.paramMap = convertToParamMap({ id: '7' });
+  });
+
+  it('un 404 sin mensaje también dice que el residente no existe', async () => {
+    servidor((p) => p.metodo === 'GET' ? { estado: 404, cuerpo: {} } : undefined);
+    const f = await abrir();
+    expect(el(f).textContent).toContain('El residente no existe');
   });
 
   it('registra la cobranza con el cuerpo esperado, muestra el cartel y vuelve a Cuotas', async () => {
