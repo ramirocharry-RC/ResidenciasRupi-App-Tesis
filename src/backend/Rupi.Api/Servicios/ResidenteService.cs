@@ -42,6 +42,129 @@ public class ResidenteService(RupiDbContext db)
         return Paginacion.Paginar((IOrderedQueryable<ResidenteFila>)filas, f => f, pagina, tamano);
     }
 
+    /// <summary>HU06d: ficha del residente con su cama vigente (null si no tiene).</summary>
+    public async Task<Resultado> Obtener(int id)
+    {
+        var r = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var cama = await (from a in db.AsignacionesDeCama.AsNoTracking() where a.ResidentId == id && a.EndDate == null
+                          join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
+                          join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
+                          join u in db.Unidades.AsNoTracking() on h.BusinessUnitId equals u.Id
+                          select new { bedId = c.Id, bedNumber = c.Number, roomId = h.Id, roomNumber = h.Number, unitId = u.Id, unitName = u.Name, startDate = a.StartDate })
+                         .FirstOrDefaultAsync();
+        return new Resultado(200, new
+        {
+            id = r.Id, firstName = r.FirstName, lastName = r.LastName, documentNumber = r.DocumentNumber, phone = r.Phone, email = r.Email,
+            monthlyFeeAmount = r.MonthlyFeeAmount, isActive = r.IsActive, bed = cama
+        });
+    }
+
+    private static object Ficha(Residente r) => new
+    {
+        first_name = r.FirstName, last_name = r.LastName, document_number = r.DocumentNumber, phone = r.Phone, email = r.Email,
+        monthly_fee_amount = r.MonthlyFeeAmount
+    };
+
+    /// <summary>HU06d CA1 y CA4: modifica la ficha de un residente activo. Sin cambios no escribe audit_log. Una transacción con la fila bloqueada.</summary>
+    public async Task<Resultado> Modificar(int actorId, int id, ModificarResidenteRequest p)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM residents WHERE id = {id} FOR UPDATE");
+        var r = await db.Residentes.FirstOrDefaultAsync(x => x.Id == id);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        if (!r.IsActive) return new Resultado(409, new { mensaje = $"{r.FirstName} {r.LastName} está dado de baja: no se puede modificar su ficha" });
+        var antes = Ficha(r);
+        var cuotaAntes = r.MonthlyFeeAmount;
+        var tupla = (r.FirstName, r.LastName, r.DocumentNumber, r.Phone, r.Email);
+        r.FirstName = p.FirstName!.Trim(); r.LastName = p.LastName!.Trim(); r.DocumentNumber = Limpio(p.DocumentNumber);
+        r.Phone = Limpio(p.Phone); r.Email = Limpio(p.Email); r.MonthlyFeeAmount = p.MonthlyFeeAmount!.Value;
+        var despues = Ficha(r);
+        var nombre = $"{r.FirstName} {r.LastName}";
+        // Se compara el valor (1000 y 1000,00 son lo mismo), no el texto.
+        if (tupla == (r.FirstName, r.LastName, r.DocumentNumber, r.Phone, r.Email) && cuotaAntes == r.MonthlyFeeAmount)
+            return new Resultado(200, new { id, mensaje = $"La ficha de {nombre} quedó sin cambios" });
+        await db.SaveChangesAsync();
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = actorId, ActionAt = Ahora(), Action = "modificar", TableName = "residents", RecordId = id,
+            Detail = JsonSerializer.Serialize(new { antes, despues })
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return new Resultado(200, new { id, mensaje = $"Se modificó la ficha de {nombre}" });
+    }
+
+    /// <summary>HU06d CA2, CA3, CA4 y CA5: cambia de cama a un residente activo. Cierra la asignación vigente (end_date = fecha del cambio) y abre
+    /// otra; conserva el historial. Mismo orden de bloqueos que el alta (residente, residencia, cama): dos cambios a la misma cama libre no se pisan.</summary>
+    public async Task<Resultado> CambiarCama(int actorId, int id, CambiarCamaRequest p)
+    {
+        var camaId = p.BedId!.Value;
+        var fecha = p.StartDate!.Value;
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM residents WHERE id = {id} FOR UPDATE");
+        var r = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var nombre = $"{r.FirstName} {r.LastName}";
+        if (!r.IsActive) return new Resultado(409, new { mensaje = $"{nombre} está dado de baja: no se puede cambiar de cama" });
+
+        var unidadId = await db.Camas.AsNoTracking().Where(c => c.Id == camaId).Select(c => (int?)c.Habitacion!.BusinessUnitId).FirstOrDefaultAsync();
+        if (unidadId is null) return new Resultado(404, new { mensaje = "La cama no existe" });
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM business_units WHERE id = {unidadId} FOR SHARE");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM beds WHERE id = {camaId} FOR UPDATE");
+
+        var cama = await db.Camas.Include(c => c.Habitacion).FirstAsync(c => c.Id == camaId);
+        var habitacion = cama.Habitacion!;
+        var unidad = await db.Unidades.AsNoTracking().FirstAsync(u => u.Id == habitacion.BusinessUnitId);
+        var vigente = await db.AsignacionesDeCama.FirstOrDefaultAsync(a => a.ResidentId == id && a.EndDate == null);
+        if (vigente?.BedId == camaId) return new Resultado(409, new { mensaje = $"{nombre} ya está en esa cama" });
+        if (!unidad.IsActive)
+            return new Resultado(409, new { mensaje = $"La residencia {unidad.Name} está inactiva: elegí una cama de una residencia activa" });
+        if (!cama.IsActive)
+            return new Resultado(409, new { mensaje = $"La cama {cama.Number} de la habitación {habitacion.Number} está deshabilitada: elegí otra" });
+        if (await db.AsignacionesDeCama.AnyAsync(a => a.BedId == camaId && a.EndDate == null))
+            return Ocupada(cama, habitacion);
+        if (vigente is not null && fecha < vigente.StartDate)
+        {
+            var mensaje = $"La fecha del cambio no puede ser anterior al ingreso a la cama actual ({vigente.StartDate:dd/MM/yyyy})";
+            return new Resultado(400, new { mensaje, errores = new[] { new { campo = "startDate", mensaje } } });
+        }
+
+        object? bedAntes = null;
+        if (vigente is not null)
+        {
+            var camaVieja = await db.Camas.AsNoTracking().Include(c => c.Habitacion).FirstAsync(c => c.Id == vigente.BedId);
+            bedAntes = new { bed_id = camaVieja.Id, cama = camaVieja.Number, habitacion = camaVieja.Habitacion!.Number, start_date = vigente.StartDate };
+            vigente.EndDate = fecha;
+            await db.SaveChangesAsync();
+        }
+        var nueva = new AsignacionDeCama { ResidentId = id, BedId = camaId, StartDate = fecha };
+        db.AsignacionesDeCama.Add(nueva);
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Ocupada(cama, habitacion); // garantía final de la base (ux_bed_current_assignment): la transacción se deshace
+        }
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = actorId, ActionAt = Ahora(), Action = "cambiar_cama", TableName = "residents", RecordId = id, BusinessUnitId = unidad.Id,
+            Detail = JsonSerializer.Serialize(new
+            {
+                antes = new { cama = bedAntes },
+                despues = new { cama = new { bed_id = camaId, cama = cama.Number, habitacion = habitacion.Number, residencia = unidad.Name, start_date = fecha } }
+            })
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        var mensajeOk = bedAntes is null
+            ? $"Se asignó a {nombre} la cama {cama.Number} de la habitación {habitacion.Number} ({unidad.Name})"
+            : $"Se cambió a {nombre} de la cama {((dynamic)bedAntes).cama} de la habitación {((dynamic)bedAntes).habitacion} a la cama {cama.Number} de la habitación {habitacion.Number} ({unidad.Name})";
+        return new Resultado(200, new { id, mensaje = mensajeOk });
+    }
+
     /// <summary>HU06c: observaciones del residente, la más reciente primero (fecha y después id).</summary>
     public async Task<Resultado> ListarNotas(int residenteId, int pagina, int tamano)
     {

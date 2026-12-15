@@ -9,7 +9,8 @@ namespace Rupi.Api.Controllers;
 /// <summary>HU06b Alta de residente con cama. Módulo residentes, permiso modificar (RNF02).</summary>
 [ApiController]
 [Route("api/residents")]
-public class ResidentesController(ResidenteService residentes, IValidator<AltaResidenteRequest> validador, IValidator<NotaResidenteRequest> validadorNota) : ControllerBase
+public class ResidentesController(ResidenteService residentes, IValidator<AltaResidenteRequest> validador, IValidator<NotaResidenteRequest> validadorNota,
+    IValidator<ModificarResidenteRequest> validadorFicha, IValidator<CambiarCamaRequest> validadorCama) : ControllerBase
 {
     public const string Modulo = "residentes";
 
@@ -34,6 +35,40 @@ public class ResidentesController(ResidenteService residentes, IValidator<AltaRe
                 errores = v.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage })
             });
         var r = await residentes.DarDeAlta(User.Id()!.Value, pedido);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
+    private static BadRequestObjectResult Invalido(FluentValidation.Results.ValidationResult v) => new(new
+    {
+        mensaje = v.Errors[0].ErrorMessage,
+        errores = v.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage })
+    });
+
+    /// <summary>HU06d: ficha del residente con su cama vigente (permiso ver).</summary>
+    [HttpGet("{id:int}"), RequiereModulo(Modulo, Permiso.Ver)]
+    public async Task<IActionResult> Obtener(int id)
+    {
+        var r = await residentes.Obtener(id);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
+    /// <summary>HU06d: modifica la ficha de un residente activo (permiso modificar).</summary>
+    [HttpPut("{id:int}"), RequiereModulo(Modulo, Permiso.Modificar)]
+    public async Task<IActionResult> Modificar(int id, ModificarResidenteRequest pedido)
+    {
+        var v = await validadorFicha.ValidateAsync(pedido);
+        if (!v.IsValid) return Invalido(v);
+        var r = await residentes.Modificar(User.Id()!.Value, id, pedido);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
+    /// <summary>HU06d: cambia de cama a una cama libre desde una fecha (permiso modificar).</summary>
+    [HttpPost("{id:int}/change-bed"), RequiereModulo(Modulo, Permiso.Modificar)]
+    public async Task<IActionResult> CambiarCama(int id, CambiarCamaRequest pedido)
+    {
+        var v = await validadorCama.ValidateAsync(pedido);
+        if (!v.IsValid) return Invalido(v);
+        var r = await residentes.CambiarCama(User.Id()!.Value, id, pedido);
         return StatusCode(r.Estado, r.Cuerpo);
     }
 

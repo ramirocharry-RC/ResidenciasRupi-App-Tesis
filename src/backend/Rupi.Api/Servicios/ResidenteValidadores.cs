@@ -31,6 +31,21 @@ public class NotaResidenteValidator : AbstractValidator<NotaResidenteRequest>
     }
 }
 
+/// <summary>HU06d: ficha modificada (los mismos datos y reglas del alta, sin cama ni fecha de ingreso).</summary>
+public record ModificarResidenteRequest(string? FirstName, string? LastName, string? DocumentNumber, string? Phone, string? Email, decimal? MonthlyFeeAmount);
+
+/// <summary>HU06d: cambio de cama a una cama libre desde una fecha.</summary>
+public record CambiarCamaRequest(int? BedId, DateOnly? StartDate);
+
+public class CambiarCamaValidator : AbstractValidator<CambiarCamaRequest>
+{
+    public CambiarCamaValidator()
+    {
+        RuleFor(x => x.BedId).NotNull().WithMessage("Elegí la cama");
+        RuleFor(x => x.StartDate).NotNull().WithMessage("La fecha del cambio es obligatoria").EnRangoDeFechas("La fecha del cambio");
+    }
+}
+
 public record AltaResidenteRequest(string? FirstName, string? LastName, string? DocumentNumber, string? Phone, string? Email,
     decimal? MonthlyFeeAmount, int? BedId, DateOnly? StartDate);
 
@@ -82,4 +97,21 @@ public partial class AltaResidenteValidator : AbstractValidator<AltaResidenteReq
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     private static partial Regex Email();
+}
+
+/// <summary>HU06d: mismas reglas de ficha que el alta (se reutilizan las del AltaResidenteValidator sobre los mismos campos).</summary>
+public class ModificarResidenteValidator : AbstractValidator<ModificarResidenteRequest>
+{
+    private static readonly AltaResidenteValidator Alta = new();
+
+    public ModificarResidenteValidator()
+    {
+        RuleFor(x => x).Custom((p, ctx) =>
+        {
+            // Cama y fecha de ingreso de relleno válidos: solo cuentan las reglas de la ficha.
+            var equivalente = new AltaResidenteRequest(p.FirstName, p.LastName, p.DocumentNumber, p.Phone, p.Email, p.MonthlyFeeAmount, 1, new DateOnly(2026, 1, 1));
+            foreach (var e in Alta.Validate(equivalente).Errors)
+                ctx.AddFailure(e.PropertyName, e.ErrorMessage);
+        });
+    }
 }
