@@ -24,7 +24,11 @@ public class ResidenteService(RupiDbContext db)
         var patron = Paginacion.Patron(buscar);
         if (patron is not null)
         {
-            var digitos = new string((buscar ?? "").Where(char.IsDigit).ToArray());
+            // La coincidencia por dígitos (documento con o sin puntos) solo vale si el texto es numérico (con . - o espacios):
+            // "UiSin2" no es un documento y no puede traer residentes por el 2.
+            var texto = (buscar ?? "").Trim();
+            var esNumerico = texto.Length > 0 && texto.All(c => char.IsAsciiDigit(c) || c is '.' or '-' or ' ');
+            var digitos = esNumerico ? new string(texto.Where(char.IsAsciiDigit).ToArray()) : "";
             var patronDigitos = digitos.Length > 0 ? "%" + digitos + "%" : null;
             q = q.Where(r => EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName), EF.Functions.Unaccent(patron), "\\")
                 || EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName + " " + r.LastName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName + " " + r.FirstName), EF.Functions.Unaccent(patron), "\\")
