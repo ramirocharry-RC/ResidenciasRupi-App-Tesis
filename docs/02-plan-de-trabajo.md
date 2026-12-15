@@ -105,4 +105,4 @@ Ya hechos el 06/12 (h5): I-01, I-03 a I-07, I-09, I-12, M-02, M-04 a M-06.
 | Cambio de calendario respecto del PDF | Media | Bajo | Decisión de Ramiro (sección 2) |
 
 ## 9. Decisiones que necesito de Ramiro
-1. Resuelta (15/12/2026): opción B, Implementación del 07/12/2026 al 14/03/2027. 2. ¿Quién valida por parte de Rupi? 3. OK para crear issues y proteger `main` (siguen pendientes).
+1. Resuelta (15/12/2026): opción B, Implementación del 07/12/2026 al 14/03/2027. 2. Resuelta (15/12/2026): valida Ramiro como PO. 3. OK para crear issues y proteger `main` (siguen pendientes).
