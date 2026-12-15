@@ -28,6 +28,10 @@ async function sesionPorApi(api: APIRequestContext): Promise<void> {
 
 async function ingresar(page: Page) {
   await page.goto('/');
+  // La sesión por API dejó la cookie vigente: la app la restaura sola al cargar.
+  // Se espera a ver cuál de las dos pantallas aparece (sesión restaurada o formulario de ingreso), sin plazos cortos.
+  await expect(page.getByText('Administrador: acceso total.').or(page.getByRole('button', { name: 'Ingresar' }))).toBeVisible();
+  if (await page.getByText('Administrador: acceso total.').isVisible()) return;
   await page.getByLabel('Usuario').fill(admin);
   await page.getByLabel('Contraseña').fill(clave);
   await page.getByRole('button', { name: 'Ingresar' }).click();
