@@ -261,6 +261,21 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(c.form.controls.roomId.value).toBe(20);
   });
 
+  it('DNI repetido (409): el error va junto al campo Documento, la cama elegida no se pierde y el cartel es rojo', async () => {
+    const msg = 'Ya existe un residente con ese DNI (Ana Previa)';
+    backend((p) => p.metodo === 'POST'
+      ? json({ mensaje: msg, errores: [{ campo: 'documentNumber', mensaje: msg }] }, 409) : undefined);
+    const f = await pantalla();
+    await completar(f);
+    await f.componentInstance.guardar();
+    await listo(f);
+    expect(abrir.mock.calls.at(-1)![0]).toBe(msg);
+    expect(abrir.mock.calls.at(-1)![2]?.panelClass).toBe('cartel-error');
+    expect(campo(f, 'documentNumber').textContent).toContain('Ya existe un residente con ese DNI');
+    expect(f.componentInstance.form.controls.bedId.value).not.toBeNull();
+    expect(f.componentInstance.form.controls.firstName.value).toBe('Residente');
+  });
+
   it('el doble clic en Guardar alta envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {
     let liberar!: () => void;
     const pedidos = backend((p) => p.metodo === 'POST'
