@@ -66,16 +66,16 @@ public class ObservacionesResidenteTests : IDisposable
     [InlineData("1999-12-31", "algo", false, null, "noteDate")]
     [InlineData("2101-01-01", "algo", false, null, "noteDate")]
     [InlineData("2026-12-10", "algo", true, null, "amount")]
-    [InlineData("2026-12-10", "algo", true, 0.0, "amount")]
-    [InlineData("2026-12-10", "algo", true, -5.0, "amount")]
-    [InlineData("2026-12-10", "algo", true, 150.123, "amount")]
-    [InlineData("2026-12-10", "algo", true, 10000000000.0, "amount")]
-    [InlineData("2026-12-10", "algo", false, 50.0, "amount")]
-    public async Task HU06c_Registra_CampoInvalido_Rechaza400SenialandoElCampo(string? fecha, string texto, bool deuda, double? importe, string campo)
+    [InlineData("2026-12-10", "algo", true, "0", "amount")]
+    [InlineData("2026-12-10", "algo", true, "-5", "amount")]
+    [InlineData("2026-12-10", "algo", true, "150.123", "amount")]
+    [InlineData("2026-12-10", "algo", true, "10000000000", "amount")]
+    [InlineData("2026-12-10", "algo", false, "50", "amount")]
+    public async Task HU06c_Registra_CampoInvalido_Rechaza400SenialandoElCampo(string? fecha, string texto, bool deuda, string? importe, string campo)
     {
         var admin = await Admin();
         var id = Residente();
-        var r = await Nota(admin, id, new { noteDate = fecha, text = texto, isDebtDetail = deuda, amount = importe });
+        var r = await Nota(admin, id, new { noteDate = fecha, text = texto, isDebtDetail = deuda, amount = importe is null ? (decimal?)null : decimal.Parse(importe, System.Globalization.CultureInfo.InvariantCulture) });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         var errores = (await Json(r)).GetProperty("errores").EnumerateArray().Select(e => e.GetProperty("campo").GetString()).ToList();
         Assert.Contains(campo, errores);

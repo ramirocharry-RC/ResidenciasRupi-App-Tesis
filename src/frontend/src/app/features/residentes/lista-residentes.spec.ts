@@ -221,6 +221,7 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
       await estabilizar(f);
       const pantalla = f.componentInstance as ListaResidentes;
       pantalla.formNota.patchValue({ noteDate: '2026-12-12', text: 'No se pierde' });
+      f.detectChanges();
       boton(f, 'Guardar observación').click();
       await estabilizar(f);
       expect(String(cartel.mock.calls.at(-1)?.[0])).toContain('La fecha de la observación es obligatoria');
