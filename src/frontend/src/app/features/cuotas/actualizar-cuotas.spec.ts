@@ -175,4 +175,26 @@ describe('ActualizarCuotas (HU02b)', () => {
     expect(el(f).querySelector('[formControlName=newAmount]')).toBeNull();
     expect(boton(f, 'Actualizar')).toBeUndefined();
   });
+
+  it('con una cuota nueva inválida el campo muestra por qué «Actualizar» está deshabilitado (mat-error del campo)', async () => {
+    servidor();
+    const f = await abrir();
+    await verListado(f);
+    const mensaje = () => el(f).querySelector('app-actualizar-cuotas mat-form-field:has([formControlName=newAmount]) mat-error, mat-form-field:has([formControlName=newAmount]) mat-error')?.textContent?.trim() ?? '';
+    // Vacío y sin tocar: una ayuda dice qué falta.
+    expect(el(f).textContent).toContain('Ingresá la cuota nueva');
+    const casos: [string, string][] = [
+      ['abc', 'solo números'], ['1,555', 'hasta 2 decimales'], ['10000000000', '9.999.999.999,99'],
+      ['0', 'mayor a 0'], ['300', 'igual al actual'],
+    ];
+    for (const [valor, texto] of casos) {
+      escribir(f, 'newAmount', valor);
+      await estabilizar(f);
+      expect(boton(f, 'Actualizar')!.disabled, valor).toBe(true);
+      expect(mensaje(), `mensaje para "${valor}"`).toContain(texto);
+    }
+    escribir(f, 'newAmount', '310');
+    await estabilizar(f);
+    expect(mensaje()).toBe('');
+  });
 });
