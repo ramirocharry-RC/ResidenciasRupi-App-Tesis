@@ -23,6 +23,8 @@ export const RUTAS: Routes = [
     loadChildren: () => import('./features/residentes/alta-residente.module').then((m) => m.AltaResidenteModule) },
   { path: 'reservas', canActivate: [guardaModulo('reservas', 'ver')], title: 'Reservas',
     loadChildren: () => import('./features/reservas/reservas.module').then((m) => m.ReservasModule) },
+  { path: 'cuotas', canActivate: [guardaModulo('cuotas', 'ver')], title: 'Cuotas',
+    loadChildren: () => import('./features/cuotas/cuotas.module').then((m) => m.CuotasModule) },
   { path: 'caja', canActivate: [guardaModulo('caja', 'ver')], title: 'Caja',
     loadChildren: () => import('./features/caja/caja.module').then((m) => m.CajaModule) },
   { path: 'impuestos', canActivate: [guardaModulo('impuestos', 'ver')], title: 'Impuestos y servicios',
