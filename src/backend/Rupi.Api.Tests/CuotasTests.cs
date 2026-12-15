@@ -144,6 +144,27 @@ public class CuotasTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2027-03-25", concept = "otro" })).StatusCode);
     }
 
+    // Hallazgo C1 del Probador: el vencimiento tiene el mismo límite de fechas (2000–2100) que el resto de la API.
+    [Theory]
+    [InlineData("9999-01-01")]
+    [InlineData("2101-01-01")]
+    [InlineData("1999-12-31")]
+    public async Task HU08_EditarCuota_VencimientoFueraDe2000a2100_Devuelve400_YNoCambiaNada(string vence)
+    {
+        var admin = await Admin();
+        var r = Residente("Ana", 100m);
+        await admin.PostAsJsonAsync("/api/fees/generate", Periodo("2027-03-01"));
+        var id = RupiFactory.Escalar<int>($"SELECT id FROM monthly_fees WHERE resident_id={r}");
+        var res = await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = vence, concept = "Alquiler mensual / Marzo" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var j = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("entre el 01/01/2000 y el 31/12/2100", j.GetProperty("mensaje").GetString()!);
+        Assert.Equal("dueDate", j.GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal("2027-03-10", RupiFactory.Escalar<string>($"SELECT due_date::text FROM monthly_fees WHERE id={id}"));
+        // El último día permitido sí se acepta.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/fees/{id}", new { dueDate = "2100-12-31", concept = "Alquiler mensual / Marzo" })).StatusCode);
+    }
+
     [Fact]
     public async Task HU08_EditarCuota_VencimientoAnteriorAlPeriodo_Devuelve400EnEspanol()
     {
