@@ -17,6 +17,8 @@ export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes',
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly sesion = signal<Sesion | null>(null);
+  /** Pantalla que se pidió sin tener sesión: al ingresar se vuelve a ella en lugar de ir al inicio. */
+  urlPedida: string | null = null;
   private readonly snackBar = inject(MatSnackBar);
   /** Hay un pedido que guarda en curso: los botones de guardar se deshabilitan y un segundo clic no envía nada. */
   readonly ocupado = signal(false);
@@ -35,6 +37,7 @@ export class AuthService {
   mostrar(cartel: Cartel) {
     this.snackBar.open(cartel.texto, 'Cerrar', {
       duration: 5000,
+      verticalPosition: 'top', // abajo tapaba los campos del formulario unos 5 s, sobre todo en el celular
       panelClass: cartel.tipo === 'error' ? 'cartel-error' : 'cartel-ok',
       politeness: 'polite',
     });

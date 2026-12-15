@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { App } from './app';
 import { AppModule } from './app-module';
 import { RUTAS } from './app-routing.module';
 import { AuthService, Sesion } from './core/auth.service';
@@ -77,6 +78,31 @@ describe('Rutas de la aplicación', () => {
     TestBed.inject(AuthService).sesion.set(admin);
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/no-existe');
+    expect(router.url).toBe('/');
+  });
+
+  it('si se pide una pantalla sin sesión, al ingresar se vuelve a esa pantalla y no al inicio', async () => {
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+    await router.navigateByUrl('/caja');
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+    expect(auth.urlPedida).toBe('/caja');
+    auth.sesion.set(admin);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r)); // el efecto navega después de ingresar
+    await fixture.whenStable();
+    expect(router.url).toBe('/caja');
+    expect(auth.urlPedida).toBeNull();
+  });
+
+  it('al ingresar sin haber pedido una pantalla se queda en el inicio', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+    await router.navigateByUrl('/');
+    TestBed.inject(AuthService).sesion.set(admin);
+    await fixture.whenStable();
     expect(router.url).toBe('/');
   });
 });
