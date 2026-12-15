@@ -49,7 +49,10 @@ function conTexto(c: AbstractControl): ValidationErrors | null {
               <tr>
                 <td>{{ c.residentName }}</td><td>{{ c.concept }}</td><td>$ {{ aImporte(c.amount) }}</td><td>{{ aFecha(c.dueDate) }}</td>
                 <td>{{ c.status === 'pagada' ? 'Pagada' : c.status === 'pendiente' ? 'Pendiente' : c.status }}</td>
-                <td>@if (puedeModificar() && c.status === 'pendiente') { <button mat-button type="button" (click)="abrirCorreccion(c)">Corregir</button> }</td>
+                <td>@if (puedeModificar()) {
+                  @if (c.status === 'pendiente') { <button mat-button type="button" (click)="abrirCorreccion(c)">Corregir</button> }
+                  <a mat-button [routerLink]="['/cuotas/cobranza', c.residentId]" [queryParams]="{ period: c.period.slice(0, 7) }">Registrar cobranza</a>
+                }</td>
               </tr>
             }
           </tbody>

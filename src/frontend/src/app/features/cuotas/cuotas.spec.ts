@@ -221,4 +221,18 @@ describe('Cuotas (HU07a, HU08)', () => {
     const g = await abrir(SOLO_VER);
     expect(Array.from(el(g).querySelectorAll('a')).some((a) => a.textContent?.trim() === 'Actualizar cuotas en bloque')).toBe(false);
   });
+
+  it('con permiso de modificar cada cuota ofrece «Registrar cobranza» hacia la pantalla del residente con su período', async () => {
+    servidor();
+    const f = await abrir();
+    const enlaces = Array.from(el(f).querySelectorAll('tbody a')).filter((a) => a.textContent?.trim() === 'Registrar cobranza');
+    expect(enlaces.length).toBe(2);
+    expect(enlaces[0].getAttribute('href')).toBe('/cuotas/cobranza/1?period=2027-03');
+  });
+
+  it('con solo ver no hay «Registrar cobranza»', async () => {
+    servidor();
+    const f = await abrir(SOLO_VER);
+    expect(Array.from(el(f).querySelectorAll('a')).some((a) => a.textContent?.trim() === 'Registrar cobranza')).toBe(false);
+  });
 });
