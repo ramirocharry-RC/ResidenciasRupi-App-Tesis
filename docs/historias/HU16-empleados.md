@@ -13,7 +13,7 @@
 
 **2. Criterios de aceptación** (de la spec, sin cambios)
 - CA1 [normal]: Dados los datos de un empleado, cuando se guarda la ficha, entonces se puede consultar y modificar.
-- CA2 [error]: Dado un empleado repetido, cuando se guarda, entonces se rechaza.
+- CA2 [error]: Dado un empleado con un DNI que ya existe, cuando se guarda, entonces se rechaza con 409 "Ya existe un empleado con ese DNI". Los nombres repetidos se permiten.
 - CA3 [borde]: Dado un campo obligatorio vacío, cuando se guarda, entonces se señala el campo.
 - CA4 [normal, agregado]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle (Ramiro 13/12).
 
@@ -28,6 +28,7 @@
 | extra (DoD D5) | permisos | error | `HU16_IntentaGuardar_UsuarioSoloVerOSinPermiso_BackendRechaza` | Verde (antes rojo) |
 | extra | — | error | `HU16_ModificaOInactiva_EmpleadoInexistente_Devuelve404` | Verde (en rojo pasaba de casualidad: la ruta no existía y daba 404) |
 | extra | CA3 | borde | `HU16_Guarda_CampoMasLargoQueLaBase_SenalaCampo` | Verde (antes rojo) |
+| extra | CA2 | normal | `HU16_Guarda_MismoNombreSinDocumento_Permite`, `HU16_Guarda_MismoNombreConDocumentosDistintos_SonPersonasDistintas`, `HU16_Modifica_PonerleElNombreDeOtraFicha_Permite` | Verde (15/12: nombres repetidos permitidos; los dos primeros estaban en rojo) |
 | extra | CA2 | error | `HU16_GuardaSimultaneo_MismoDocumento_QuedaUnaSolaFicha` | Verde; escrito después del código, comprobado en rojo quitando el candado (quedaban 3 a 8 fichas) |
 
 Pantalla P-12 (`src/frontend/src/app/empleados.spec.ts`, Vitest con fetch simulado; 11 tests, vistos en rojo con un componente vacío y en verde después):
@@ -35,7 +36,7 @@ Pantalla P-12 (`src/frontend/src/app/empleados.spec.ts`, Vitest con fetch simula
 | Criterio | Test de la pantalla |
 |---|---|
 | CA1 | muestra la lista (con el token de la sesión); el buscador filtra en el cliente; Editar carga la ficha y guarda con PUT |
-| CA2 | un empleado repetido se rechaza con el cartel rojo "El empleado ya existe" |
+| CA2 | un empleado con un DNI repetido se rechaza con el cartel rojo "Ya existe un empleado con ese DNI"; dos personas con el mismo nombre se aceptan |
 | CA3 | valida el formulario (nombre y apellido obligatorios, solo espacios = vacío, largos del esquema); muestra el error del backend junto al campo |
 | CA4 | al guardar muestra el cartel con el `mensaje` del backend; Inactivar pide confirmación y muestra el cartel |
 | D5 / doble envío | solo ver: sin Nuevo, Editar ni Inactivar; visible para Administrador o permiso en empleados; doble clic = un solo pedido |
@@ -53,7 +54,7 @@ Pantalla P-12 (`src/frontend/src/app/empleados.spec.ts`, Vitest con fetch simula
 
 **7. Decisiones tomadas al implementar / Trabajo diferido.**
 - Obligatorios: nombre y apellido; documento, teléfono y cargo opcionales (spec, sección 7, Deducido del PDF p. 97). Un texto con solo espacios cuenta como vacío. Se guardan sin espacios en los bordes; un opcional vacío se guarda como NULL.
-- "Empleado repetido" = mismo número de documento, cuando se carga (spec, sección 7, Estimado), **o** mismo nombre y apellido (sin importar mayúsculas ni espacios en los bordes) cuando alguna de las dos fichas no tiene documento (decisión del 14/12 tras la prueba de usuario: se podían cargar dos fichas iguales; Estimado). Con documentos distintos, dos personas con el mismo nombre se aceptan. Se compara contra todas las fichas, activas e inactivas, y ya recortado. **Pregunta para Ramiro:** ¿se compara también contra fichas inactivas? ¿Hay que normalizar puntos o guiones del documento (30.111.222 = 30111222)? Hoy no se normalizan.
+- "Empleado repetido" = mismo número de documento (DNI), cuando se carga. **Decisión de Ramiro 15/12:** se bloquea por DNI y se permiten nombres repetidos (reemplaza la regla del 14/12, que también rechazaba mismo nombre y apellido cuando faltaba el documento). Sin DNI cargado no hay comparación. Se compara contra todas las fichas, activas e inactivas, y ya recortado. Hoy no se normalizan puntos ni guiones del documento (30.111.222 y 30111222 se tratan como distintos); queda como mejora si Ramiro lo pide.
 - La tabla no tiene índice único de documento y no se cambió el esquema: el doble guardado simultáneo se ordena con un candado de PostgreSQL por documento dentro de la transacción (`pg_advisory_xact_lock`). **Pregunta (Winston/Ramiro):** ¿agregar un índice único parcial `employees(document_number) WHERE document_number IS NOT NULL`? Sería una decisión registrada de cambio de modelo.
 - Rutas en español (`/api/empleados`) como el resto del repo (`/api/usuarios`); la spec proponía `/api/employees` como Estimado.
 - Inactivar una ficha ya inactiva responde 200 con "La ficha de … ya estaba inactiva" y no escribe audit_log, porque no cambia ningún dato (Estimado). Modificar una ficha inactiva está permitido (la spec no lo prohíbe). **Pregunta:** ¿se puede editar una ficha inactiva?

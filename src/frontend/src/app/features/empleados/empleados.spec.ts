@@ -197,8 +197,8 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     expect(el(f).querySelector('[formControlName=firstName]')).toBeNull(); // el formulario se cierra
   });
 
-  it('un empleado repetido se rechaza con el cartel rojo "El empleado ya existe"', async () => {
-    servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: 'El empleado ya existe' } } : undefined);
+  it('un empleado repetido se rechaza con el cartel rojo "Ya existe un empleado con ese DNI"', async () => {
+    servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: 'Ya existe un empleado con ese DNI' } } : undefined);
     const f = await abrir();
     boton(el(f), 'Nuevo').click();
     f.detectChanges();
@@ -208,7 +208,7 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     boton(el(f), 'Guardar').click();
     await estabilizar(f);
     const ultimo = cartel.mock.calls.at(-1)!;
-    expect(ultimo[0]).toBe('El empleado ya existe');
+    expect(ultimo[0]).toBe('Ya existe un empleado con ese DNI');
     expect(ultimo[2]?.panelClass).toBe('cartel-error');
     expect(el(f).querySelector('[formControlName=firstName]')).not.toBeNull();
   });
