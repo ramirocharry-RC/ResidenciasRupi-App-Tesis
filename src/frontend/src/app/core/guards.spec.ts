@@ -92,4 +92,29 @@ describe('guardas de ruta', () => {
       expect(avisos()).toEqual([]);
     });
   });
+
+  describe('volver a la URL pedida después de ingresar', () => {
+    const pedir = (g: ReturnType<typeof guardaModulo>, url: string) =>
+      TestBed.runInInjectionContext(() => g(ruta, { url } as RouterStateSnapshot));
+
+    it('sin sesión, las guardas recuerdan la pantalla que se pidió', () => {
+      pedir(guardaModulo('caja', 'ver'), '/caja');
+      expect(auth.urlPedida).toBe('/caja');
+      pedir(guardaAdministrador, '/usuarios');
+      expect(auth.urlPedida).toBe('/usuarios');
+    });
+
+    it('no recuerda el inicio ni una página que no existe', () => {
+      pedir(guardaSesion, '/');
+      expect(auth.urlPedida).toBeNull();
+      pedir(guardaPaginaInexistente, '/inventada');
+      expect(auth.urlPedida).toBeNull();
+    });
+
+    it('con sesión pero sin permiso no recuerda nada', () => {
+      sesion(false);
+      pedir(guardaModulo('caja', 'ver'), '/caja');
+      expect(auth.urlPedida).toBeNull();
+    });
+  });
 });

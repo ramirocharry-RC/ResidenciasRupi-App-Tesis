@@ -28,9 +28,20 @@ public class SesionTests : IDisposable
         return RupiFactory.TokenDe(r);
     }
 
+    /// <summary>Sin sesión no es un error: responde 200 con autenticado=false, así la consola del navegador no muestra un 401
+    /// al abrir la aplicación (lo vería el jurado con F12).</summary>
+    private static async Task SinSesion(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(j.GetProperty("autenticado").GetBoolean());
+        Assert.False(j.TryGetProperty("usuario", out _));
+        Assert.False(j.TryGetProperty("modulos", out _));
+    }
+
     [Fact]
-    public async Task SinCookie_Da401()
-        => Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/auth/sesion")).StatusCode);
+    public async Task SinCookie_Da200SinSesion_NoUn401()
+        => await SinSesion(await _f.CreateClient().GetAsync("/api/auth/sesion"));
 
     [Fact]
     public async Task ConCookie_DevuelveUsuarioYPermisosDelAdministrador()
@@ -59,25 +70,25 @@ public class SesionTests : IDisposable
     }
 
     [Fact]
-    public async Task DespuesDeSalir_LaCookieVieja_Da401()
+    public async Task DespuesDeSalir_LaCookieVieja_NoRestauraLaSesion()
     {
         var token = await TokenDe(RupiFactory.AdminUser, RupiFactory.AdminPass);
         var c = _f.CreateClient();
         Assert.Equal(HttpStatusCode.NoContent, (await c.SendAsync(ConCookie(HttpMethod.Post, "/api/auth/logout", token, csrf: true))).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await c.SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", token))).StatusCode);
+        await SinSesion(await c.SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", token)));
     }
 
     [Fact]
-    public async Task UsuarioInactivo_Da401()
+    public async Task UsuarioInactivo_NoRestauraLaSesion()
     {
         var admin = await _f.ClienteConSesion(RupiFactory.AdminUser, RupiFactory.AdminPass);
         var id = await _f.CrearUsuario(admin, "inactivo_ses", "ClaveDePrueba-2026");
         var token = await TokenDe("inactivo_ses", "ClaveDePrueba-2026");
         RupiFactory.Escalar<int>($"UPDATE users SET is_active=false WHERE id={id} RETURNING id");
-        Assert.True((int)(await _f.CreateClient().SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", token))).StatusCode is 401 or 403);
+        await SinSesion(await _f.CreateClient().SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", token)));
     }
 
     [Fact]
-    public async Task TokenFalso_Da401()
-        => Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", "no.es.un.token"))).StatusCode);
+    public async Task TokenFalso_NoRestauraLaSesion()
+        => await SinSesion(await _f.CreateClient().SendAsync(ConCookie(HttpMethod.Get, "/api/auth/sesion", "no.es.un.token")));
 }

@@ -8,19 +8,26 @@ import { AuthService } from './auth.service';
  */
 const alInicio = () => inject(Router).createUrlTree(['/']);
 
-/** Con sesión pero sin permiso: vuelve al inicio y lo avisa (sin sesión no hace falta: la pantalla ya muestra el inicio de sesión). */
-function sinPermiso() {
+/** Sin sesión: recuerda la pantalla pedida para volver a ella al ingresar (el inicio no hace falta recordarlo). */
+function recordarYAlInicio(url: string) {
   const auth = inject(AuthService);
-  if (auth.sesion()) auth.mostrar({ tipo: 'error', texto: 'No tenés permiso para entrar a esa pantalla' });
+  auth.urlPedida = !auth.sesion() && url !== '/' ? url : null;
   return alInicio();
 }
 
-export const guardaSesion: CanActivateFn = () => inject(AuthService).sesion() ? true : alInicio();
+/** Con sesión pero sin permiso: vuelve al inicio y lo avisa (sin sesión no hace falta: la pantalla ya muestra el inicio de sesión). */
+function sinPermiso(url: string) {
+  const auth = inject(AuthService);
+  if (auth.sesion()) auth.mostrar({ tipo: 'error', texto: 'No tenés permiso para entrar a esa pantalla' });
+  return recordarYAlInicio(url);
+}
 
-export const guardaAdministrador: CanActivateFn = () => inject(AuthService).sesion()?.esAdministrador ? true : sinPermiso();
+export const guardaSesion: CanActivateFn = (_r, estado) => inject(AuthService).sesion() ? true : recordarYAlInicio(estado.url);
+
+export const guardaAdministrador: CanActivateFn = (_r, estado) => inject(AuthService).sesion()?.esAdministrador ? true : sinPermiso(estado.url);
 
 export const guardaModulo = (modulo: string, accion: 'ver' | 'modificar'): CanActivateFn =>
-  () => inject(AuthService).puede(modulo, accion) ? true : sinPermiso();
+  (_r, estado) => inject(AuthService).puede(modulo, accion) ? true : sinPermiso(estado.url);
 
 /** Ruta que no existe: vuelve al inicio y lo avisa (con sesión). */
 export const guardaPaginaInexistente: CanActivateFn = () => {
