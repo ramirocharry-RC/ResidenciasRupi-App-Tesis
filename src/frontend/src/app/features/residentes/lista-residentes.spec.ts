@@ -162,6 +162,57 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
       expect(texto).toContain('150,50');
     });
 
+    const hoy = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+
+    it('la fecha viene con la de hoy al abrir y vuelve a hoy después de guardar', async () => {
+      conNotas();
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      const pantalla = f.componentInstance as ListaResidentes;
+      expect(pantalla.formNota.controls.noteDate.value).toBe(hoy());
+      pantalla.formNota.patchValue({ noteDate: '2026-12-01', text: 'Algo' });
+      f.detectChanges();
+      boton(f, 'Guardar observación').click();
+      await estabilizar(f);
+      expect(pantalla.formNota.controls.noteDate.value).toBe(hoy());
+    });
+
+    it('cambiar la búsqueda o la página cierra el panel de observaciones', async () => {
+      servidor((p) => p.url.startsWith('/api/residents/1/notes') ? { estado: 200, cuerpo: PAGINA }
+        : p.url.startsWith('/api/residents?') ? { estado: 200, cuerpo: { items: [BETO, ANA], total: 45, pagina: p.url.includes('pagina=2') ? 2 : 1, tamano: 20 } } : undefined);
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')).toBeTruthy();
+      boton(f, 'Siguiente').click();
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')).toBeNull();
+
+      observaciones(f);
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')).toBeTruthy();
+      escribir(f, 'dem');
+      await new Promise((r) => setTimeout(r, 400));
+      await estabilizar(f);
+      expect(el(f).querySelector('.observaciones')).toBeNull();
+    });
+
+    it('un importe con punto de miles (1.500,00) se rechaza explicando "sin separador de miles"', async () => {
+      conNotas();
+      const f = await abrir();
+      observaciones(f);
+      await estabilizar(f);
+      const pantalla = f.componentInstance as ListaResidentes;
+      pantalla.formNota.patchValue({ text: 'Debe', isDebtDetail: true });
+      f.detectChanges();
+      pantalla.formNota.controls.amount.setValue('1.500,00');
+      pantalla.formNota.controls.amount.markAsTouched();
+      f.detectChanges();
+      expect(boton(f, 'Guardar observación').disabled).toBe(true);
+      expect(el(f).textContent).toContain('sin separador de miles');
+    });
+
     it('sin observaciones dice "Sin observaciones"', async () => {
       conNotas((p) => p.url.startsWith('/api/residents/1/notes') ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 20 } } : undefined);
       const f = await abrir();
