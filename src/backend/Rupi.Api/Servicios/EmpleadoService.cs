@@ -30,7 +30,7 @@ public class EmpleadoService(RupiDbContext db)
         var e = new Empleado { IsActive = true };
         Copiar(p, e);
         await using var tx = await db.Database.BeginTransactionAsync();
-        if (await DocumentoRepetido(e.DocumentNumber, null)) return Repetido();
+        if (await EsRepetido(e, null)) return Repetido();
         db.Empleados.Add(e);
         await db.SaveChangesAsync();
         await Auditar(actorId, "crear", e.Id, Campos(e));
@@ -45,7 +45,7 @@ public class EmpleadoService(RupiDbContext db)
         if (e is null) return NoExiste();
         var antes = Campos(e); // estado anterior, antes de copiar los cambios
         Copiar(p, e);
-        if (await DocumentoRepetido(e.DocumentNumber, id)) return Repetido();
+        if (await EsRepetido(e, id)) return Repetido();
         var despues = Campos(e);
         var cambiados = antes.Keys.Where(k => !Equals(antes[k], despues[k])).ToList();
         // Sin cambios: no se escribe audit_log (como Inactivar sobre una ficha ya inactiva; revisión QA del PR #32).
@@ -89,11 +89,21 @@ public class EmpleadoService(RupiDbContext db)
     /// <summary>Documento único si se carga (spec HU16, sección 7, Estimado). La tabla no tiene índice único, así que
     /// se toma un candado de la transacción por documento: dos guardados simultáneos con el mismo documento se ordenan
     /// y el segundo ve al primero (sin cambiar el esquema).</summary>
-    private async Task<bool> DocumentoRepetido(string? documento, int? excepto)
+    private async Task<bool> EsRepetido(Empleado e, int? excepto)
     {
-        if (documento is null) return false;
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.document_number:" + documento}))");
-        return await db.Empleados.AnyAsync(x => x.DocumentNumber == documento && x.Id != excepto);
+        if (e.DocumentNumber is not null)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.document_number:" + e.DocumentNumber}))");
+            if (await db.Empleados.AnyAsync(x => x.DocumentNumber == e.DocumentNumber && x.Id != excepto)) return true;
+        }
+        // Mismo nombre y apellido (sin importar mayúsculas): es la misma persona si alguna de las dos fichas no tiene documento
+        // con qué distinguirla. Con documentos distintos son personas distintas (Estimado, ver docs/historias/HU16).
+        var nombre = e.FirstName.Trim().ToLowerInvariant();
+        var apellido = e.LastName.Trim().ToLowerInvariant();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.name:" + nombre + "|" + apellido}))");
+        var sinDocumento = e.DocumentNumber is null;
+        return await db.Empleados.AnyAsync(x => x.Id != excepto && x.FirstName.ToLower() == nombre && x.LastName.ToLower() == apellido
+            && (sinDocumento || x.DocumentNumber == null));
     }
 
     private static string Nombre(Empleado e) => $"{e.FirstName} {e.LastName}";
