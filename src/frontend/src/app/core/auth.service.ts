@@ -17,6 +17,8 @@ export const MODULOS = ['usuarios', 'residencias', 'habitaciones', 'residentes',
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly sesion = signal<Sesion | null>(null);
+  /** Pantalla que se pidió sin tener sesión: al ingresar se vuelve a ella en lugar de ir al inicio. */
+  urlPedida: string | null = null;
   private readonly snackBar = inject(MatSnackBar);
   /** Hay un pedido que guarda en curso: los botones de guardar se deshabilitan y un segundo clic no envía nada. */
   readonly ocupado = signal(false);

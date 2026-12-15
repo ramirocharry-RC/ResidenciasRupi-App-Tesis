@@ -30,5 +30,18 @@ test.describe('Sesión al recargar', () => {
     await page.reload();
     await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
     await expect(page.getByText('Administrador: acceso total.')).toHaveCount(0);
+
+    // Se pidió /caja sin sesión: al ingresar se vuelve a /caja, no al inicio.
+    await page.goto('/caja');
+    await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
+    await page.getByLabel('Usuario', { exact: true }).fill(admin);
+    await page.getByLabel('Contraseña', { exact: true }).fill(clave);
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    if (await page.getByText('Demasiados intentos').isVisible({ timeout: 3000 }).catch(() => false)) {
+      await page.waitForTimeout(62_000);
+      await page.getByRole('button', { name: 'Ingresar' }).click();
+    }
+    await expect(page).toHaveURL(/\/caja$/);
+    await expect(page.getByRole('navigation', { name: 'Menú principal' })).toBeVisible();
   });
 });
