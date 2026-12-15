@@ -33,7 +33,7 @@ public partial class AltaResidenteValidator : AbstractValidator<AltaResidenteReq
             .LessThanOrEqualTo(CuotaMaxima).WithMessage("El valor de la cuota es demasiado grande")
             .Must(c => c is null || decimal.Round(c.Value, 2) == c.Value).WithMessage("El valor de la cuota admite hasta 2 decimales");
         RuleFor(x => x.BedId).NotNull().WithMessage("Elegí la cama");
-        RuleFor(x => x.StartDate).NotNull().WithMessage("La fecha de ingreso es obligatoria");
+        RuleFor(x => x.StartDate).NotNull().WithMessage("La fecha de ingreso es obligatoria").EnRangoDeFechas("La fecha de ingreso");
 
         When(x => !string.IsNullOrWhiteSpace(x.DocumentNumber), () =>
             RuleFor(x => x.DocumentNumber!).Must(s => s.Trim().Length <= 20).WithMessage("El documento admite hasta 20 caracteres")

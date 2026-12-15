@@ -8,8 +8,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { FechaModule } from './fecha.module';
 
-const COMUN = [CommonModule, ReactiveFormsModule, MatCardModule, MatButtonModule, MatCheckboxModule,
+const COMUN = [CommonModule, FechaModule, ReactiveFormsModule, MatCardModule, MatButtonModule, MatCheckboxModule,
   MatFormFieldModule, MatInputModule, MatSelectModule, MatTableModule];
 
 /** Módulo compartido: lo que usan todas las pantallas (formularios reactivos y Angular Material). Lo importa cada módulo de funcionalidad. */

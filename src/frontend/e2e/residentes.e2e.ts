@@ -83,7 +83,10 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     await elegir(page, 'Residencia', residencia);
     await elegir(page, 'Habitación', 'H1 (doble)');
     await elegir(page, 'Cama', 'H1-C1 (libre)');
-    await alta.getByLabel('Fecha de inicio', { exact: true }).fill('2027-03-01');
+    // La fecha se elige en el calendario (el campo es de solo lectura, sin texto libre): el día de hoy.
+    await expect(alta.getByLabel('Fecha de inicio', { exact: true })).not.toBeEditable();
+    await alta.getByLabel('Fecha de inicio', { exact: true }).click();
+    await page.locator('.mat-calendar-body-today').click();
 
     const guardar = alta.getByRole('button', { name: 'Guardar alta' });
     await expect(guardar).toBeEnabled();
