@@ -9,8 +9,11 @@ namespace Rupi.Api.Tests;
 /// queda igual a schema.sql después de aplicar las migraciones. Si tiene datos que violan una regla nueva, el arranque corta
 /// con un mensaje claro (tabla, regla y cantidad de filas) y no deja nada a medias. Se arma en un esquema aparte ("vieja").
 /// </summary>
-public class MigracionEsquemaTests
+public class MigracionEsquemaTests : IDisposable
 {
+    /// <summary>El esquema "vieja" no queda en la base: otras pruebas cuentan tablas en toda la base.</summary>
+    public void Dispose() => Sql("DROP SCHEMA IF EXISTS vieja CASCADE");
+
     private static string Vieja => RupiFactory.Conexion + ";Search Path=vieja,public";
 
     private static void Sql(string sql, string? conexion = null)
