@@ -88,7 +88,7 @@ describe('RegistrarCobranza (HU07b1)', () => {
     const v = c.form.getRawValue();
     expect(v.businessUnitId).toBe(3);
     expect(v.currencyId).toBe(1);
-    expect(v.period).toBe('2026-12');
+    expect(c.periodo()).toBe('2026-12');
     expect(v.movementDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
@@ -170,7 +170,7 @@ describe('RegistrarCobranza (HU07b1)', () => {
     const f = await abrir();
     const campos = Array.from(el(f).querySelectorAll('mat-form-field'));
     expect(campos.length).toBeGreaterThan(4);
-    for (const c of campos) expect(c.classList.contains('mat-form-field-subscript-dynamic-size'), c.textContent ?? '').toBe(true);
+    for (const c of campos) expect(c.querySelector('.mat-mdc-form-field-subscript-dynamic-size'), c.textContent ?? '').not.toBeNull();
   });
 
   it('un id que no es un número positivo dice que el residente no existe, sin pedir nada al servidor', async () => {
