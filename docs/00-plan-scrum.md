@@ -6,10 +6,10 @@ Estado: PROPUESTA. Nada de esto está creado ni configurado. Cada acción de la 
 Fuentes: guía de GitHub del profesor (Bono), clases C08/C09/C10 (backlog, INVEST, sprints, DoR/DoD), T06 (CI/CD), consigna del Trabajo integrador (estructura de repo), borradores de diseño (CU01–CU42, 23 reportes + 6 ABM).
 Nota: el repo/tablero de "Grupo 12 – FBA Viviendas" (link-repositorio.txt) es OTRO trabajo (Modelado). Este plan es para Rupi; no se mezclan.
 
-## 1. Roles (equipo de 3: Ramiro, Pablo, Tobías)
-- Product Owner: Ramiro (decide prioridad y acepta historias). El dueño real (Julián) no confirma más: la validación es contra lo relevado.
-- Scrum Master / facilitador: rota por sprint (Pablo, Tobías, Ramiro) para que todos lo vivan.
-- Equipo de desarrollo: los 3. Sugerencia de foco: Ramiro backend/BD, Pablo frontend Angular, Tobías testing/reportes. A confirmar.
+## 1. Roles (equipo de 3 integrantes)
+- Product Owner: Ramiro (decide prioridad y acepta historias). El administrador de Rupi no confirma más: la validación es contra lo relevado.
+- Scrum Master / facilitador: rota por sprint entre los 3 integrantes para que todos lo vivan.
+- Equipo de desarrollo: los 3. Sugerencia de foco: uno backend/BD, otro frontend Angular y otro testing/reportes. A confirmar.
 
 ## 2. Reglas de Scrum que adoptamos (según C10)
 - Sprint de 2 semanas, cadencia fija.
@@ -61,9 +61,9 @@ Equivalencias de la guía: Epic/Feature/Story = Issues con etiquetas; jerarquía
 
 ## 9. Acciones concretas para que apruebes (ninguna hecha)
 Marcá cuáles aprobás:
-1. Decidir dónde vive el repo: cuenta personal de Ramiro (`ramirocharry-RC`) o una organización nueva. Recomiendo cuenta personal con Pablo y Tobías como colaboradores.
+1. Decidir dónde vive el repo: cuenta personal de Ramiro (`ramirocharry-RC`) o una organización nueva. Recomiendo cuenta personal con los otros 2 integrantes como colaboradores.
 2. Crear el repositorio privado `residencias-rupi` con README y .gitignore (.NET + Node).
-3. Invitar a Pablo y Tobías (necesito sus usuarios de GitHub; los tenés que pasar vos).
+3. Invitar a los otros 2 integrantes (necesito sus usuarios de GitHub; los tenés que pasar vos).
 4. Proteger `main` (PR obligatorio, CI obligatoria).
 5. Crear el GitHub Project con campos Sprint, Puntos, Prioridad y las 9 épicas como issues.
 6. Cargar las historias de las épicas (borrador de HU ya existe en TESIS\diseño) como issues con sub-issues.

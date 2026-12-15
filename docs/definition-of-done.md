@@ -27,6 +27,7 @@ Grupo 23 · Residencias Rupi · 12/12/2026 · Borrador. Amplía docs/definition-
 | D8 | Revisión por una persona distinta de quien escribió | aprobación en el PR |
 | D9 | Decisiones y trabajo diferido anotados en la historia | sección 7 completa |
 | D10 | Prueba de humo local con datos de prueba inventados | nota en el PR |
+| D11 | Toda pantalla nueva está en su ruta del mapa de navegación (`nav-mapa.mmd`), protegida con su guarda y con su ítem en el menú solo para quien tiene permiso | `app-routing.module.ts`, `rutas.spec.ts`, `navegacion.e2e.ts` |
 | D12 | Todo campo tiene tipo y límites (largo, rango o calendario) en Angular y el mismo límite en el backend; las fechas valen de 2000 a 2100 | `scripts/check-inputs.sh` en el CI, tests de 400 en el backend |
 | D13 | Todo PR que toque una pantalla tiene el OK del hilo «Probar la app como usuario»: prueba exploratoria en el navegador sobre el head del PR, con la evidencia (capturas o informe) enlazada en el PR | enlace en el PR |
 
