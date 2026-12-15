@@ -217,8 +217,12 @@ export class ListaResidentesService {
     /* La columna de contenido es angosta: los textos largos se parten, las acciones se apilan y, si aun así no entra, la tabla se desplaza sola. */
     .tabla { overflow-x: auto; }
     .lista { width: 100%; margin-top: 12px; }
-    .lista td, .lista th { overflow-wrap: anywhere; }
+    .lista td, .lista th { padding: 4px 6px; font-size: 13px; }
+    .lista td { overflow-wrap: anywhere; }
+    /* Los encabezados no se parten en medio de una palabra: fijan el ancho mínimo de cada columna. */
+    .lista th { white-space: nowrap; overflow-wrap: normal; }
     .acciones-fila { display: flex; flex-direction: column; align-items: flex-start; }
+    .acciones-fila button { white-space: nowrap; min-width: 0; padding: 0 8px; }
     .inactivo { color: #777; }
     .observaciones { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
