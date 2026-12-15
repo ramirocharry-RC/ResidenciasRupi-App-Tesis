@@ -161,5 +161,20 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     const d2 = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
     const camas2 = ((await d2.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
     expect(camas2).toEqual([expect.objectContaining({ numero: 'C1', estado: 'libre' }), expect.objectContaining({ numero: 'C2', estado: 'ocupada' })]);
+
+    // HU11: dar de baja desde la lista (con confirmación); la cama queda libre y el residente figura inactivo.
+    await ficha.getByRole('button', { name: 'Cerrar' }).click();
+    await fila.getByRole('button', { name: 'Dar de baja' }).click();
+    const baja = lista.getByRole('region', { name: 'Dar de baja' });
+    await expect(baja).toContainText('¿Dar de baja a Residente Demo E2E?');
+    await baja.getByRole('button', { name: 'Confirmar baja' }).click();
+    await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se dio de baja a Residente Demo E2E' })).toBeVisible();
+    // Sin cama ya no figura la residencia: la fila se busca por el documento.
+    const filaBaja = lista.getByRole('row').filter({ hasText: 'DOC-E2E-1' });
+    await expect(filaBaja).toContainText('Inactivo');
+    await expect(filaBaja.getByRole('button', { name: 'Dar de baja' })).toHaveCount(0);
+    const d3 = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
+    const camas3 = ((await d3.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
+    expect(camas3).toEqual([expect.objectContaining({ numero: 'C1', estado: 'libre' }), expect.objectContaining({ numero: 'C2', estado: 'libre' })]);
   });
 });

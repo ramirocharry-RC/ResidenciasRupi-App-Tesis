@@ -407,7 +407,7 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
       expect(el(f).querySelector('.baja')).toBeNull();
     });
 
-    it('otro rechazo (por ejemplo reserva vigente) se muestra en cartel rojo, no pide confirmar y la lista no cambia', async () => {
+    it('otro rechazo (por ejemplo reserva vigente) se muestra en cartel rojo, no pide confirmar y se vuelve a pedir la lista', async () => {
       const msg = 'Ana Demo tiene una reserva vigente (2027, cama C1): no se puede dar de baja';
       servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: msg } } : undefined);
       const f = await abrir();
