@@ -113,18 +113,20 @@ export function detalleLegible(r: RegistroHistorial): string {
               } @else if (form.controls.hasta.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" data-campo="usuario">
-              <mat-label>Quién lo hizo (id)</mat-label>
-              <input matInput type="number" min="1" step="1" formControlName="usuario" placeholder="Todos" />
-              @if (form.controls.usuario.errors?.['positivo']) {
-                <mat-error>El id de quién lo hizo debe ser un número mayor que 0</mat-error>
-              } @else if (form.controls.usuario.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
+              <mat-label>Quién lo hizo</mat-label>
+              <mat-select formControlName="usuario">
+                <mat-option [value]="null">Todos</mat-option>
+                @for (u of usuarios(); track u.id) { <mat-option [value]="u.id">{{ u.nombre }}</mat-option> }
+              </mat-select>
+              @if (form.controls.usuario.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <mat-form-field appearance="outline" data-campo="residencia">
-              <mat-label>Residencia (id)</mat-label>
-              <input matInput type="number" min="1" step="1" formControlName="residencia" placeholder="Todas" />
-              @if (form.controls.residencia.errors?.['positivo']) {
-                <mat-error>La residencia debe ser un número mayor que 0</mat-error>
-              } @else if (form.controls.residencia.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
+              <mat-label>Residencia</mat-label>
+              <mat-select formControlName="residencia">
+                <mat-option [value]="null">Todas</mat-option>
+                @for (r of residencias(); track r.id) { <mat-option [value]="r.id">{{ r.nombre }}</mat-option> }
+              </mat-select>
+              @if (form.controls.residencia.errors?.['backend']; as e) { <mat-error>{{ e }}</mat-error> }
             </mat-form-field>
             <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || ocupado()">Buscar</button>
           </form>
@@ -193,6 +195,9 @@ export class Historial {
     const r = this.resultado();
     return r ? Math.max(1, Math.ceil(r.total / r.tamano)) : 1;
   });
+  /** Opciones de los selectores (GET /api/audit-log/filters): solo id y nombre. */
+  readonly usuarios = signal<{ id: number; nombre: string }[]>([]);
+  readonly residencias = signal<{ id: number; nombre: string }[]>([]);
   readonly fecha = fechaHora;
   readonly detalle = detalleLegible;
 
@@ -207,8 +212,16 @@ export class Historial {
   private filtrosUsados: Filtros = { from: '', to: '', userId: null, unitId: null };
 
   constructor() {
+    if (this.puedeVer()) void this.cargarOpciones();
     this.form.controls.desde.valueChanges.pipe(takeUntilDestroyed())
       .subscribe(() => this.form.controls.hasta.updateValueAndValidity({ emitEvent: false }));
+  }
+
+  private async cargarOpciones() {
+    const r = await this.auth.llamar('GET', '/api/audit-log/filters');
+    if (!r.ok) return;
+    this.usuarios.set(r.datos.usuarios ?? []);
+    this.residencias.set(r.datos.residencias ?? []);
   }
 
   async buscar(): Promise<void> {

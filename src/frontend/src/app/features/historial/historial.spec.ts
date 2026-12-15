@@ -37,9 +37,12 @@ function respuesta(cuerpo: unknown, estado = 200) {
 
 describe('HU19 pantalla del historial de acciones', () => {
   let pedidos: { url: string; init?: RequestInit }[];
+  /** Pedidos de las opciones de los selectores (GET /api/audit-log/filters), aparte de las consultas del historial. */
+  let pedidosOpciones: string[];
 
   beforeEach(async () => {
     pedidos = [];
+    pedidosOpciones = [];
     await TestBed.configureTestingModule({ imports: [AppModule, HistorialModule] }).compileComponents();
     TestBed.inject(AuthService).sesion.set({ usuario: 'admin_test', esAdministrador: true, modulos: [] });
   });
@@ -47,7 +50,10 @@ describe('HU19 pantalla del historial de acciones', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function servidor(responder: (url: string) => Promise<Response>) {
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => { pedidos.push({ url, init }); return responder(url); });
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url === '/api/audit-log/filters') pedidosOpciones.push(url); else pedidos.push({ url, init });
+      return responder(url);
+    });
   }
 
   async function pantalla(): Promise<ComponentFixture<Historial>> {
@@ -81,6 +87,22 @@ describe('HU19 pantalla del historial de acciones', () => {
     expect((f.nativeElement as HTMLElement).querySelectorAll('tbody tr').length).toBe(3);
   });
 
+  it('quién lo hizo y la residencia se eligen por nombre (selectores), sin escribir ids', async () => {
+    servidor((url) => respuesta(url === '/api/audit-log/filters'
+      ? { usuarios: [{ id: 7, nombre: 'operador_test' }], residencias: [{ id: 2, nombre: 'Residencia historial 2' }] }
+      : pagina1));
+    const f = await pantalla();
+    f.detectChanges();
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(pedidosOpciones).toEqual(['/api/audit-log/filters']);
+    expect(el.querySelectorAll('input[type=number]').length).toBe(0);
+    expect(el.querySelectorAll('mat-select').length).toBe(2);
+    expect(f.componentInstance.usuarios().map((u) => u.nombre)).toEqual(['operador_test']);
+    expect(f.componentInstance.residencias().map((u) => u.nombre)).toEqual(['Residencia historial 2']);
+    expect(el.textContent).not.toContain('(id)');
+  });
+
   it('CA1: envía los filtros desde, hasta, usuario y residencia con la sesión', async () => {
     servidor(() => respuesta(pagina1));
     const f = await pantalla();
@@ -111,9 +133,8 @@ describe('HU19 pantalla del historial de acciones', () => {
     form.markAllAsTouched();
     await refrescar(f);
     expect(boton(f, 'Buscar').disabled).toBe(true);
-    expect(texto(f)).toContain('La residencia debe ser un número mayor que 0');
     await f.componentInstance.buscar();
-    expect(pedidos.length).toBe(0);
+    expect(pedidos.filter((p) => p.url.startsWith('/api/audit-log?')).length).toBe(0);
   });
 
   it('muestra el error del backend junto al campo y el cartel con el mensaje', async () => {
@@ -185,6 +206,7 @@ describe('HU19 pantalla del historial de acciones', () => {
   it('el doble clic envía un solo pedido y el botón queda deshabilitado mientras consulta', async () => {
     let liberar!: () => void;
     vi.stubGlobal('fetch', (url: string) => {
+      if (url === '/api/audit-log/filters') return Promise.resolve(new Response('{}', { status: 200 }));
       pedidos.push({ url });
       return new Promise<Response>((resolver) => {
         liberar = () => resolver(new Response(JSON.stringify(pagina1), { status: 200 }));
