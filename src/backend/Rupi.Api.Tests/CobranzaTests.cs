@@ -333,6 +333,9 @@ public class CobranzaTests : IDisposable
         Assert.True(RupiFactory.Escalar<bool>($"SELECT is_voided FROM cash_movements WHERE id={id}"));
         Assert.Equal(0m, RupiFactory.Escalar<decimal>(
             $"SELECT coalesce(sum(CASE entry_type WHEN 'pago' THEN amount ELSE -amount END),0) FROM resident_account_entries WHERE resident_id={_residente}"));
+        // El cargo de reversión nombra la cobranza, no una seña.
+        Assert.Equal("Anulación cobranza cuota 12/2026", RupiFactory.Escalar<string>(
+            $"SELECT concept FROM resident_account_entries WHERE cash_movement_id={id} AND entry_type='cargo'"));
     }
 
     // Editar la cobranza desde caja cambia el importe en el movimiento y en el asiento, sin pisar el concepto con el de una seña.
