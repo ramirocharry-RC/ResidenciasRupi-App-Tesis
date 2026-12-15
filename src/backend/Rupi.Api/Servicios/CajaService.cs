@@ -74,6 +74,14 @@ public class CajaService(RupiDbContext db)
         m.Observations = Limpio(p.Observations);
     }
 
+    /// <summary>«Anulación » + el concepto del asiento original con la primera letra en minúscula (seña o cobranza), dentro de los 80 caracteres de la columna.</summary>
+    private static string ConceptoAnulacion(string original)
+    {
+        var c = original.Trim();
+        var texto = "Anulación " + (c.Length > 0 ? char.ToLowerInvariant(c[0]) + c[1..] : c);
+        return texto.Length <= 80 ? texto : texto[..80];
+    }
+
     private static string ConceptoSena(DateOnly fecha) => $"Seña reserva {fecha.Year}";
 
     public async Task<Resultado> Registrar(int actorId, MovimientoCajaRequest p)
@@ -143,7 +151,7 @@ public class CajaService(RupiDbContext db)
             db.AsientosCuentaResidente.Add(new AsientoCuentaResidente
             {
                 ResidentId = asiento.ResidentId, CashMovementId = id, EntryDate = DateOnly.FromDateTime(DateTime.UtcNow),
-                Concept = $"Anulación {ConceptoSena(asiento.EntryDate).ToLower()}", EntryType = "cargo", Amount = asiento.Amount
+                Concept = ConceptoAnulacion(asiento.Concept), EntryType = "cargo", Amount = asiento.Amount
             });
         await db.SaveChangesAsync();
         await Auditar(actorId, "anular", m, new { m.Amount });
