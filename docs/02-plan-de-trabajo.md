@@ -83,7 +83,7 @@ Entregable de cada sprint: incremento funcionando con los criterios verificados 
 Medir por sprint: velocidad (pts hechos contra estimados), historias terminadas, defectos abiertos y cumplimiento del sprint goal. Registro en las retros y en este repo. Las proformas de la etapa 7 se definen con la tesis guía y están pendientes.
 
 ## 7. Frente documental de la tesis (pendiente de etapas anteriores)
-Fuente: control\Plan-de-accion-completo-06-12.md. Lo aplica el hilo editor con aprobación de Ramiro; no depende de los sprints pero conviene cerrarlo antes del S1.
+Fuente: control\Plan-de-accion-completo-06-12.md. Va al documento "Continuación del Diseño" (el PDF oficial no se toca), con aprobación de Ramiro; no depende de los sprints pero conviene cerrarlo antes del S1.
 | Cuándo | Pendiente |
 |---|---|
 | Antes del S0 (decide Ramiro) | Confirmar documento vigente; I-02 cronología de etapas; C-03 puntos de 3FN; I-08 criterio de reportes de valor agregado; I-10 mapa de navegación; M-07 kit de equipo |
