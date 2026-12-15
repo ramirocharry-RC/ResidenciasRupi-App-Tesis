@@ -35,7 +35,7 @@ public class CuotasEnBloqueController(CuotaService cuotas, IValidator<Actualizar
                 mensaje = v.Errors[0].ErrorMessage,
                 errores = v.Errors.Select(e => new { campo = JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName), mensaje = e.ErrorMessage })
             });
-        var r = await cuotas.ActualizarEnBloque(User.Id()!.Value, pedido!.CurrentAmount!.Value, pedido.NewAmount!.Value, pedido.ExpectedCount!.Value);
+        var r = await cuotas.ActualizarEnBloque(User.Id()!.Value, pedido!.CurrentAmount!.Value, pedido.NewAmount!.Value, pedido.ExpectedIds!);
         return StatusCode(r.Estado, r.Cuerpo);
     }
 }
