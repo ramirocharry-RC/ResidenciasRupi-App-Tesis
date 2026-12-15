@@ -112,7 +112,9 @@ jobs:
         if: failure()
         run: tail -n 60 api.log ng.log || true
       - name: Guardar la traza de Playwright si falla (7 días)
-        # Solo existe si algún test falló (trace: retain-on-failure). Datos de prueba inventados: sin secretos reales.
+        # Solo existe si algún test falló (trace: retain-on-failure). La traza guarda red y DOM: el repo es público, así que
+        # se verán la cookie de sesión y la clave del administrador de ESTE entorno de CI. Las dos son inventadas y efímeras
+        # (la base y la API mueren con el job): sin secretos reales. Pendiente: fijar upload-artifact a un SHA con el resto de las actions.
         if: failure()
         uses: actions/upload-artifact@v4
         with:
