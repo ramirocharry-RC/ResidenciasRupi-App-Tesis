@@ -12,7 +12,7 @@ export interface FilaResidente {
 export interface NotaResidente { id: number; noteDate: string; text: string; isDebtDetail: boolean; amount: number | null; }
 export interface PaginaNotas { items: NotaResidente[]; total: number; pagina: number; tamano: number; }
 export interface ErrorCampo { campo: string; mensaje: string; }
-interface RespuestaApi { ok: boolean; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; items?: unknown[] }; }
+interface RespuestaApi { ok: boolean; estado?: number; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; items?: unknown[]; requiereConfirmacion?: boolean }; }
 
 /** Importe: mayor a 0, hasta 2 decimales (coma o punto), dentro de numeric(12,2). Sin separador de miles. */
 const IMPORTE = /^\d{1,10}([.,]\d{1,2})?$/;
@@ -47,6 +47,21 @@ export class ListaResidentesService {
     if (r.ok && Array.isArray(r.datos.items)) return r.datos as unknown as PaginaNotas;
     this.auth.mostrar({ tipo: 'error', texto: r.datos.mensaje ?? 'No se pudieron cargar las observaciones' });
     return null;
+  }
+
+  /** HU11: baja del residente. Con deuda el backend responde 409 `requiereConfirmacion` (no hay cartel: lo muestra el panel); lo demás muestra su cartel. */
+  readonly dandoDeBaja = signal(false);
+  async darDeBaja(id: number, confirmarDeuda: boolean): Promise<RespuestaApi | null> {
+    if (this.dandoDeBaja()) return null;
+    this.dandoDeBaja.set(true);
+    try {
+      const r = await this.auth.llamar('POST', `/api/residents/${id}/deactivate`, confirmarDeuda ? { confirmarDeuda: true } : {}) as RespuestaApi;
+      if (r.vencida || r.datos.requiereConfirmacion) return r;
+      this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo dar de baja al residente' });
+      return r;
+    } finally {
+      this.dandoDeBaja.set(false);
+    }
   }
 
   /** Guarda de a una a la vez (un segundo clic mientras hay una en curso no envía nada) y muestra el cartel del backend. */
@@ -84,6 +99,7 @@ export class ListaResidentesService {
             </mat-form-field>
           </form>
         </div>
+        <div class="tabla">
         <table class="lista">
           <thead>
             <tr><th>Apellido</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Residencia</th><th>Habitación</th><th>Cama</th><th>Estado</th><th>Acciones</th></tr>
@@ -99,13 +115,34 @@ export class ListaResidentesService {
                 }
                 <td>{{ r.isActive ? 'Activo' : 'Inactivo' }}</td>
                 <td>
+                  <div class="acciones-fila">
                   @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirEdicion(r)">Editar</button> }
+                  @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirBaja(r)">Dar de baja</button> }
                   <button mat-button type="button" (click)="abrirNotas(r)">Observaciones</button>
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+        </div>
+        @if (bajaDe(); as b) {
+          <section class="baja" aria-label="Dar de baja">
+            @if (b.aviso) {
+              <p>{{ b.aviso }}</p>
+              <div class="acciones">
+                <button mat-flat-button color="warn" type="button" [disabled]="servicio.dandoDeBaja()" (click)="confirmarBaja(true)">Dar de baja igual</button>
+                <button mat-button type="button" (click)="cerrarBaja()">Cancelar</button>
+              </div>
+            } @else {
+              <p>¿Dar de baja a {{ b.fila.firstName }} {{ b.fila.lastName }}? Su cama queda libre y no se borra nada de su ficha.</p>
+              <div class="acciones">
+                <button mat-flat-button color="warn" type="button" [disabled]="servicio.dandoDeBaja()" (click)="confirmarBaja(false)">Confirmar baja</button>
+                <button mat-button type="button" (click)="cerrarBaja()">Cancelar</button>
+              </div>
+            }
+          </section>
+        }
         @if (editandoId(); as id) {
           <app-editar-residente [residenteId]="id" (guardado)="recargar()" (cerrado)="editandoId.set(null)" />
         }
@@ -177,11 +214,20 @@ export class ListaResidentesService {
     .barra { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .buscar { flex: 1; max-width: 320px; }
     .buscar mat-form-field { width: 100%; }
+    /* La columna de contenido es angosta: los textos largos se parten, las acciones se apilan y, si aun así no entra, la tabla se desplaza sola. */
+    .tabla { overflow-x: auto; }
     .lista { width: 100%; margin-top: 12px; }
+    .lista td, .lista th { padding: 4px 6px; font-size: 13px; }
+    .lista td { overflow-wrap: anywhere; }
+    /* Los encabezados no se parten en medio de una palabra: fijan el ancho mínimo de cada columna. */
+    .lista th { white-space: nowrap; overflow-wrap: normal; }
+    .acciones-fila { display: flex; flex-direction: column; align-items: flex-start; }
+    .acciones-fila button { white-space: nowrap; min-width: 0; padding: 0 8px; }
     .inactivo { color: #777; }
     .observaciones { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
     .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .baja { border: 1px solid #b00020; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .nota { margin: 4px 0; }
     .deuda { color: #b00020; }
   `,
@@ -201,6 +247,8 @@ export class ListaResidentes implements OnInit {
   private pedido = 0;
 
   readonly editandoId = signal<number | null>(null);
+  /** Panel de baja: `aviso` se llena cuando el backend pide confirmar la deuda. */
+  readonly bajaDe = signal<{ fila: FilaResidente; aviso: string | null } | null>(null);
   readonly notasDe = signal<FilaResidente | null>(null);
   readonly notas = signal<NotaResidente[]>([]);
   readonly cargandoNotas = signal(false);
@@ -229,8 +277,30 @@ export class ListaResidentes implements OnInit {
     });
   }
 
+  abrirBaja(r: FilaResidente) {
+    this.notasDe.set(null);
+    this.editandoId.set(null);
+    this.bajaDe.set({ fila: r, aviso: null });
+  }
+
+  cerrarBaja() { this.bajaDe.set(null); }
+
+  async confirmarBaja(confirmarDeuda: boolean) {
+    const b = this.bajaDe();
+    if (!b) return;
+    const r = await this.servicio.darDeBaja(b.fila.id, confirmarDeuda);
+    if (r === null) return;
+    if (!r.vencida && r.datos.requiereConfirmacion) {
+      this.bajaDe.set({ fila: b.fila, aviso: r.datos.mensaje ?? 'Tiene cuotas pendientes: la baja no perdona la deuda' });
+      return;
+    }
+    this.cerrarBaja();
+    if (!r.vencida) await this.cargar(false); // también tras un rechazo: otro usuario pudo cambiar el estado
+  }
+
   abrirEdicion(r: FilaResidente) {
     this.notasDe.set(null);
+    this.bajaDe.set(null);
     this.editandoId.set(r.id);
   }
 
@@ -239,6 +309,7 @@ export class ListaResidentes implements OnInit {
 
   async abrirNotas(r: FilaResidente) {
     this.editandoId.set(null);
+    this.bajaDe.set(null);
     this.notasDe.set(r);
     this.notas.set([]);
     this.formNota.reset({ noteDate: hoy(), text: '', isDebtDetail: false, amount: '' });
@@ -295,7 +366,7 @@ export class ListaResidentes implements OnInit {
   async cargar(cerrarPaneles = true) {
     const mio = ++this.pedido;
     // Al cambiar la lista (búsqueda o página) se cierran los paneles: no se puede guardar algo de quien ya no se ve.
-    if (cerrarPaneles) { this.cerrarNotas(); this.editandoId.set(null); }
+    if (cerrarPaneles) { this.cerrarNotas(); this.editandoId.set(null); this.cerrarBaja(); }
     const lista = await this.servicio.listar(this.pagina(), this.filtro.controls.buscar.value ?? '');
     if (mio !== this.pedido) return;
     if (lista) {
