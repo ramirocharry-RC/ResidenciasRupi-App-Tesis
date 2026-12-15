@@ -130,6 +130,7 @@ export class ActualizarCuotas {
     if (!c.dirty && !c.touched) return null;
     const v = String(c.value ?? '').trim();
     if (v === '') return 'Ingresá la cuota nueva';
+    if (/^-\s*\d+([.,]\d+)?$/.test(v)) return 'La cuota nueva debe ser mayor a 0';
     if (c.hasError('pattern')) {
       if (!/^[\d.,]+$/.test(v) || (v.match(/[.,]/g) ?? []).length > 1) return 'Ingresá solo números, con coma o punto para los decimales (ej. 310,50)';
       if (/[.,]\d{3,}$/.test(v)) return 'La cuota nueva admite hasta 2 decimales';
