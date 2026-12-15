@@ -33,3 +33,6 @@ Pantalla `/residentes` (`lista-residentes.spec.ts`, 7 tests, vistos en rojo ante
 **4. Navegación (D11).** Ruta `/residentes` con `guardaModulo('residentes', 'ver')`, módulo de carga diferida `ListaResidentesModule`, entrada «Residentes» en el menú con permiso de ver. Desde la lista se llega al alta (`/residentes/alta`).
 
 **5. Límites (D12).** Buscador: máximo 100 caracteres (el backend corta en 100).
+
+## Búsqueda por documento (corrección 15/12)
+La coincidencia por dígitos (documento con o sin puntos y guiones) solo se aplica si el texto buscado es numérico (dígitos, puntos, guiones o espacios). Un texto con letras, como «UiSin2», busca solo por nombre y apellido y no trae residentes por los dígitos que contiene. Tests: `Busca_TextoConLetrasYDigitos_NoTraeResidentesPorLosDigitos`, `Busca_TextoSoloNumerico_SigueEncontrandoPorDocumentoConOSinPuntos`.
