@@ -98,11 +98,17 @@ export class ListaResidentesService {
                   <td colspan="3">Sin cama</td>
                 }
                 <td>{{ r.isActive ? 'Activo' : 'Inactivo' }}</td>
-                <td><button mat-button type="button" (click)="abrirNotas(r)">Observaciones</button></td>
+                <td>
+                  @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirEdicion(r)">Editar</button> }
+                  <button mat-button type="button" (click)="abrirNotas(r)">Observaciones</button>
+                </td>
               </tr>
             }
           </tbody>
         </table>
+        @if (editandoId(); as id) {
+          <app-editar-residente [residenteId]="id" (guardado)="recargar()" (cerrado)="editandoId.set(null)" />
+        }
         @if (notasDe(); as r) {
           <section class="observaciones" aria-label="Observaciones del residente">
             <h3>Observaciones de {{ r.firstName }} {{ r.lastName }}</h3>
@@ -194,6 +200,7 @@ export class ListaResidentes implements OnInit {
   readonly paginas = computed(() => Math.max(1, Math.ceil(this.total() / this.tamano())));
   private pedido = 0;
 
+  readonly editandoId = signal<number | null>(null);
   readonly notasDe = signal<FilaResidente | null>(null);
   readonly notas = signal<NotaResidente[]>([]);
   readonly cargandoNotas = signal(false);
@@ -222,7 +229,16 @@ export class ListaResidentes implements OnInit {
     });
   }
 
+  abrirEdicion(r: FilaResidente) {
+    this.notasDe.set(null);
+    this.editandoId.set(r.id);
+  }
+
+  /** Después de guardar la ficha o cambiar de cama: la lista se vuelve a pedir sin cerrar la ficha. */
+  recargar() { void this.cargar(false); }
+
   async abrirNotas(r: FilaResidente) {
+    this.editandoId.set(null);
     this.notasDe.set(r);
     this.notas.set([]);
     this.formNota.reset({ noteDate: hoy(), text: '', isDebtDetail: false, amount: '' });
@@ -276,10 +292,10 @@ export class ListaResidentes implements OnInit {
   }
 
   /** Los pedidos más viejos que el último no pisan la pantalla. */
-  async cargar() {
+  async cargar(cerrarPaneles = true) {
     const mio = ++this.pedido;
-    // Al cambiar la lista (búsqueda o página) se cierra el panel: no se puede guardar una observación de quien ya no se ve.
-    this.cerrarNotas();
+    // Al cambiar la lista (búsqueda o página) se cierran los paneles: no se puede guardar algo de quien ya no se ve.
+    if (cerrarPaneles) { this.cerrarNotas(); this.editandoId.set(null); }
     const lista = await this.servicio.listar(this.pagina(), this.filtro.controls.buscar.value ?? '');
     if (mio !== this.pedido) return;
     if (lista) {

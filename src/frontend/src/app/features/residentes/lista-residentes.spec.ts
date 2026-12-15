@@ -298,6 +298,7 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
     };
     const FICHA = { id: 1, firstName: 'Ana', lastName: 'Demo', documentNumber: '30111222', phone: null, email: null, monthlyFeeAmount: 1000, isActive: true, bed: null };
     const conFicha = () => servidor((p) => p.url === '/api/residents/1' ? { estado: 200, cuerpo: FICHA }
+      : p.url.startsWith('/api/residents/1/notes') ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 20 } }
       : p.url.startsWith('/api/business-units') ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 100 } } : undefined);
 
     it('"Editar" abre la ficha del residente elegido (app-editar-residente) y "Cerrar" la cierra', async () => {
