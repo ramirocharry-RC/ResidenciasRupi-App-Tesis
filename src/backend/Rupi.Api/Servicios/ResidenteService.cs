@@ -26,10 +26,10 @@ public class ResidenteService(RupiDbContext db)
         {
             var digitos = new string((buscar ?? "").Where(char.IsDigit).ToArray());
             var patronDigitos = digitos.Length > 0 ? "%" + digitos + "%" : null;
-            q = q.Where(r => EF.Functions.ILike(r.FirstName, patron) || EF.Functions.ILike(r.LastName, patron)
-                || EF.Functions.ILike(r.FirstName + " " + r.LastName, patron) || EF.Functions.ILike(r.LastName + " " + r.FirstName, patron)
-                || (r.DocumentNumber != null && (EF.Functions.ILike(r.DocumentNumber, patron)
-                    || (patronDigitos != null && EF.Functions.ILike(r.DocumentNumber.Replace(".", "").Replace("-", "").Replace(" ", ""), patronDigitos)))));
+            q = q.Where(r => EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName), EF.Functions.Unaccent(patron), "\\")
+                || EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName + " " + r.LastName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName + " " + r.FirstName), EF.Functions.Unaccent(patron), "\\")
+                || (r.DocumentNumber != null && (EF.Functions.ILike(EF.Functions.Unaccent(r.DocumentNumber), EF.Functions.Unaccent(patron), "\\")
+                    || (patronDigitos != null && EF.Functions.ILike(EF.Functions.Unaccent(r.DocumentNumber.Replace(".", "").Replace("-", "").Replace(" ", "")), patronDigitos, "\\")))));
         }
         var filas = from r in q
                     from a in db.AsignacionesDeCama.Where(x => x.ResidentId == r.Id && x.EndDate == null).DefaultIfEmpty()

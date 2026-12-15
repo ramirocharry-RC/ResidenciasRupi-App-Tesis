@@ -33,4 +33,10 @@ resultado "referencia a variable de entorno pasa" 0 "$r"
 r=$(nuevo_repo); echo 'decimal importe = 1m; double amount = 2.0;' > "$r/src/backend/Rupi.Api/Dinero.cs"
 resultado "dinero con double falla" 1 "$r"
 
+r=$(nuevo_repo); echo 'q.Where(u => EF.Functions.ILike(u.Name, patron));' > "$r/src/backend/Rupi.Api/Busca.cs"
+resultado "ILike sin Unaccent falla (D14)" 1 "$r"
+
+r=$(nuevo_repo); echo 'q.Where(u => EF.Functions.ILike(EF.Functions.Unaccent(u.Name), EF.Functions.Unaccent(patron), "\\"));' > "$r/src/backend/Rupi.Api/Busca.cs"
+resultado "ILike con Unaccent y escape pasa (D14)" 0 "$r"
+
 exit $fallas

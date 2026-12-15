@@ -167,7 +167,7 @@ export class Residencias {
     const lista = await this.servicio.listarPagina(this.verInactivas.value, this.pagina(), this.buscar.value);
     if (mio !== this.pedido) return;
     this.unidades.set(lista?.items ?? []);
-    if (lista) { this.total.set(lista.total); this.tamano.set(lista.tamano); }
+    if (lista) { this.pagina.set(lista.pagina); this.total.set(lista.total); this.tamano.set(lista.tamano); }
   }
 
   irA(pagina: number) {
