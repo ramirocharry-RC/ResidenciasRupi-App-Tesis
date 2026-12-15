@@ -22,6 +22,7 @@ function servidor(responder: (p: Pedido) => { estado: number; cuerpo?: unknown }
     const headers = (init?.headers ?? {}) as Record<string, string>;
     const p: Pedido = { metodo: init?.method ?? 'GET', url, csrf: headers['X-Rupi-Csrf'] ?? null };
     pedidos.push(p);
+    if (url === '/api/menu') return new Response(JSON.stringify({ esAdministrador: true, modulos: [] }), { status: 200 });
     const r = responder(p) ?? { estado: 200, cuerpo: { items: [BETO, ANA], total: 2, pagina: 1, tamano: 20 } };
     return new Response(JSON.stringify(r.cuerpo), { status: r.estado });
   });

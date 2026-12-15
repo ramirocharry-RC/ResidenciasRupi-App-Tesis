@@ -114,5 +114,15 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
       expect.objectContaining({ numero: 'C1', estado: 'ocupada' }),
       expect.objectContaining({ numero: 'C2', estado: 'libre' }),
     ]);
+
+    // HU06c: el residente recién dado de alta se encuentra en la lista por apellido y por documento, con su cama.
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Residentes', exact: true }).click();
+    const lista = page.locator('app-lista-residentes');
+    await lista.getByLabel('Buscar por nombre o documento').fill('demo e2e');
+    const fila = lista.getByRole('row').filter({ hasText: 'DOC-E2E-1' });
+    await expect(fila).toContainText(residencia);
+    await expect(fila).toContainText('Activo');
+    await lista.getByLabel('Buscar por nombre o documento').fill('zzz-nadie-zzz');
+    await expect(lista.getByText('No hay residentes que coincidan con la búsqueda')).toBeVisible();
   });
 });

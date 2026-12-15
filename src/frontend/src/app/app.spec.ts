@@ -62,7 +62,7 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     const enlaces = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(enlaces).toEqual(['Inicio', 'Usuarios', 'Residencias', 'Habitaciones', 'Alta de residente', 'Reservas', 'Caja', 'Impuestos', 'Empleados', 'Configuración', 'Historial']);
+    expect(enlaces).toEqual(['Inicio', 'Usuarios', 'Residencias', 'Habitaciones', 'Residentes', 'Alta de residente', 'Reservas', 'Caja', 'Impuestos', 'Empleados', 'Configuración', 'Historial']);
   });
 
   it('el cartel es efímero: usa un snackbar con duración (5 s, también los errores)', () => {
