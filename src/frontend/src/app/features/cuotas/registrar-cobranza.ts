@@ -32,13 +32,9 @@ function importeValido(c: AbstractControl): ValidationErrors | null {
   return aNumero(v) > 0 ? null : { cero: true };
 }
 
-/** Período "aaaa-mm" entre los años 2000 y 2100. */
-function periodoValido(c: AbstractControl): ValidationErrors | null {
-  const v = String(c.value ?? '').trim();
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) return { required: true };
-  const anio = Number(v.slice(0, 4));
-  return anio < 2000 || anio > 2100 ? { rango: true } : null;
-}
+const NOMBRES_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const ANIO_MIN = 2000;
+const ANIO_MAX = 2100;
 
 /**
  * Registrar cobranza (HU07b1, CU19): el ingreso en caja y el pago en la cuenta corriente de un residente. Ruta /cuotas/cobranza/:id (cuotas, modificar).
@@ -63,60 +59,69 @@ function periodoValido(c: AbstractControl): ValidationErrors | null {
           <p class="saldo">{{ textoSaldo() }}</p>
           @if (puedeModificar()) {
             <form [formGroup]="form" (ngSubmit)="registrar()" class="formulario">
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Unidad de gestión *</mat-label>
                 <mat-select formControlName="businessUnitId">
                   @for (u of c.units; track u.id) { <mat-option [value]="u.id">{{ u.name }}</mat-option> }
                 </mat-select>
                 @if (mensaje('businessUnitId'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Operación *</mat-label>
                 <mat-select formControlName="cashOperationId">
                   @for (o of c.operations; track o.id) { <mat-option [value]="o.id">{{ o.name }}</mat-option> }
                 </mat-select>
                 @if (mensaje('cashOperationId'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Moneda *</mat-label>
                 <mat-select formControlName="currencyId">
                   @for (m of c.currencies; track m.id) { <mat-option [value]="m.id">{{ m.code }} · {{ m.name }}</mat-option> }
                 </mat-select>
                 @if (mensaje('currencyId'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
-              <rupi-fecha etiqueta="Fecha *" formControlName="movementDate" [maxima]="fechaMaxima" [error]="mensaje('movementDate')" />
-              <mat-form-field appearance="outline">
-                <mat-label>Período que se cobra *</mat-label>
-                <input matInput type="month" formControlName="period" min="2000-01" max="2100-12" />
-                @if (mensaje('period'); as m) { <mat-error>{{ m }}</mat-error> }
-              </mat-form-field>
-              <mat-form-field appearance="outline">
+              <rupi-fecha etiqueta="Fecha *" [dinamico]="true" formControlName="movementDate" [maxima]="fechaMaxima" [error]="mensaje('movementDate')" />
+              <div class="periodo">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Mes del período *</mat-label>
+                  <mat-select formControlName="periodMonth" aria-label="Mes del período">
+                    @for (m of meses; track m.numero) { <mat-option [value]="m.numero">{{ m.nombre }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Año del período *</mat-label>
+                  <mat-select formControlName="periodYear" aria-label="Año del período">
+                    @for (a of anios; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Importe *</mat-label>
                 <input matInput formControlName="amount" inputmode="decimal" maxlength="16" placeholder="200,00" />
                 @if (mensaje('amount'); as m) { <mat-error>{{ m }}</mat-error> }
               </mat-form-field>
               @if (operacion(); as o) {
                 @if (o.isCash) {
-                  <mat-form-field appearance="outline">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Nº de planilla *</mat-label>
                     <input matInput formControlName="receiptNumber" maxlength="20" />
                     @if (mensaje('receiptNumber'); as m) { <mat-error>{{ m }}</mat-error> }
                   </mat-form-field>
                 } @else {
-                  <mat-form-field appearance="outline">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Cuenta bancaria *</mat-label>
                     <mat-select formControlName="bankAccountId">
                       @for (b of c.bankAccounts; track b.id) { <mat-option [value]="b.id">{{ b.name }}</mat-option> }
                     </mat-select>
                     @if (mensaje('bankAccountId'); as m) { <mat-error>{{ m }}</mat-error> }
                   </mat-form-field>
-                  <mat-form-field appearance="outline">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Nº de planilla (opcional)</mat-label>
                     <input matInput formControlName="receiptNumber" maxlength="20" />
                   </mat-form-field>
                 }
               }
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Observaciones (opcional)</mat-label>
                 <textarea matInput formControlName="observations" maxlength="500" rows="2"></textarea>
                 @if (mensaje('observations'); as m) { <mat-error>{{ m }}</mat-error> }
@@ -136,6 +141,8 @@ function periodoValido(c: AbstractControl): ValidationErrors | null {
   `,
   styles: `
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+    .periodo { display: flex; gap: 8px; flex-wrap: wrap; }
+    .periodo mat-form-field { flex: 1 1 140px; }
     .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .error { color: #b00020; }
     .inactivo { color: #777; font-weight: normal; }
@@ -148,12 +155,20 @@ export class RegistrarCobranza {
   private readonly ruta = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder).nonNullable;
 
+  readonly meses = NOMBRES_MESES.map((nombre, i) => ({ numero: i + 1, nombre }));
+  readonly anios = Array.from({ length: ANIO_MAX - ANIO_MIN + 1 }, (_, i) => ANIO_MIN + i);
   readonly contexto = signal<Contexto | null>(null);
   readonly errorCarga = signal<string | null>(null);
   readonly cargando = signal(true);
   readonly enviando = signal(false);
   private readonly operacionElegida = signal<number | null>(null);
   private readonly residenteId = Number(this.ruta.snapshot.paramMap.get('id'));
+
+  /** "aaaa-mm" elegido con los dos selects. */
+  periodo() {
+    const v = this.form.getRawValue();
+    return `${v.periodYear}-${String(v.periodMonth).padStart(2, '0')}`;
+  }
 
   /** La fecha de la cobranza no puede ser futura más allá de un año (el servidor lo controla igual). */
   readonly fechaMaxima = new Date(new Date().getFullYear() + 1, new Date().getMonth(), new Date().getDate());
@@ -173,7 +188,8 @@ export class RegistrarCobranza {
     cashOperationId: this.fb.control<number | null>(null, Validators.required),
     currencyId: this.fb.control<number | null>(null, Validators.required),
     movementDate: this.fb.control<string>(hoy(), Validators.required),
-    period: this.fb.control<string>(hoy().slice(0, 7), periodoValido),
+    periodMonth: this.fb.control<number | null>(Number(hoy().slice(5, 7)), Validators.required),
+    periodYear: this.fb.control<number | null>(Number(hoy().slice(0, 4)), Validators.required),
     amount: this.fb.control<string>('', importeValido),
     bankAccountId: this.fb.control<number | null>(null),
     receiptNumber: this.fb.control<string>(''),
@@ -181,17 +197,20 @@ export class RegistrarCobranza {
   });
 
   constructor() {
-    const periodo = this.ruta.snapshot.queryParamMap.get('period');
-    if (periodo && /^\d{4}-\d{2}/.test(periodo)) this.form.controls.period.setValue(periodo.slice(0, 7));
+    // El período llega por la dirección ("aaaa-mm"); si no es válido o está fuera de 2000-2100 se queda el mes actual.
+    const m = /^(\d{4})-(0[1-9]|1[0-2])/.exec(this.ruta.snapshot.queryParamMap.get('period') ?? '');
+    if (m && Number(m[1]) >= ANIO_MIN && Number(m[1]) <= ANIO_MAX) this.form.patchValue({ periodYear: Number(m[1]), periodMonth: Number(m[2]) });
     this.form.controls.cashOperationId.valueChanges.subscribe((id) => { this.operacionElegida.set(id); this.ajustarReglas(); });
     void this.cargar();
   }
 
   private async cargar() {
-    const r = await this.auth.llamar('GET', `/api/residents/${this.residenteId}/collections/context`) as unknown as { ok: boolean; vencida?: boolean; datos: Contexto & { mensaje?: string } };
+    // Un id que no es un entero positivo no puede ser de ningún residente: no se pide nada.
+    if (!/^[1-9]\d{0,8}$/.test(this.ruta.snapshot.paramMap.get('id') ?? '')) { this.cargando.set(false); this.errorCarga.set('El residente no existe'); return; }
+    const r = await this.auth.llamar('GET', `/api/residents/${this.residenteId}/collections/context`) as unknown as { ok: boolean; estado?: number; vencida?: boolean; datos: Contexto & { mensaje?: string } };
     if (r.vencida) return;
     this.cargando.set(false);
-    if (!r.ok) { this.errorCarga.set(r.datos.mensaje ?? 'No se pudo cargar el residente'); return; }
+    if (!r.ok) { this.errorCarga.set(r.datos.mensaje ?? (r.estado === 404 ? 'El residente no existe' : 'No se pudo cargar el residente')); return; }
     const c = r.datos;
     this.contexto.set(c);
     const pesos = c.currencies.find((m) => m.code === 'ARS') ?? (c.currencies.length === 1 ? c.currencies[0] : null);
@@ -207,6 +226,8 @@ export class RegistrarCobranza {
     f.bankAccountId.setValidators(o && !o.isCash ? [Validators.required] : []);
     f.receiptNumber.updateValueAndValidity({ emitEvent: false });
     f.bankAccountId.updateValueAndValidity({ emitEvent: false });
+    // Si el botón queda deshabilitado por la planilla (efectivo) o la cuenta (banco), el motivo se ve apenas se elige la operación.
+    if (o) { f.receiptNumber.markAsTouched(); if (!o.isCash) f.bankAccountId.markAsTouched(); }
   }
 
   /** Mensaje junto al campo: primero el del servidor, después el del formulario. */
@@ -218,11 +239,10 @@ export class RegistrarCobranza {
     if (c.errors['decimales']) return 'El importe admite hasta 2 decimales';
     if (c.errors['tope']) return 'El importe no puede superar 9.999.999.999,99';
     if (c.errors['cero']) return 'El importe debe ser mayor a 0';
-    if (c.errors['rango']) return 'El período debe estar entre los años 2000 y 2100';
     if (c.errors['required']) {
       const nombres: Record<string, string> = {
         businessUnitId: 'La unidad de gestión es obligatoria', cashOperationId: 'La operación es obligatoria', currencyId: 'La moneda es obligatoria',
-        movementDate: 'La fecha es obligatoria', period: 'Elegí el período', amount: 'El importe es obligatorio',
+        movementDate: 'La fecha es obligatoria', amount: 'El importe es obligatorio',
         bankAccountId: 'Elegí la cuenta bancaria del cobro', receiptNumber: 'Falta el nº de planilla (solo el cobro bancario puede ir sin planilla)',
       };
       return nombres[campo] ?? 'Dato obligatorio';
@@ -240,7 +260,7 @@ export class RegistrarCobranza {
       const texto = (t: string | null) => ((t ?? '').trim() === '' ? null : (t ?? '').trim());
       const r = await this.auth.llamar('POST', `/api/residents/${this.residenteId}/collections`, {
         businessUnitId: v.businessUnitId, cashOperationId: v.cashOperationId, currencyId: v.currencyId, movementDate: v.movementDate,
-        period: `${v.period}-01`, amount: aNumero(v.amount), bankAccountId: o && !o.isCash ? v.bankAccountId : null,
+        period: `${this.periodo()}-01`, amount: aNumero(v.amount), bankAccountId: o && !o.isCash ? v.bankAccountId : null,
         receiptNumber: texto(v.receiptNumber), observations: texto(v.observations),
       }) as RespuestaApi;
       if (r.vencida) return;

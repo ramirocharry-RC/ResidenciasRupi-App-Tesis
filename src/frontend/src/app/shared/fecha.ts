@@ -28,7 +28,7 @@ export function aIso(d: Date): string {
   standalone: false,
   selector: 'rupi-fecha',
   template: `
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" [subscriptSizing]="dinamico ? 'dynamic' : 'fixed'">
       <mat-label>{{ etiqueta }}</mat-label>
       <input matInput readonly [matDatepicker]="calendario" [formControl]="interno" [min]="desde" [max]="hasta"
              (dateChange)="cambio($event.value)" (click)="calendario.open()" />
@@ -41,6 +41,8 @@ export function aIso(d: Date): string {
 })
 export class Fecha implements ControlValueAccessor, DoCheck {
   @Input() etiqueta = '';
+  /** El campo crece con su mensaje de error en lugar de reservar el lugar (en celulares el mensaje largo no tapa el campo siguiente). */
+  @Input() dinamico = false;
   /** Mensaje que se muestra cuando el campo es inválido (lo decide la pantalla). */
   @Input() error: string | null | undefined = null;
 
