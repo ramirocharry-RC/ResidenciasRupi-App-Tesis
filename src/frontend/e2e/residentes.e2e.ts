@@ -132,8 +132,8 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     const panel = lista.getByRole('region', { name: 'Observaciones del residente' });
     await expect(panel).toContainText('Observaciones de Residente Demo E2E');
     await expect(panel).toContainText('Sin observaciones');
-    await panel.getByLabel('Fecha', { exact: false }).click();
-    await page.locator('.mat-calendar-body-today').click();
+    // La fecha viene con la de hoy: no hace falta elegirla.
+    await expect(panel.getByLabel('Fecha', { exact: false })).not.toHaveValue('');
     await panel.getByLabel('Observación', { exact: false }).fill('Debe la luz de noviembre');
     await panel.getByLabel('Es un detalle de deuda').check();
     await panel.getByLabel('Importe', { exact: false }).fill('150,50');

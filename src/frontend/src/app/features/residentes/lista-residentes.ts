@@ -17,6 +17,8 @@ interface RespuestaApi { ok: boolean; vencida?: boolean; datos: { mensaje?: stri
 /** Importe: mayor a 0, hasta 2 decimales (coma o punto), dentro de numeric(12,2). Sin separador de miles. */
 const IMPORTE = /^\d{1,10}([.,]\d{1,2})?$/;
 const TEXTO_MAXIMO = 500;
+/** Hoy en Argentina (UTC-3), como en Caja: la fecha de la observación viene con el día de hoy. */
+const hoy = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 
 function cargado(c: AbstractControl): ValidationErrors | null {
   return String(c.value ?? '').trim() === '' ? { required: true } : null;
@@ -125,7 +127,7 @@ export class ListaResidentesService {
                     @if (formNota.controls.amount.hasError('servidor')) {
                       <mat-error>{{ formNota.controls.amount.getError('servidor') }}</mat-error>
                     } @else if (formNota.controls.amount.invalid) {
-                      <mat-error>Obligatorio: mayor a 0, hasta 2 decimales (por ejemplo 150,00)</mat-error>
+                      <mat-error>Obligatorio: mayor a 0, hasta 2 decimales y sin separador de miles (por ejemplo 1500,00)</mat-error>
                     }
                   </mat-form-field>
                 }
@@ -197,7 +199,7 @@ export class ListaResidentes implements OnInit {
   readonly cargandoNotas = signal(false);
   /** Mismos obligatorios y límites que NotaResidenteValidator del backend; el backend vuelve a validar todo. */
   readonly formNota = this.fb.group({
-    noteDate: ['', Validators.required],
+    noteDate: [hoy(), Validators.required],
     text: ['', [cargado, Validators.maxLength(TEXTO_MAXIMO)]],
     isDebtDetail: [false],
     amount: [''],
@@ -223,7 +225,7 @@ export class ListaResidentes implements OnInit {
   async abrirNotas(r: FilaResidente) {
     this.notasDe.set(r);
     this.notas.set([]);
-    this.formNota.reset({ noteDate: '', text: '', isDebtDetail: false, amount: '' });
+    this.formNota.reset({ noteDate: hoy(), text: '', isDebtDetail: false, amount: '' });
     await this.cargarNotas(r.id);
   }
 
@@ -247,7 +249,7 @@ export class ListaResidentes implements OnInit {
     });
     if (respuesta === null) return;
     if (respuesta.ok) {
-      this.formNota.reset({ noteDate: '', text: '', isDebtDetail: false, amount: '' });
+      this.formNota.reset({ noteDate: hoy(), text: '', isDebtDetail: false, amount: '' });
       await this.cargarNotas(r.id);
       return;
     }
@@ -276,6 +278,8 @@ export class ListaResidentes implements OnInit {
   /** Los pedidos más viejos que el último no pisan la pantalla. */
   async cargar() {
     const mio = ++this.pedido;
+    // Al cambiar la lista (búsqueda o página) se cierra el panel: no se puede guardar una observación de quien ya no se ve.
+    this.cerrarNotas();
     const lista = await this.servicio.listar(this.pagina(), this.filtro.controls.buscar.value ?? '');
     if (mio !== this.pedido) return;
     if (lista) {
