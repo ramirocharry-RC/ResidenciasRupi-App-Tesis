@@ -290,4 +290,53 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
       expect(el(f).querySelector('[formControlName=text]')).toBeNull();
     });
   });
+
+  describe('Editar la ficha y cambiar de cama (HU06d)', () => {
+    const editar = (f: ComponentFixture<unknown>) => {
+      const tr = filas(f).find((x) => x.textContent?.includes('Demo'))!;
+      (Array.from(tr.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Editar') as HTMLButtonElement).click();
+    };
+    const FICHA = { id: 1, firstName: 'Ana', lastName: 'Demo', documentNumber: '30111222', phone: null, email: null, monthlyFeeAmount: 1000, isActive: true, bed: null };
+    const conFicha = () => servidor((p) => p.url === '/api/residents/1' ? { estado: 200, cuerpo: FICHA }
+      : p.url.startsWith('/api/business-units') ? { estado: 200, cuerpo: { items: [], total: 0, pagina: 1, tamano: 100 } } : undefined);
+
+    it('"Editar" abre la ficha del residente elegido (app-editar-residente) y "Cerrar" la cierra', async () => {
+      conFicha();
+      const f = await abrir();
+      editar(f);
+      await estabilizar(f);
+      expect(el(f).querySelector('app-editar-residente')).toBeTruthy();
+      expect(pedidos.some((p) => p.url === '/api/residents/1')).toBe(true);
+      const cerrar = Array.from(el(f).querySelectorAll('app-editar-residente button')).find((b) => b.textContent?.trim() === 'Cerrar') as HTMLButtonElement;
+      cerrar.click();
+      await estabilizar(f);
+      expect(el(f).querySelector('app-editar-residente')).toBeNull();
+    });
+
+    it('con permiso solo de ver no hay botón "Editar"', async () => {
+      servidor();
+      const solo: Sesion = { usuario: 'lector', esAdministrador: false,
+        modulos: [{ moduleCode: 'residentes', canView: true, canModify: false }] as Sesion['modulos'] };
+      const f = await abrir(solo);
+      expect(Array.from(el(f).querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Editar')).toBe(false);
+    });
+
+    it('cambiar la búsqueda cierra la ficha abierta y abrir las observaciones también', async () => {
+      conFicha();
+      const f = await abrir();
+      editar(f);
+      await estabilizar(f);
+      escribir(f, 'dem');
+      await new Promise((r) => setTimeout(r, 400));
+      await estabilizar(f);
+      expect(el(f).querySelector('app-editar-residente')).toBeNull();
+      editar(f);
+      await estabilizar(f);
+      const tr = filas(f).find((x) => x.textContent?.includes('Demo'))!;
+      (Array.from(tr.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Observaciones') as HTMLButtonElement).click();
+      await estabilizar(f);
+      expect(el(f).querySelector('app-editar-residente')).toBeNull();
+      expect(el(f).querySelector('.observaciones')).toBeTruthy();
+    });
+  });
 });

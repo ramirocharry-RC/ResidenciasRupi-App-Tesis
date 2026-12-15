@@ -63,7 +63,7 @@ describe('Modificar la ficha y cambiar de cama (HU06d)', () => {
   it('carga la ficha del residente y muestra su cama actual', async () => {
     servidor();
     const f = await abrir();
-    expect(pedidos[0]).toMatchObject({ metodo: 'GET', url: '/api/residents/1', csrf: '1' });
+    expect(pedidos.find((p) => p.url === '/api/residents/1')).toMatchObject({ metodo: 'GET', url: '/api/residents/1', csrf: '1' });
     const c = f.componentInstance as EditarResidente;
     expect(c.form.getRawValue()).toEqual({ firstName: 'Ana', lastName: 'Demo', documentNumber: '30111222', phone: '351-555-0101',
       email: 'ana@ejemplo.com', monthlyFeeAmount: '1000,50' });
