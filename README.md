@@ -24,7 +24,7 @@ Trabajo integrador de Práctica Profesional, 3.º año de Analista Universitario
 - Nunca subir datos reales de residentes.
 - Cambios a `main` solo por Pull Request.
 
-Estado: Sprint 0 (preparación). Integrantes: Ramiro Charry, Pablo, Tobías.
+Estado: Sprint 0 (preparación). Integrantes: Grupo 23.
 
 ## Cómo correr (Sprint 0)
 - Base local: `docker compose up -d` (PostgreSQL 16 con schema.sql y datos de prueba).

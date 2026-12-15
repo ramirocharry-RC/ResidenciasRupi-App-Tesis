@@ -2,7 +2,7 @@
 slug: caja-movimientos
 title: "HU04 · Caja: registrar, editar, anular e imprimir movimientos"
 sources:
-  - "CU24, CU25, CU26, CU42 — Proc. 4; Doc. de Julián (Caja); E2 P1-P3 y P10; E3 P7 (tesis)"
+  - "CU24, CU25, CU26, CU42 — Proc. 4; documento del administrador (Caja); E2 P1-P3 y P10; E3 P7 (tesis)"
   - "RF11, RNF03 (tesis, Requisitos)"
   - "Diccionario de datos: cash_movements, cash_operations, cash_operation_groups, currencies (tesis)"
 companions: ["spec-HU01-acceso.md (permiso Caja ver/modificar)"]

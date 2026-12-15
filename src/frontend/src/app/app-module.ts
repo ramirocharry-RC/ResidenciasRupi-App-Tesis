@@ -1,25 +1,16 @@
 import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { AccesoModule } from './acceso.module';
-import { UsuariosModule } from './usuarios.module';
-import { ResidenciasModule } from './residencias.module';
-import { EmpleadosModule } from './empleados.module';
-import { ConfiguracionModule } from './configuracion.module';
-import { HistorialModule } from './historial.module';
-import { ImpuestosModule } from './impuestos.module';
-import { CajaModule } from './caja.module';
-import { HabitacionesModule } from './habitaciones.module';
-import { ReservasModule } from './reservas.module';
-import { AltaResidenteModule } from './alta-residente.module';
+import { CoreModule } from './core/core.module';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { App } from './app';
 import { SoloTocados } from './error-estado';
+import { Inicio } from './inicio';
+import { AppRoutingModule } from './app-routing.module';
 
-/** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). */
+/** Módulo raíz: arranca la aplicación (bootstrap clásico con NgModules). Las pantallas están en módulos de funcionalidad con carga diferida. */
 @NgModule({
-  declarations: [App],
-  imports: [BrowserModule, MatSnackBarModule, AccesoModule, UsuariosModule, ResidenciasModule, EmpleadosModule, ConfiguracionModule, HistorialModule, HabitacionesModule, ImpuestosModule, AltaResidenteModule, ReservasModule, CajaModule],
+  declarations: [App, Inicio],
+  imports: [BrowserModule, CoreModule, AppRoutingModule],
   providers: [provideBrowserGlobalErrorListeners(), { provide: ErrorStateMatcher, useClass: SoloTocados }],
   bootstrap: [App],
 })

@@ -27,6 +27,7 @@ Grupo 23 · Residencias Rupi · 12/12/2026 · Borrador. Amplía docs/definition-
 | D8 | Revisión por una persona distinta de quien escribió | aprobación en el PR |
 | D9 | Decisiones y trabajo diferido anotados en la historia | sección 7 completa |
 | D10 | Prueba de humo local con datos de prueba inventados | nota en el PR |
+| D11 | Toda pantalla nueva está en su ruta del mapa de navegación (`nav-mapa.mmd`), protegida con su guarda y con su ítem en el menú solo para quien tiene permiso | `app-routing.module.ts`, `rutas.spec.ts`, `navegacion.e2e.ts` |
 
 ## C. Definition of Done del proyecto / de cada sprint (12 ítems)
 | # | Ítem | Evidencia |
