@@ -115,6 +115,10 @@ public class CajaService(RupiDbContext db)
         var m = await db.MovimientosCaja.FirstOrDefaultAsync(x => x.Id == id);
         if (m is null) return NoExiste();
         if (m.IsVoided) return new Resultado(409, new { mensaje = "El movimiento está anulado: no se puede editar" });
+        // Una cobranza con importes aplicados a cuotas no puede quedar por debajo de lo aplicado.
+        var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == id).SumAsync(a => (decimal?)a.AppliedAmount) ?? 0m;
+        if (aplicado > 0 && p.Amount < aplicado)
+            return new Resultado(409, new { mensaje = $"La cobranza ya tiene {Pesos(aplicado)} aplicados a cuotas: el importe no puede ser menor" });
         var asiento = await db.AsientosCuentaResidente.FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
         var (error, d) = await Resolver(p, asiento?.ResidentId);
         if (error is not null) return error;
@@ -142,6 +146,8 @@ public class CajaService(RupiDbContext db)
         var m = await db.MovimientosCaja.FirstOrDefaultAsync(x => x.Id == id);
         if (m is null) return NoExiste();
         if (m.IsVoided) return new Resultado(409, new { mensaje = "El movimiento ya está anulado" });
+        if (await db.AplicacionesPago.AnyAsync(a => a.CashMovementId == id))
+            return new Resultado(409, new { mensaje = "La cobranza tiene importes aplicados a cuotas: no se puede anular" });
         m.IsVoided = true;
         m.VoidedAt = Ahora();
         m.VoidedBy = actorId;

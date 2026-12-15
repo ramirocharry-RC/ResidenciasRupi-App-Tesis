@@ -92,4 +92,80 @@ public class CobranzaService(RupiDbContext db)
             units = unidades, operations = operaciones, currencies = monedas, bankAccounts = cuentas
         });
     }
+
+    /// <summary>HU07b2: reparte una cobranza entre cuotas pendientes de su residente. De cada cuota se aplica como mucho su saldo (importe menos lo ya aplicado de
+    /// cualquier cobranza); lo que sobra de la cobranza queda sin aplicar, a favor del residente, y se avisa. Una sola transacción: la fila de la cobranza y las cuotas
+    /// se bloquean (cuotas en orden de id) para que dos pedidos simultáneos no apliquen de más. No crea asientos: el pago ya está en la cuenta corriente.</summary>
+    public async Task<Resultado> Aplicar(int actorId, int movimientoId, AplicarCobranzaRequest p)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlRawAsync("SELECT id FROM cash_movements WHERE id = {0} FOR UPDATE", movimientoId);
+        var m = await db.MovimientosCaja.FirstOrDefaultAsync(x => x.Id == movimientoId);
+        if (m is null) return new Resultado(404, new { mensaje = "La cobranza no existe" });
+        if (m.IsVoided) return new Resultado(409, new { mensaje = "La cobranza está anulada: no se puede aplicar" });
+        var esIngreso = await (from o in db.OperacionesCaja.AsNoTracking() where o.Id == m.CashOperationId
+                               join g in db.GruposOperacionCaja.AsNoTracking() on o.CashOperationGroupId equals g.Id select g.IsIncome).FirstOrDefaultAsync();
+        var asiento = await db.AsientosCuentaResidente.AsNoTracking().OrderBy(a => a.Id).FirstOrDefaultAsync(a => a.CashMovementId == m.Id && a.EntryType == "pago");
+        if (!esIngreso || asiento is null) return new Resultado(409, new { mensaje = "El movimiento no es una cobranza de un residente: no se puede aplicar a cuotas" });
+
+        var pedidas = p.Applications!.Select(a => (Id: a!.MonthlyFeeId!.Value, Importe: a.Amount!.Value)).ToList();
+        var ids = pedidas.Select(a => a.Id).OrderBy(i => i).ToArray();
+        await db.Database.ExecuteSqlRawAsync("SELECT id FROM monthly_fees WHERE id = ANY({0}) ORDER BY id FOR UPDATE", new object[] { ids });
+        var cuotas = await db.CuotasMensuales.Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
+        if (ids.Any(i => !cuotas.ContainsKey(i)) || cuotas.Values.Any(c => c.ResidentId != asiento.ResidentId))
+            return Invalido("applications", "Alguna de las cuotas no existe o no es de este residente");
+
+        var yaAplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).ToListAsync();
+        var repetida = yaAplicado.FirstOrDefault(a => ids.Contains(a.MonthlyFeeId));
+        if (repetida is not null)
+            return new Resultado(409, new { mensaje = $"Esta cobranza ya se aplicó a la cuota «{cuotas[repetida.MonthlyFeeId].Concept}»" });
+        var enCuotas = await db.AplicacionesPago.AsNoTracking().Where(a => ids.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
+            .Select(g => new { Id = g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Id, x => x.Total);
+
+        foreach (var c in cuotas.Values.OrderBy(c => c.Id))
+            if (c.Status != "pendiente" || c.Amount - enCuotas.GetValueOrDefault(c.Id) <= 0)
+                return new Resultado(409, new { mensaje = $"La cuota «{c.Concept}» ya está pagada: no se le puede aplicar una cobranza" });
+
+        var restante = m.Amount - yaAplicado.Sum(a => a.AppliedAmount);
+        if (restante <= 0) return new Resultado(409, new { mensaje = "La cobranza ya está aplicada por completo" });
+        var pedido = pedidas.Sum(a => a.Importe);
+        if (pedido > restante)
+            return new Resultado(409, new { mensaje = $"Los importes suman {Pesos(pedido)} y a la cobranza le quedan {Pesos(restante)} por aplicar" });
+
+        var detalle = new List<object>();
+        var nuevas = new List<AplicacionPago>();
+        decimal aplicadoAhora = 0, recortado = 0;
+        foreach (var (id, importe) in pedidas)
+        {
+            var c = cuotas[id];
+            var saldo = c.Amount - enCuotas.GetValueOrDefault(id);
+            var aplica = Math.Min(importe, saldo);
+            recortado += importe - aplica;
+            aplicadoAhora += aplica;
+            var queda = saldo - aplica;
+            if (queda == 0) c.Status = "pagada";
+            var ap = new AplicacionPago { CashMovementId = m.Id, MonthlyFeeId = id, AppliedAmount = aplica };
+            nuevas.Add(ap);
+            db.AplicacionesPago.Add(ap);
+            detalle.Add(new { monthlyFeeId = id, concept = c.Concept, aplicado = aplica, saldoRestante = queda, estado = c.Status });
+        }
+        await db.SaveChangesAsync();
+        var sinAplicar = restante - aplicadoAhora;
+        string? aviso = recortado > 0 ? $"Alguna cuota tenía menos saldo que el importe pedido: se aplicó solo su saldo y {Pesos(recortado)} quedaron sin aplicar" : null;
+        var mensaje = $"Se aplicaron {Pesos(aplicadoAhora)} de la cobranza a {nuevas.Count} {(nuevas.Count == 1 ? "cuota" : "cuotas")}"
+            + (sinAplicar > 0 ? $". Quedan {Pesos(sinAplicar)} sin aplicar, a favor del residente" : "")
+            + (aviso is null ? "" : $". {aviso}");
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UserId = actorId, ActionAt = Ahora(), Action = "crear", TableName = "payment_applications", RecordId = nuevas[0].Id, BusinessUnitId = m.BusinessUnitId,
+            Detail = JsonSerializer.Serialize(new
+            {
+                cashMovementId = m.Id, residenteId = asiento.ResidentId, aplicado = aplicadoAhora, sinAplicar,
+                aplicaciones = nuevas.Select(a => new { id = a.Id, monthlyFeeId = a.MonthlyFeeId, aplicado = a.AppliedAmount })
+            })
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return new Resultado(200, new { aplicado = aplicadoAhora, sinAplicar, aviso, mensaje, detalle });
+    }
 }

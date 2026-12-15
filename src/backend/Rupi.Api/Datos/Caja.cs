@@ -34,3 +34,13 @@ public class AsientoCuentaResidente
     public string EntryType { get; set; } = "";
     public decimal Amount { get; set; }
 }
+
+/// <summary>Aplicación de una cobranza a una cuota (tabla payment_applications): cuánto de ese movimiento de caja se imputó a esa cuota.
+/// Una cobranza y una cuota se aplican una sola vez entre sí (único cash_movement_id + monthly_fee_id); nada se borra.</summary>
+public class AplicacionPago
+{
+    public int Id { get; set; }
+    public int CashMovementId { get; set; }
+    public int MonthlyFeeId { get; set; }
+    public decimal AppliedAmount { get; set; }
+}
