@@ -1,7 +1,7 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from './auth.service';
-import { MenuService } from './menu.service';
+import { AuthService } from './core/auth.service';
+import { MenuService } from './core/menu.service';
 
 @Component({
   standalone: false,

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { AuthService } from './auth.service';
-import { MenuService } from './menu.service';
+import { AuthService } from './core/auth.service';
+import { MenuService } from './core/menu.service';
 
 /** Pantalla de inicio (ruta «/»): resume los módulos habilitados de la sesión (HU17b CA3). */
 @Component({
