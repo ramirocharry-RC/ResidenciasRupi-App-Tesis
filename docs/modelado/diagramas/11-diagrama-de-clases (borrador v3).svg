@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1910" height="1680" viewBox="0 0 1910 1680" font-family="Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><rect width="100%" height="100%" fill="#fff"/>
+<text x="955.0" y="42" text-anchor="middle" font-size="22" font-weight="bold">Diagrama 11: diagrama de clases</text>
+<polyline points="1735.0,1384.0 1735.0,1490.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1718.0" y="1414.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1752.0" y="1468.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="820.0,136.0 700.0,136.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="794.0" y="123.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="726.0" y="157.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1090.0,136.0 1210.0,136.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1116.0" y="157.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1184.0" y="123.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="870.0,316.0 870.0,395.0 565.0,395.0 565.0,440.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="853.0" y="346.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="582.0" y="418.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="955.0,316.0 955.0,440.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="938.0" y="346.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="972.0" y="418.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1040.0,316.0 1040.0,395.0 1115.0,395.0 1115.0,510.0 1210.0,510.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1023.0" y="346.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1184.0" y="497.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="685.0,800.0 685.0,750.0 565.0,750.0 565.0,546.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="702.0" y="778.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="548.0" y="576.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="835.0,800.0 835.0,750.0 955.0,750.0 955.0,546.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="852.0" y="778.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="938.0" y="576.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="310.0,870.0 625.0,870.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="336.0" y="891.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="599.0" y="857.0" text-anchor="middle" font-size="12" fill="#222">1..*</text>
+<polyline points="625.0,1076.0 175.0,1076.0 175.0,930.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="599.0" y="1063.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="158.0" y="960.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="895.0,1076.0 960.0,1076.0 960.0,870.0 1210.0,870.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="921.0" y="1097.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1184.0" y="857.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="625.0,1100.0 130.0,1100.0 130.0,1270.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="599.0" y="1087.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="147.0" y="1248.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="310.0,1320.0 625.0,1320.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="336.0" y="1341.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="599.0" y="1307.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1345.0,292.0 1345.0,440.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1328.0" y="322.0" text-anchor="middle" font-size="12" fill="#222">0..1</text>
+<text x="1362.0" y="418.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1305.0,800.0 1305.0,594.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1322.0" y="778.0" text-anchor="middle" font-size="12" fill="#222">0..1</text>
+<text x="1288.0" y="624.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1210.0,1038.0 1070.0,1038.0 1070.0,1344.0 895.0,1344.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1184.0" y="1025.0" text-anchor="middle" font-size="12" fill="#222">0..1</text>
+<text x="921.0" y="1365.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1450.0,800.0 1450.0,750.0 1685.0,750.0 1685.0,522.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1467.0" y="778.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1668.0" y="552.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1600.0,1300.0 1500.0,1300.0 1500.0,1038.0 1480.0,1038.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1574.0" y="1287.0" text-anchor="middle" font-size="12" fill="#222">0..1</text>
+<text x="1506.0" y="1059.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1480.0,184.0 1735.0,184.0 1735.0,440.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1506.0" y="205.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1752.0" y="418.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1735.0,1035.0 1735.0,930.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1752.0" y="1013.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1718.0" y="960.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1600.0,894.0 1480.0,894.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1574.0" y="881.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1506.0" y="915.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<polyline points="1345.0,1200.0 1345.0,1050.0" fill="none" stroke="#333" stroke-width="1.5"/>
+<text x="1362.0" y="1178.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<text x="1328.0" y="1080.0" text-anchor="middle" font-size="12" fill="#222">0..*</text>
+<rect x="1600" y="1230" width="270" height="154" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1600" y="1230" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1735.0" y="1252" text-anchor="middle" font-size="14" font-weight="bold">User</text>
+<text x="1610" y="1280" font-size="12">+ Id : int</text>
+<text x="1610" y="1304" font-size="12">+ UserName : string</text>
+<text x="1610" y="1328" font-size="12">+ PasswordHash : string</text>
+<text x="1610" y="1352" font-size="12">+ IsAdmin : bool</text>
+<text x="1610" y="1376" font-size="12">+ IsActive : bool</text>
+<rect x="1600" y="1490" width="270" height="130" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1600" y="1490" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1735.0" y="1512" text-anchor="middle" font-size="14" font-weight="bold">UserModulePermission</text>
+<text x="1610" y="1540" font-size="12">+ Id : int</text>
+<text x="1610" y="1564" font-size="12">+ ModuleCode : string</text>
+<text x="1610" y="1588" font-size="12">+ CanView : bool</text>
+<text x="1610" y="1612" font-size="12">+ CanModify : bool</text>
+<rect x="40" y="305" width="270" height="202" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="40" y="305" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="175.0" y="327" text-anchor="middle" font-size="14" font-weight="bold">Employee</text>
+<text x="50" y="355" font-size="12">+ Id : int</text>
+<text x="50" y="379" font-size="12">+ FirstName : string</text>
+<text x="50" y="403" font-size="12">+ LastName : string</text>
+<text x="50" y="427" font-size="12">+ DocumentNumber : string</text>
+<text x="50" y="451" font-size="12">+ Phone : string</text>
+<text x="50" y="475" font-size="12">+ Position : string</text>
+<text x="50" y="499" font-size="12">+ IsActive : bool</text>
+<rect x="1210" y="1200" width="270" height="106" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1210" y="1200" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1345.0" y="1222" text-anchor="middle" font-size="14" font-weight="bold">Currency</text>
+<text x="1220" y="1250" font-size="12">+ Id : int</text>
+<text x="1220" y="1274" font-size="12">+ Code : string</text>
+<text x="1220" y="1298" font-size="12">+ Name : string</text>
+<rect x="625" y="1030" width="270" height="130" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="625" y="1030" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="760.0" y="1052" text-anchor="middle" font-size="14" font-weight="bold">BusinessUnit</text>
+<text x="635" y="1080" font-size="12">+ Id : int</text>
+<text x="635" y="1104" font-size="12">+ Name : string</text>
+<text x="635" y="1128" font-size="12">+ UnitType : string</text>
+<text x="635" y="1152" font-size="12">+ IsActive : bool</text>
+<rect x="40" y="800" width="270" height="130" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="40" y="800" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="175.0" y="822" text-anchor="middle" font-size="14" font-weight="bold">Room</text>
+<text x="50" y="850" font-size="12">+ Id : int</text>
+<text x="50" y="874" font-size="12">+ Number : string</text>
+<text x="50" y="898" font-size="12">+ RoomType : string</text>
+<text x="50" y="922" font-size="12">+ Gender : string</text>
+<rect x="625" y="800" width="270" height="106" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="625" y="800" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="760.0" y="822" text-anchor="middle" font-size="14" font-weight="bold">Bed</text>
+<text x="635" y="850" font-size="12">+ Id : int</text>
+<text x="635" y="874" font-size="12">+ Number : string</text>
+<text x="635" y="898" font-size="12">+ IsActive : bool</text>
+<rect x="820" y="90" width="270" height="226" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="820" y="90" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="955.0" y="112" text-anchor="middle" font-size="14" font-weight="bold">Resident</text>
+<text x="830" y="140" font-size="12">+ Id : int</text>
+<text x="830" y="164" font-size="12">+ FirstName : string</text>
+<text x="830" y="188" font-size="12">+ LastName : string</text>
+<text x="830" y="212" font-size="12">+ DocumentNumber : string</text>
+<text x="830" y="236" font-size="12">+ Phone : string</text>
+<text x="830" y="260" font-size="12">+ Email : string</text>
+<text x="830" y="284" font-size="12">+ MonthlyFeeAmount : decimal</text>
+<text x="830" y="308" font-size="12">+ IsActive : bool</text>
+<rect x="430" y="90" width="270" height="154" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="430" y="90" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="565.0" y="112" text-anchor="middle" font-size="14" font-weight="bold">ResidentNote</text>
+<text x="440" y="140" font-size="12">+ Id : int</text>
+<text x="440" y="164" font-size="12">+ NoteDate : date</text>
+<text x="440" y="188" font-size="12">+ Text : string</text>
+<text x="440" y="212" font-size="12">+ IsDebtDetail : bool</text>
+<text x="440" y="236" font-size="12">+ Amount : decimal</text>
+<rect x="430" y="440" width="270" height="106" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="430" y="440" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="565.0" y="462" text-anchor="middle" font-size="14" font-weight="bold">BedAssignment</text>
+<text x="440" y="490" font-size="12">+ Id : int</text>
+<text x="440" y="514" font-size="12">+ StartDate : date</text>
+<text x="440" y="538" font-size="12">+ EndDate : date</text>
+<rect x="820" y="440" width="270" height="106" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="820" y="440" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="955.0" y="462" text-anchor="middle" font-size="14" font-weight="bold">BedReservation</text>
+<text x="830" y="490" font-size="12">+ Id : int</text>
+<text x="830" y="514" font-size="12">+ ReservationYear : int</text>
+<text x="830" y="538" font-size="12">+ ReservationDate : date</text>
+<rect x="1210" y="90" width="270" height="202" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1210" y="90" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1345.0" y="112" text-anchor="middle" font-size="14" font-weight="bold">MonthlyFee</text>
+<text x="1220" y="140" font-size="12">+ Id : int</text>
+<text x="1220" y="164" font-size="12">+ Period : date</text>
+<text x="1220" y="188" font-size="12">+ DueDate : date</text>
+<text x="1220" y="212" font-size="12">+ Concept : string</text>
+<text x="1220" y="236" font-size="12">+ ConceptType : string</text>
+<text x="1220" y="260" font-size="12">+ Amount : decimal</text>
+<text x="1220" y="284" font-size="12">+ Status : string</text>
+<rect x="1210" y="440" width="270" height="154" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1210" y="440" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1345.0" y="462" text-anchor="middle" font-size="14" font-weight="bold">ResidentAccountEntry</text>
+<text x="1220" y="490" font-size="12">+ Id : int</text>
+<text x="1220" y="514" font-size="12">+ EntryDate : date</text>
+<text x="1220" y="538" font-size="12">+ Concept : string</text>
+<text x="1220" y="562" font-size="12">+ EntryType : string</text>
+<text x="1220" y="586" font-size="12">+ Amount : decimal</text>
+<rect x="1600" y="440" width="270" height="82" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1600" y="440" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1735.0" y="462" text-anchor="middle" font-size="14" font-weight="bold">PaymentApplication</text>
+<text x="1610" y="490" font-size="12">+ Id : int</text>
+<text x="1610" y="514" font-size="12">+ AppliedAmount : decimal</text>
+<rect x="1210" y="800" width="270" height="250" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1210" y="800" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1345.0" y="822" text-anchor="middle" font-size="14" font-weight="bold">CashMovement</text>
+<text x="1220" y="850" font-size="12">+ Id : int</text>
+<text x="1220" y="874" font-size="12">+ MovementDate : date</text>
+<text x="1220" y="898" font-size="12">+ Channel : string</text>
+<text x="1220" y="922" font-size="12">+ Amount : decimal</text>
+<text x="1220" y="946" font-size="12">+ ReceiptNumber : string</text>
+<text x="1220" y="970" font-size="12">+ PaidTo : string</text>
+<text x="1220" y="994" font-size="12">+ IsVoided : bool</text>
+<text x="1220" y="1018" font-size="12">+ VoidedAt : datetime</text>
+<text x="1220" y="1042" font-size="12">+ Observations : string</text>
+<rect x="1600" y="800" width="270" height="130" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1600" y="800" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1735.0" y="822" text-anchor="middle" font-size="14" font-weight="bold">CashOperation</text>
+<text x="1610" y="850" font-size="12">+ Id : int</text>
+<text x="1610" y="874" font-size="12">+ Name : string</text>
+<text x="1610" y="898" font-size="12">+ IsActive : bool</text>
+<text x="1610" y="922" font-size="12">+ IsCash : bool</text>
+<rect x="1600" y="1035" width="270" height="154" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="1600" y="1035" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="1735.0" y="1057" text-anchor="middle" font-size="14" font-weight="bold">CashOperationGroup</text>
+<text x="1610" y="1085" font-size="12">+ Id : int</text>
+<text x="1610" y="1109" font-size="12">+ Name : string</text>
+<text x="1610" y="1133" font-size="12">+ IsHeader : bool</text>
+<text x="1610" y="1157" font-size="12">+ IsActive : bool</text>
+<text x="1610" y="1181" font-size="12">+ IsIncome : bool</text>
+<rect x="40" y="1270" width="270" height="130" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="40" y="1270" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="175.0" y="1292" text-anchor="middle" font-size="14" font-weight="bold">TaxService</text>
+<text x="50" y="1320" font-size="12">+ Id : int</text>
+<text x="50" y="1344" font-size="12">+ Name : string</text>
+<text x="50" y="1368" font-size="12">+ ServiceType : string</text>
+<text x="50" y="1392" font-size="12">+ IsActive : bool</text>
+<rect x="625" y="1250" width="270" height="178" fill="#fff" stroke="#222" stroke-width="1.6"/>
+<rect x="625" y="1250" width="270" height="34" fill="#D4E9D3" stroke="#222" stroke-width="1.6"/>
+<text x="760.0" y="1272" text-anchor="middle" font-size="14" font-weight="bold">TaxServiceCharge</text>
+<text x="635" y="1300" font-size="12">+ Id : int</text>
+<text x="635" y="1324" font-size="12">+ Period : date</text>
+<text x="635" y="1348" font-size="12">+ DueDate : date</text>
+<text x="635" y="1372" font-size="12">+ Amount : decimal</text>
+<text x="635" y="1396" font-size="12">+ PaidAmount : decimal</text>
+<text x="635" y="1420" font-size="12">+ PaidDate : date</text>
+<rect x="1714.5" y="1428.0" width="41.0" height="17" fill="#fff"/><text x="1735.0" y="1441.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">tiene</text>
+<rect x="739.5" y="127.0" width="41.0" height="17" fill="#fff"/><text x="760.0" y="140.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">tiene</text>
+<rect x="1109.7" y="127.0" width="80.6" height="17" fill="#fff"/><text x="1150.0" y="140.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">se le cobra</text>
+<rect x="697.0" y="386.0" width="41.0" height="17" fill="#fff"/><text x="717.5" y="399.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">ocupa</text>
+<rect x="927.9" y="369.0" width="54.2" height="17" fill="#fff"/><text x="955.0" y="382.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">reserva</text>
+<rect x="1057.0" y="386.0" width="41.0" height="17" fill="#fff"/><text x="1077.5" y="399.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">tiene</text>
+<rect x="447.0" y="861.0" width="41.0" height="17" fill="#fff"/><text x="467.5" y="874.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">tiene</text>
+<rect x="379.5" y="1067.0" width="41.0" height="17" fill="#fff"/><text x="400.0" y="1080.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">tiene</text>
+<rect x="929.6" y="964.0" width="60.8" height="17" fill="#fff"/><text x="960.0" y="977.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">registra</text>
+<rect x="353.7" y="1091.0" width="47.6" height="17" fill="#fff"/><text x="377.5" y="1104.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">ofrece</text>
+<rect x="437.1" y="1311.0" width="60.8" height="17" fill="#fff"/><text x="467.5" y="1324.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">se carga</text>
+<rect x="1308.0" y="357.0" width="74.0" height="17" fill="#fff"/><text x="1345.0" y="370.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">se asienta</text>
+<rect x="1530.5" y="741.0" width="74.0" height="17" fill="#fff"/><text x="1567.5" y="754.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">se reparte</text>
+<rect x="1479.5" y="1160.0" width="41.0" height="17" fill="#fff"/><text x="1500.0" y="1173.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">anula</text>
+<rect x="1580.4" y="175.0" width="54.2" height="17" fill="#fff"/><text x="1607.5" y="188.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">cancela</text>
+<rect x="1711.2" y="973.5" width="47.6" height="17" fill="#fff"/><text x="1735.0" y="986.5" text-anchor="middle" font-size="12" font-style="italic" fill="#555">agrupa</text>
+<rect x="1506.3" y="885.0" width="67.4" height="17" fill="#fff"/><text x="1540.0" y="898.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">clasifica</text>
+<rect x="1317.9" y="1116.0" width="54.2" height="17" fill="#fff"/><text x="1345.0" y="1129.0" text-anchor="middle" font-size="12" font-style="italic" fill="#555">expresa</text>
+<text x="1210" y="1380" font-size="12" font-weight="bold">Notación UML:</text>
+<text x="1210" y="1400" font-size="12">1 = uno · 0..1 = cero o uno</text><text x="1210" y="1418" font-size="12">0..* = cero o muchos · 1..* = uno o muchos</text><text x="1210" y="1436" font-size="12">+ = atributo público</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplYTYwNTVjZC0wNDMwLTQyMmUtOThmMy02MjExYmYxODQ1MTQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBGS+Ia00p3Iz0Me2DgOCm4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNWE1ZDk4OC02YTYxLTRiZmItYWU5ZC1mYjQ2MjI1ZmE4YzJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoeJqhOdnXr2cp/598xqJUegAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggbIPnxKrPx6TCyxzCq3JHRwVNvkGDEhcpna6JjcCpiCikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPe3+tj2JhdXnrTxu8G5CT0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINDGRiS7RP3mTkIXIOEOyQ1XQBuNgXFWnRn/Y8zSwcR0ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVJWZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmVhNjA1NWNkLTA0MzAtNDIyZS05OGYzLTYyMTFiZjE4NDUxNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmViNjNhODM5LTEyZjctNGNhZC1hZGY1LWQyNTYzN2M3ZjI5MXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBsg+fEqs/HpMLLHMKrckdHBU2+QYMSFymdromNwKmIKKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggSP+yU9BPHzfOZ34IK1BS4DvKEH/zyeEwKbZ6gc+ajreiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggduzxudbc+mXuVJMu1Q0l32zmEzDgXAjjh9Uj1p9/LI50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLFMTLcXho1F0su1Gpid61J915nQ5zIuvyyGFeASlWWwCacytUZrEMTSPDcrwfNCg9RFBT0sfrq0n8H/dGPJslE=</c2pa:manifest></metadata></svg>
