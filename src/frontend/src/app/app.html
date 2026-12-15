@@ -14,6 +14,7 @@
     @if (menu.puede('residentes', 'ver')) { <a routerLink="/residentes" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Residentes</a> }
     @if (menu.puede('residentes', 'modificar')) { <a routerLink="/residentes/alta" routerLinkActive="activo">Alta de residente</a> }
     @if (menu.puede('reservas', 'ver')) { <a routerLink="/reservas" routerLinkActive="activo">Reservas</a> }
+    @if (menu.puede('cuotas', 'ver')) { <a routerLink="/cuotas" routerLinkActive="activo">Cuotas</a> }
     @if (menu.puede('caja', 'ver')) { <a routerLink="/caja" routerLinkActive="activo">Caja</a> }
     @if (menu.puede('impuestos', 'ver')) { <a routerLink="/impuestos" routerLinkActive="activo">Impuestos</a> }
     @if (menu.puede('empleados', 'ver')) { <a routerLink="/empleados" routerLinkActive="activo">Empleados</a> }

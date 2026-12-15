@@ -18,6 +18,22 @@ public class CuotaService(RupiDbContext db)
     /// <summary>HU08: "Alquiler mensual / Septiembre".</summary>
     public static string Concepto(DateOnly periodo) => $"Alquiler mensual / {Meses[periodo.Month - 1]}";
 
+    /// <summary>Cuotas del mes, ordenadas por apellido, nombre e id; la búsqueda ignora tildes y mayúsculas y trata % y _ como texto.</summary>
+    public async Task<ListaPaginada<object>> Listar(DateOnly cualquierDiaDelMes, int pagina, int tamano, string? buscar)
+    {
+        var periodo = new DateOnly(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month, 1);
+        var q = from f in db.CuotasMensuales.AsNoTracking() where f.Period == periodo
+                join r in db.Residentes.AsNoTracking() on f.ResidentId equals r.Id
+                select new { f, r };
+        var patron = Paginacion.Patron(buscar);
+        if (patron is not null)
+            q = q.Where(x => EF.Functions.ILike(EF.Functions.Unaccent(x.r.FirstName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(x.r.LastName), EF.Functions.Unaccent(patron), "\\")
+                || EF.Functions.ILike(EF.Functions.Unaccent(x.r.FirstName + " " + x.r.LastName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(x.r.LastName + " " + x.r.FirstName), EF.Functions.Unaccent(patron), "\\"));
+        return await Paginacion.Paginar(q.OrderBy(x => EF.Functions.Unaccent(x.r.LastName).ToLower()).ThenBy(x => EF.Functions.Unaccent(x.r.FirstName).ToLower()).ThenBy(x => x.f.Id),
+            x => (object)new { id = x.f.Id, residentId = x.r.Id, residentName = x.r.LastName + ", " + x.r.FirstName, concept = x.f.Concept, conceptType = x.f.ConceptType,
+                amount = x.f.Amount, dueDate = x.f.DueDate, period = x.f.Period, status = x.f.Status }, pagina, tamano);
+    }
+
     public async Task<Resultado> Generar(int actorId, DateOnly cualquierDiaDelMes)
     {
         var periodo = new DateOnly(cualquierDiaDelMes.Year, cualquierDiaDelMes.Month, 1);
