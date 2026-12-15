@@ -52,6 +52,6 @@ Empleados   [ Nuevo ]                       Buscar [________]
  Apellido | Nombre | Documento | Teléfono | Cargo | Estado | [Editar] [Inactivar]
 Ficha:  Nombre* [____]  Apellido* [____]  Documento [____]  Teléfono [____]  Cargo [____]
         [ Guardar ] [ Cancelar ]     * obligatorio: el error se muestra junto al campo
-Errores: "El empleado ya existe" (cartel rojo)
+Errores: "Ya existe un empleado con ese DNI" (cartel rojo)
 ```
 Alcance: sin sueldos ni asistencia (quedan fuera, ver HU16). Pendiente: PNG de estas dos pantallas con el mismo estilo de P-01 a P-10 y evaluación heurística.

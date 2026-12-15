@@ -197,8 +197,8 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     expect(el(f).querySelector('[formControlName=firstName]')).toBeNull(); // el formulario se cierra
   });
 
-  it('un empleado repetido se rechaza con el cartel rojo "El empleado ya existe"', async () => {
-    servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: 'El empleado ya existe' } } : undefined);
+  it('un empleado repetido se rechaza con el cartel rojo "Ya existe un empleado con ese DNI"', async () => {
+    servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: 'Ya existe un empleado con ese DNI' } } : undefined);
     const f = await abrir();
     boton(el(f), 'Nuevo').click();
     f.detectChanges();
@@ -208,9 +208,35 @@ describe('P-12 Ficha de empleados (HU16)', () => {
     boton(el(f), 'Guardar').click();
     await estabilizar(f);
     const ultimo = cartel.mock.calls.at(-1)!;
-    expect(ultimo[0]).toBe('El empleado ya existe');
+    expect(ultimo[0]).toBe('Ya existe un empleado con ese DNI');
     expect(ultimo[2]?.panelClass).toBe('cartel-error');
     expect(el(f).querySelector('[formControlName=firstName]')).not.toBeNull();
+  });
+
+  it('el DNI se envía solo con dígitos: 4.192.420 viaja como 4192420', async () => {
+    servidor((p) => p.metodo === 'POST' ? { estado: 201, cuerpo: { id: 9, mensaje: 'Se guardó la ficha de Ana Demo' } } : undefined);
+    const f = await abrir();
+    boton(el(f), 'Nuevo').click();
+    f.detectChanges();
+    escribir(f, 'firstName', 'Ana');
+    escribir(f, 'lastName', 'Demo');
+    escribir(f, 'documentNumber', ' 4.192.420 ');
+    boton(el(f), 'Guardar').click();
+    await estabilizar(f);
+    expect((pedidos.find((p) => p.metodo === 'POST')?.cuerpo as { documentNumber: string }).documentNumber).toBe('4192420');
+  });
+
+  it('un documento sin ningún número se señala en el campo y no se envía', async () => {
+    servidor();
+    const f = await abrir();
+    boton(el(f), 'Nuevo').click();
+    f.detectChanges();
+    escribir(f, 'firstName', 'Ana');
+    escribir(f, 'lastName', 'Demo');
+    escribir(f, 'documentNumber', 'abc.-');
+    expect(junto(f, 'documentNumber')).toContain('El documento debe tener números');
+    expect(boton(el(f), 'Guardar').disabled).toBe(true);
+    expect(pedidos.some((p) => p.metodo !== 'GET')).toBe(false);
   });
 
   it('el doble clic en Guardar envía un solo pedido y el botón queda deshabilitado mientras guarda', async () => {

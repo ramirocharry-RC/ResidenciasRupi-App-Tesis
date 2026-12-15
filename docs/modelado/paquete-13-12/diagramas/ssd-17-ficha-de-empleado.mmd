@@ -6,7 +6,7 @@ sequenceDiagram
     S-->>U: empleadoId, cartel "Se guardó la ficha de Ana Demo"
     Note over S: Escribe una fila en audit_log
   else empleado repetido
-    S-->>U: cartel de error "El empleado ya existe"
+    S-->>U: cartel de error "Ya existe un empleado con ese DNI"
   else campo obligatorio vacío
     S-->>U: cartel de error señalando el campo
   end

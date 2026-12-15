@@ -93,7 +93,7 @@ public class EmpleadosTests : IDisposable
     }
 
     // CA2 [error]: Dado un empleado repetido, cuando se guarda, entonces se rechaza.
-    // Repetido = mismo documento (único si se carga; spec HU16 sección 7, Estimado).
+    // Repetido = mismo DNI (único si se carga). Decisión de Ramiro 15/12: se bloquea por DNI y se permiten nombres repetidos.
     [Fact]
     public async Task HU16_Guarda_EmpleadoRepetido_Rechaza()
     {
@@ -103,7 +103,7 @@ public class EmpleadosTests : IDisposable
 
         var repetido = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Otra", lastName = "Persona", documentNumber = " 30111222 " });
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
-        Assert.Contains("El empleado ya existe", await repetido.Content.ReadAsStringAsync());
+        Assert.Contains("Ya existe un empleado con ese DNI", await repetido.Content.ReadAsStringAsync());
         Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE document_number='30111222'"));
 
         // También al modificar otra ficha poniéndole un documento que ya tiene alguien.
@@ -115,19 +115,44 @@ public class EmpleadosTests : IDisposable
 
     }
 
-    // Repetido también = mismo nombre y apellido (sin importar mayúsculas ni espacios) cuando falta el documento en alguna de las
-    // dos fichas: sin documento no hay otra forma de distinguirlas. Con documentos distintos son personas distintas (Estimado).
+    // Los nombres repetidos se permiten (Ramiro 15/12): dos personas pueden llamarse igual y solo el DNI las distingue.
+    // El DNI se compara y se guarda solo con dígitos: "4.192.420", "4-192-420" y "4192420" son el mismo documento (Ramiro 15/12).
     [Fact]
-    public async Task HU16_Guarda_MismoNombreSinDocumento_Rechaza()
+    public async Task HU16_Guarda_DniConPuntosOGuiones_SeNormalizaYDetectaRepetido()
+    {
+        var admin = await Admin();
+        var primero = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Demo", documentNumber = "4.192.420" });
+        Assert.Equal(HttpStatusCode.Created, primero.StatusCode);
+        Assert.Equal("4192420", RupiFactory.Escalar<string>($"SELECT document_number FROM employees WHERE id={await Id(primero)}"));
+
+        foreach (var variante in new[] { "4192420", "4-192-420", " 4 192 420 " })
+        {
+            var repetido = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Otra", lastName = "Persona", documentNumber = variante });
+            Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
+            Assert.Contains("Ya existe un empleado con ese DNI", await repetido.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE document_number='4192420'"));
+    }
+
+    [Fact]
+    public async Task HU16_Guarda_DniSinNingunNumero_SenalaElCampo()
+    {
+        var admin = await Admin();
+        var r = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Demo", documentNumber = "abc.-" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var campos = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errores").EnumerateArray()
+            .Select(e => e.GetProperty("campo").GetString()).ToList();
+        Assert.Equal(["documentNumber"], campos);
+    }
+
+    [Fact]
+    public async Task HU16_Guarda_MismoNombreSinDocumento_Permite()
     {
         var admin = await Admin();
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento" })).StatusCode);
-        var repetido = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "  sin ", lastName = "DOCUMENTO" });
-        Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
-        Assert.Contains("El empleado ya existe", await repetido.Content.ReadAsStringAsync());
-        // Con un documento cargado en la nueva ficha, la que no tiene documento sigue contando como posible repetida.
-        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento", documentNumber = "31000111" })).StatusCode);
-        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE lower(first_name)='sin'"));
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "  sin ", lastName = "DOCUMENTO" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento", documentNumber = "31000111" })).StatusCode);
+        Assert.Equal(3, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE lower(first_name)='sin'"));
     }
 
     [Fact]
@@ -139,13 +164,13 @@ public class EmpleadosTests : IDisposable
     }
 
     [Fact]
-    public async Task HU16_Modifica_PonerleElNombreDeOtraFichaSinDocumento_Rechaza()
+    public async Task HU16_Modifica_PonerleElNombreDeOtraFicha_Permite()
     {
         var admin = await Admin();
         await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Sinnumero" });
         var id = await Id(await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Beto", lastName = "Otro" }));
         var r = await admin.PutAsJsonAsync($"/api/empleados/{id}", new { firstName = "ana", lastName = "Sinnumero" });
-        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         // Una ficha puede guardarse sin cambiar su propio nombre.
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/empleados/{id}", new { firstName = "Beto", lastName = "Otro", position = "Limpieza" })).StatusCode);
     }

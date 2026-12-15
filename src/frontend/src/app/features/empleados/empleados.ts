@@ -21,6 +21,15 @@ const NOMBRES: Record<Campo, string> = {
 };
 
 /** Un texto de solo espacios cuenta como vacío (igual que el backend). */
+/** El DNI se guarda y se compara solo con dígitos: 4.192.420, 4-192-420 y 4192420 son el mismo documento (igual que el backend). */
+export const soloDigitos = (t: string) => t.replace(/\D/g, '');
+
+/** Un documento escrito debe tener al menos un número (vacío vale: el documento es opcional). */
+function conNumeros(c: AbstractControl): ValidationErrors | null {
+  const t = String(c.value ?? '');
+  return t.trim() === '' || /\d/.test(t) ? null : { sinNumeros: true };
+}
+
 function cargado(c: AbstractControl): ValidationErrors | null {
   return String(c.value ?? '').trim() === '' ? { required: true } : null;
 }
@@ -215,7 +224,7 @@ export class Empleados implements OnInit {
   readonly form = this.fb.group({
     firstName: ['', [cargado, Validators.maxLength(LARGOS.firstName)]],
     lastName: ['', [cargado, Validators.maxLength(LARGOS.lastName)]],
-    documentNumber: ['', Validators.maxLength(LARGOS.documentNumber)],
+    documentNumber: ['', [Validators.maxLength(LARGOS.documentNumber), conNumeros]],
     phone: ['', Validators.maxLength(LARGOS.phone)],
     position: ['', Validators.maxLength(LARGOS.position)],
   });
@@ -252,6 +261,7 @@ export class Empleados implements OnInit {
     if (!c.errors || !(c.touched || c.dirty)) return null;
     if (c.errors['backend']) return c.errors['backend'];
     if (c.errors['required']) return `${NOMBRES[campo]} es obligatorio`;
+    if (c.errors['sinNumeros']) return 'El documento debe tener números';
     if (c.errors['maxlength']) return `${NOMBRES[campo]} admite hasta ${LARGOS[campo]} caracteres`;
     return null;
   }
@@ -281,7 +291,7 @@ export class Empleados implements OnInit {
 
   async guardar() {
     if (this.form.invalid || this.servicio.ocupado()) return;
-    const datos = this.form.getRawValue();
+    const datos = { ...this.form.getRawValue(), documentNumber: soloDigitos(this.form.getRawValue().documentNumber) };
     const id = this.editandoId();
     const r = id === null ? await this.servicio.crear(datos) : await this.servicio.modificar(id, datos);
     if (r === null) return;

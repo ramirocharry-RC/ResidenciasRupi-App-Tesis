@@ -79,31 +79,21 @@ public class EmpleadoService(RupiDbContext db)
     {
         e.FirstName = p.FirstName!.Trim();
         e.LastName = p.LastName!.Trim();
-        e.DocumentNumber = Opcional(p.DocumentNumber);
+        e.DocumentNumber = Documento.Normalizar(p.DocumentNumber); // solo dígitos: 4.192.420 y 4192420 son el mismo DNI
         e.Phone = Opcional(p.Phone);
         e.Position = Opcional(p.Position);
     }
 
     private static string? Opcional(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
 
-    /// <summary>Documento único si se carga (spec HU16, sección 7, Estimado). La tabla no tiene índice único, así que
-    /// se toma un candado de la transacción por documento: dos guardados simultáneos con el mismo documento se ordenan
-    /// y el segundo ve al primero (sin cambiar el esquema).</summary>
+    /// <summary>Repetido = mismo DNI (documento único si se carga; decisión de Ramiro 15/12). Los nombres repetidos se permiten: dos
+    /// personas pueden llamarse igual. La tabla no tiene índice único, así que se toma un candado de la transacción por documento:
+    /// dos guardados simultáneos con el mismo documento se ordenan y el segundo ve al primero (sin cambiar el esquema).</summary>
     private async Task<bool> EsRepetido(Empleado e, int? excepto)
     {
-        if (e.DocumentNumber is not null)
-        {
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.document_number:" + e.DocumentNumber}))");
-            if (await db.Empleados.AnyAsync(x => x.DocumentNumber == e.DocumentNumber && x.Id != excepto)) return true;
-        }
-        // Mismo nombre y apellido (sin importar mayúsculas): es la misma persona si alguna de las dos fichas no tiene documento
-        // con qué distinguirla. Con documentos distintos son personas distintas (Estimado, ver docs/historias/HU16).
-        var nombre = e.FirstName.Trim().ToLowerInvariant();
-        var apellido = e.LastName.Trim().ToLowerInvariant();
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.name:" + nombre + "|" + apellido}))");
-        var sinDocumento = e.DocumentNumber is null;
-        return await db.Empleados.AnyAsync(x => x.Id != excepto && x.FirstName.ToLower() == nombre && x.LastName.ToLower() == apellido
-            && (sinDocumento || x.DocumentNumber == null));
+        if (e.DocumentNumber is null) return false;
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"employees.document_number:" + e.DocumentNumber}))");
+        return await db.Empleados.AnyAsync(x => x.DocumentNumber == e.DocumentNumber && x.Id != excepto);
     }
 
     private static string Nombre(Empleado e) => $"{e.FirstName} {e.LastName}";
@@ -115,7 +105,7 @@ public class EmpleadoService(RupiDbContext db)
         ["position"] = e.Position
     };
 
-    private static Resultado Repetido() => new(409, new { mensaje = "El empleado ya existe" });
+    private static Resultado Repetido() => new(409, new { mensaje = "Ya existe un empleado con ese DNI" });
     private static Resultado NoExiste() => new(404, new { mensaje = "El empleado no existe" });
 
     private async Task Auditar(int userId, string accion, int registro, object detalle)
