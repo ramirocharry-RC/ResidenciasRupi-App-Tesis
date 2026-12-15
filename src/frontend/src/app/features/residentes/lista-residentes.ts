@@ -99,6 +99,7 @@ export class ListaResidentesService {
             </mat-form-field>
           </form>
         </div>
+        <div class="tabla">
         <table class="lista">
           <thead>
             <tr><th>Apellido</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Residencia</th><th>Habitación</th><th>Cama</th><th>Estado</th><th>Acciones</th></tr>
@@ -114,14 +115,17 @@ export class ListaResidentesService {
                 }
                 <td>{{ r.isActive ? 'Activo' : 'Inactivo' }}</td>
                 <td>
+                  <div class="acciones-fila">
                   @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirEdicion(r)">Editar</button> }
                   @if (puedeModificar() && r.isActive) { <button mat-button type="button" (click)="abrirBaja(r)">Dar de baja</button> }
                   <button mat-button type="button" (click)="abrirNotas(r)">Observaciones</button>
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+        </div>
         @if (bajaDe(); as b) {
           <section class="baja" aria-label="Dar de baja">
             @if (b.aviso) {
@@ -210,7 +214,11 @@ export class ListaResidentesService {
     .barra { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .buscar { flex: 1; max-width: 320px; }
     .buscar mat-form-field { width: 100%; }
+    /* La columna de contenido es angosta: los textos largos se parten, las acciones se apilan y, si aun así no entra, la tabla se desplaza sola. */
+    .tabla { overflow-x: auto; }
     .lista { width: 100%; margin-top: 12px; }
+    .lista td, .lista th { overflow-wrap: anywhere; }
+    .acciones-fila { display: flex; flex-direction: column; align-items: flex-start; }
     .inactivo { color: #777; }
     .observaciones { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
