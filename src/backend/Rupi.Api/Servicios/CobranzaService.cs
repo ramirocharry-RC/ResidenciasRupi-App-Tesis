@@ -63,4 +63,33 @@ public class CobranzaService(RupiDbContext db)
         await tx.CommitAsync();
         return new Resultado(201, new { id = m.Id, asientoId = asiento.Id, mensaje = $"Se registró la cobranza de {Pesos(importe)} de {residente.FirstName} {residente.LastName}" });
     }
+
+    /// <summary>Lo que necesita el formulario de cobranza y nada más: el residente (también uno dado de baja), la unidad de su cama actual, su saldo
+    /// (cargos menos pagos; positivo = debe, negativo = saldo a favor) y solo listas de lectura: unidades activas, operaciones de ingreso activas, monedas y cuentas bancarias activas.</summary>
+    public async Task<Resultado> Contexto(int residenteId)
+    {
+        var r = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == residenteId);
+        if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
+        var unidad = await (from a in db.AsignacionesDeCama.AsNoTracking()
+                            where a.ResidentId == residenteId && a.EndDate == null
+                            join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
+                            join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
+                            select (int?)h.BusinessUnitId).FirstOrDefaultAsync();
+        var asientos = db.AsientosCuentaResidente.AsNoTracking().Where(a => a.ResidentId == residenteId);
+        var cargos = await asientos.Where(a => a.EntryType == "cargo").SumAsync(a => (decimal?)a.Amount) ?? 0m;
+        var pagos = await asientos.Where(a => a.EntryType == "pago").SumAsync(a => (decimal?)a.Amount) ?? 0m;
+        var unidades = await db.Unidades.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new { u.Id, u.Name }).ToListAsync();
+        var operaciones = await (from o in db.OperacionesCaja.AsNoTracking()
+                                 join g in db.GruposOperacionCaja.AsNoTracking() on o.CashOperationGroupId equals g.Id
+                                 where o.IsActive && g.IsActive && g.IsIncome
+                                 orderby g.Name, o.Name, o.Id
+                                 select new { o.Id, o.Name, o.IsCash }).ToListAsync();
+        var monedas = await db.Monedas.AsNoTracking().OrderBy(m => m.Code).Select(m => new { m.Id, m.Code, m.Name }).ToListAsync();
+        var cuentas = await db.CuentasBancarias.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).ThenBy(c => c.Id).Select(c => new { c.Id, c.Name }).ToListAsync();
+        return new Resultado(200, new
+        {
+            residentId = r.Id, residentName = $"{r.FirstName} {r.LastName}", isActive = r.IsActive, businessUnitId = unidad, balance = cargos - pagos,
+            units = unidades, operations = operaciones, currencies = monedas, bankAccounts = cuentas
+        });
+    }
 }

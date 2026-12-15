@@ -29,3 +29,9 @@ Repartir la cobranza entre cuotas (HU07b2) y la pantalla.
 
 ## Preguntas abiertas
 Ninguna nueva. Sigue abierto, de otras historias, si la cuota del residente puede ser 0.
+
+## Pantalla (agregado 15/12)
+- Ruta `/cuotas/cobranza/:id` (módulo cuotas, permiso modificar). Se llega con «Registrar cobranza» en cada fila de la lista de Cuotas, con el período de esa cuota ya elegido.
+- `GET /api/residents/{id}/collections/context` (cuotas, ver) trae lo mínimo para el formulario: nombre del residente, unidad de su cama actual, saldo (cargos menos pagos: positivo debe, negativo a favor) y solo listas de lectura (unidades activas, operaciones de ingreso activas, monedas y cuentas bancarias activas). No abre configuración ni caja.
+- El formulario propone la unidad de la cama (si no hay cama la elige la persona), el peso y la fecha de hoy. Efectivo pide planilla; banco pide cuenta y deja la planilla opcional. El servidor vuelve a validar todo.
+- Al registrar: cartel con la acción y vuelta a Cuotas. Tests: `registrar-cobranza.spec.ts`, `CobranzaContextoTests` y `e2e/cuotas-cobranza.e2e.ts`.
