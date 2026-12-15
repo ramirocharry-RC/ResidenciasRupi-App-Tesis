@@ -118,6 +118,19 @@ describe('Modificar la ficha y cambiar de cama (HU06d)', () => {
     expect(c.form.controls.lastName.value).toBe('Pérez');
   });
 
+  it('un DNI repetido (409) se muestra junto al campo Documento y lo escrito no se pierde', async () => {
+    const msg = 'Ya existe un residente con ese DNI (Beto Previo)';
+    servidor((p) => p.metodo === 'PUT' ? { estado: 409, cuerpo: { mensaje: msg, errores: [{ campo: 'documentNumber', mensaje: msg }] } } : undefined);
+    const f = await abrir();
+    const c = f.componentInstance as EditarResidente;
+    c.form.patchValue({ documentNumber: '30111222', lastName: 'Pérez' });
+    f.detectChanges();
+    boton(f, 'Guardar ficha').click();
+    await estabilizar(f);
+    expect(c.form.controls.documentNumber.getError('servidor')).toBe(msg);
+    expect(c.form.controls.lastName.value).toBe('Pérez');
+  });
+
   it('cambiar de cama: elige residencia (solo residencias), ve las camas libres, y envía POST con la cama y la fecha de hoy', async () => {
     servidor();
     const f = await abrir();

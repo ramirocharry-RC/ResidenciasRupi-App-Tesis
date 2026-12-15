@@ -78,6 +78,8 @@ public class ResidenteService(RupiDbContext db)
         var r = await db.Residentes.FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return new Resultado(404, new { mensaje = "El residente no existe" });
         if (!r.IsActive) return new Resultado(409, new { mensaje = $"{r.FirstName} {r.LastName} está dado de baja: no se puede modificar su ficha" });
+        var documento = Limpio(p.DocumentNumber);
+        if (documento != r.DocumentNumber && await DocumentoRepetido(documento, id) is { } repetido) return repetido;
         var antes = Ficha(r);
         var cuotaAntes = r.MonthlyFeeAmount;
         var tupla = (r.FirstName, r.LastName, r.DocumentNumber, r.Phone, r.Email);
@@ -226,6 +228,8 @@ public class ResidenteService(RupiDbContext db)
         if (await db.AsignacionesDeCama.AnyAsync(a => a.BedId == camaId && a.EndDate == null))
             return Ocupada(cama, habitacion);
 
+        if (await DocumentoRepetido(Limpio(p.DocumentNumber), null) is { } repetido) return repetido;
+
         var r = new Residente
         {
             FirstName = p.FirstName!.Trim(), LastName = p.LastName!.Trim(), DocumentNumber = Limpio(p.DocumentNumber),
@@ -342,6 +346,24 @@ public class ResidenteService(RupiDbContext db)
 
     private static Resultado Ocupada(Cama c, Habitacion h) =>
         new(409, new { mensaje = $"{CamaOcupada} ({c.Number} de la habitación {h.Number}): elegí otra" });
+
+    /// <summary>DNI único (Ramiro 15/12, igual que empleados): compara el documento sin puntos, guiones ni espacios y sin distinguir mayúsculas,
+    /// contra todos los residentes (también los dados de baja). Toma un bloqueo por documento: dos altas simultáneas no se pisan. Sin documento no hay repetido.</summary>
+    private async Task<Resultado?> DocumentoRepetido(string? documento, int? exceptoId)
+    {
+        if (documento is null) return null;
+        var clave = System.Text.RegularExpressions.Regex.Replace(documento, @"[.\-\s]", "").ToUpperInvariant();
+        if (clave.Length == 0) return null;
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"residents.document_number:" + clave}))");
+        var otro = (await db.Database.SqlQuery<OtroResidente>($@"SELECT first_name AS ""Nombre"", last_name AS ""Apellido"", is_active AS ""Activo""
+            FROM residents WHERE document_number IS NOT NULL AND id <> {exceptoId ?? 0}
+              AND upper(regexp_replace(document_number, '[.\-\s]', '', 'g')) = {clave} ORDER BY id LIMIT 1").ToListAsync()).FirstOrDefault();
+        if (otro is null) return null;
+        var mensaje = $"Ya existe un residente con ese DNI ({otro.Nombre} {otro.Apellido}{(otro.Activo ? "" : ", dado de baja")})";
+        return new Resultado(409, new { mensaje, errores = new[] { new { campo = "documentNumber", mensaje } } });
+    }
+
+    private sealed record OtroResidente(string Nombre, string Apellido, bool Activo);
 
     private static string? Limpio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

@@ -18,6 +18,7 @@
 - CA3 [borde]: Dado un campo obligatorio vacío, cuando se guarda, entonces se señala el campo.
 - CA4 [normal]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle.
 - CA5 [borde]: Dada un alta de residente, cuando se abre el listado de camas, entonces las camas ocupadas no aparecen; si se envía igual una cama ocupada, entonces se rechaza con el cartel "Esa cama está ocupada".
+- CA6 [error, agregado 15/12]: Dado un residente con el mismo DNI (sin puntos, guiones ni distinción de mayúsculas, incluso dado de baja), cuando se da de alta o se modifica otro, entonces se rechaza con 409 "Ya existe un residente con ese DNI" junto al campo Documento y no se crea ni cambia nada. Sin DNI no hay repetido; los nombres repetidos se permiten. Tests: `DniResidentesTests`, `alta-residente.spec.ts`, `editar-residente.spec.ts`.
 
 **3. Tabla de tests** (`src/backend/Rupi.Api.Tests/ResidentesTests.cs`, API real contra PostgreSQL real)
 
