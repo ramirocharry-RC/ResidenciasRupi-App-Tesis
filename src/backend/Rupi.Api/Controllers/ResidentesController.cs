@@ -13,6 +13,15 @@ public class ResidentesController(ResidenteService residentes, IValidator<AltaRe
 {
     public const string Modulo = "residentes";
 
+    /// <summary>HU06c: lista y búsqueda de residentes (módulo residentes, permiso ver).</summary>
+    [HttpGet, RequiereModulo(Modulo, Permiso.Ver)]
+    public async Task<IActionResult> Listar([FromQuery] string? pagina = null, [FromQuery] string? tamano = null, [FromQuery] string? buscar = null)
+    {
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        if (error is not null) return BadRequest(new { mensaje = error });
+        return Ok(await residentes.Listar(p, t, buscar));
+    }
+
     [HttpPost, RequiereModulo(Modulo, Permiso.Modificar)]
     public async Task<IActionResult> DarDeAlta(AltaResidenteRequest pedido)
     {

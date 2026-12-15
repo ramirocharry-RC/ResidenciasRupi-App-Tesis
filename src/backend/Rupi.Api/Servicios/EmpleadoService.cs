@@ -17,9 +17,9 @@ public class EmpleadoService(RupiDbContext db)
         IQueryable<Empleado> q = db.Empleados.AsNoTracking();
         var patron = Paginacion.Patron(buscar);
         if (patron is not null)
-            q = q.Where(e => EF.Functions.ILike(e.FirstName, patron) || EF.Functions.ILike(e.LastName, patron)
-                || EF.Functions.ILike(e.FirstName + " " + e.LastName, patron) || EF.Functions.ILike(e.LastName + " " + e.FirstName, patron)
-                || (e.DocumentNumber != null && EF.Functions.ILike(e.DocumentNumber, patron)));
+            q = q.Where(e => EF.Functions.ILike(EF.Functions.Unaccent(e.FirstName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(e.LastName), EF.Functions.Unaccent(patron), "\\")
+                || EF.Functions.ILike(EF.Functions.Unaccent(e.FirstName + " " + e.LastName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(e.LastName + " " + e.FirstName), EF.Functions.Unaccent(patron), "\\")
+                || (e.DocumentNumber != null && EF.Functions.ILike(EF.Functions.Unaccent(e.DocumentNumber), EF.Functions.Unaccent(patron), "\\")));
         return Paginacion.Paginar(q.OrderBy(e => e.LastName).ThenBy(e => e.FirstName).ThenBy(e => e.Id), e => e, pagina, tamano);
     }
 

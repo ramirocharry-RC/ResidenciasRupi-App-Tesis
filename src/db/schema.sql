@@ -1,6 +1,9 @@
 -- BORRADOR de DDL generado desde el diccionario de datos del PDF vigente (oficial-h13). No ejecutado.
 -- Tipos y obligatoriedad: "Tipos y obligatoriedad" del documento. Las claves foráneas se agregan al final.
 
+-- Búsquedas sin tildes (pena encuentra Peña): extensión de PostgreSQL disponible también en Neon (ADR-011).
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
 CREATE TABLE users (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_name varchar(50) NOT NULL UNIQUE,

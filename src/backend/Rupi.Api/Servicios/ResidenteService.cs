@@ -17,6 +17,31 @@ public class ResidenteService(RupiDbContext db)
 
     private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
+    /// <summary>HU06c: lista paginada con búsqueda por nombre, apellido o documento (con o sin puntos) y su cama vigente.</summary>
+    public Task<ListaPaginada<ResidenteFila>> Listar(int pagina, int tamano, string? buscar)
+    {
+        IQueryable<Residente> q = db.Residentes.AsNoTracking();
+        var patron = Paginacion.Patron(buscar);
+        if (patron is not null)
+        {
+            var digitos = new string((buscar ?? "").Where(char.IsDigit).ToArray());
+            var patronDigitos = digitos.Length > 0 ? "%" + digitos + "%" : null;
+            q = q.Where(r => EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName), EF.Functions.Unaccent(patron), "\\")
+                || EF.Functions.ILike(EF.Functions.Unaccent(r.FirstName + " " + r.LastName), EF.Functions.Unaccent(patron), "\\") || EF.Functions.ILike(EF.Functions.Unaccent(r.LastName + " " + r.FirstName), EF.Functions.Unaccent(patron), "\\")
+                || (r.DocumentNumber != null && (EF.Functions.ILike(EF.Functions.Unaccent(r.DocumentNumber), EF.Functions.Unaccent(patron), "\\")
+                    || (patronDigitos != null && EF.Functions.ILike(EF.Functions.Unaccent(r.DocumentNumber.Replace(".", "").Replace("-", "").Replace(" ", "")), patronDigitos, "\\")))));
+        }
+        var filas = from r in q
+                    from a in db.AsignacionesDeCama.Where(x => x.ResidentId == r.Id && x.EndDate == null).DefaultIfEmpty()
+                    from c in db.Camas.Where(x => a != null && x.Id == a.BedId).DefaultIfEmpty()
+                    from h in db.Habitaciones.Where(x => c != null && x.Id == c.RoomId).DefaultIfEmpty()
+                    from u in db.Unidades.Where(x => h != null && x.Id == h.BusinessUnitId).DefaultIfEmpty()
+                    orderby r.LastName, r.FirstName, r.Id
+                    select new ResidenteFila(r.Id, r.FirstName, r.LastName, r.DocumentNumber, r.Phone, r.IsActive,
+                        u == null ? null : u.Name, h == null ? null : h.Number, c == null ? null : c.Number);
+        return Paginacion.Paginar((IOrderedQueryable<ResidenteFila>)filas, f => f, pagina, tamano);
+    }
+
     public async Task<Resultado> DarDeAlta(int actorId, AltaResidenteRequest p)
     {
         var camaId = p.BedId!.Value;
@@ -162,3 +187,6 @@ public class ResidenteService(RupiDbContext db)
 
     private static string? Limpio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }
+
+public record ResidenteFila(int Id, string FirstName, string LastName, string? DocumentNumber, string? Phone, bool IsActive,
+    string? UnitName, string? RoomNumber, string? BedNumber);

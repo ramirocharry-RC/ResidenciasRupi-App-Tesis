@@ -17,7 +17,7 @@ describe('Rutas de la aplicación', () => {
 
   it('hay una ruta por pantalla del mapa de navegación, cada una con su guarda', () => {
     const paths = RUTAS.filter((r) => r.path !== '**').map((r) => r.path);
-    expect(paths).toEqual(['', 'usuarios', 'residencias', 'habitaciones', 'residentes/alta', 'reservas', 'caja', 'impuestos', 'empleados', 'configuracion', 'historial']);
+    expect(paths).toEqual(['', 'usuarios', 'residencias', 'habitaciones', 'residentes', 'residentes/alta', 'reservas', 'caja', 'impuestos', 'empleados', 'configuracion', 'historial']);
     for (const r of RUTAS.filter((x) => x.path && x.path !== '**')) expect(r.canActivate?.length, r.path).toBe(1);
     expect(RUTAS.every((r) => !r.title || typeof r.title === 'string')).toBe(true);
   });
