@@ -20,6 +20,7 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
     public DbSet<CuotaMensual> CuotasMensuales => Set<CuotaMensual>();
     public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
     public DbSet<AsientoCuentaResidente> AsientosCuentaResidente => Set<AsientoCuentaResidente>();
+    public DbSet<AplicacionPago> AplicacionesPago => Set<AplicacionPago>();
     public DbSet<Habitacion> Habitaciones => Set<Habitacion>();
     public DbSet<Cama> Camas => Set<Cama>();
     public DbSet<AsignacionDeCama> AsignacionesDeCama => Set<AsignacionDeCama>();
@@ -42,6 +43,7 @@ public class RupiDbContext(DbContextOptions<RupiDbContext> opciones) : DbContext
         b.Entity<ImpuestoServicio>().ToTable("tax_services");
         b.Entity<CargoImpuesto>().ToTable("tax_service_charges");
         b.Entity<CuotaMensual>().ToTable("monthly_fees").Property(x => x.Amount).HasPrecision(12, 2);
+        b.Entity<AplicacionPago>().ToTable("payment_applications").Property(x => x.AppliedAmount).HasPrecision(12, 2);
         b.Entity<MovimientoCaja>().ToTable("cash_movements").Property(x => x.Amount).HasPrecision(12, 2);
         b.Entity<MovimientoCaja>().Property(x => x.VoidedAt).HasColumnType("timestamp without time zone");
         b.Entity<AsientoCuentaResidente>().ToTable("resident_account_entries").Property(x => x.Amount).HasPrecision(12, 2);

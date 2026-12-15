@@ -27,3 +27,31 @@ public class CobranzaValidator : AbstractValidator<CobranzaRequest>
         RuleFor(x => x.Observations).Must(t => t is null || t.Trim().Length <= 500).WithMessage("Las observaciones admiten hasta 500 caracteres");
     }
 }
+
+/// <summary>HU07b2: una cuota y el importe que se le quiere aplicar de la cobranza.</summary>
+public record AplicacionCuotaRequest(int? MonthlyFeeId, decimal? Amount);
+
+/// <summary>HU07b2: cuerpo de aplicar una cobranza a cuotas. La aplicación automática no existe: la persona elige cuotas e importes.</summary>
+public record AplicarCobranzaRequest(List<AplicacionCuotaRequest?>? Applications);
+
+public class AplicarCobranzaValidator : AbstractValidator<AplicarCobranzaRequest>
+{
+    public const int MaximoDeCuotas = 100;
+
+    public AplicarCobranzaValidator()
+    {
+        RuleFor(x => x.Applications).NotNull().WithMessage("Elegí al menos una cuota")
+            .Must(l => l is null || l.Count > 0).WithMessage("Elegí al menos una cuota")
+            .Must(l => l is null || l.Count <= MaximoDeCuotas).WithMessage($"Se pueden aplicar hasta {MaximoDeCuotas} cuotas por vez")
+            .Must(l => l is null || l.All(a => a is not null)).WithMessage("Cada aplicación necesita la cuota y el importe")
+            .Must(l => l is null || l.Where(a => a?.MonthlyFeeId is not null).Select(a => a!.MonthlyFeeId).Distinct().Count() == l.Count(a => a?.MonthlyFeeId is not null))
+                .WithMessage("No se puede repetir una cuota en el mismo pedido");
+        RuleForEach(x => x.Applications).Where(a => a is not null).ChildRules(a =>
+        {
+            a.RuleFor(x => x!.MonthlyFeeId).NotNull().GreaterThan(0).WithMessage("La cuota es obligatoria");
+            a.RuleFor(x => x!.Amount).NotNull().WithMessage("El importe es obligatorio")
+                .GreaterThan(0).WithMessage("El importe debe ser mayor que cero")
+                .PrecisionScale(12, 2, true).WithMessage("El importe admite hasta 10 enteros y 2 decimales");
+        });
+    }
+}

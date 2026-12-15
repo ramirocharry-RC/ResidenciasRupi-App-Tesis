@@ -48,6 +48,7 @@ No son historias las tareas técnicas (repositorio, CI, esqueleto, base de datos
 | E3 Cobranzas y cuentas corrientes | F3.1 Cuotas | HU02b Actualizar cuotas en bloque | 5 | Must | S5 | CU22 |
 | E3 Cobranzas y cuentas corrientes | F3.2 Cobranza | HU07b1 Registrar cobranza | 5 | Must | S4 | CU19 |
 | E3 Cobranzas y cuentas corrientes | F3.2 Cobranza | HU07b2 Aplicar cobranza a cuotas | 5 | Must | S4 | CU40 |
+| E3 Cobranzas y cuentas corrientes | F3.2 Cobranza | HU07b3 Deshacer aplicación de cobranza | 3 | Should | Reserva | CU40 |
 | E3 Cobranzas y cuentas corrientes | F3.2 Cobranza | HU15 Descuentos e intereses a mano | 3 | Should | Reserva | CU20 |
 | E3 Cobranzas y cuentas corrientes | F3.3 Cuenta corriente | HU07c1 Consultar cuenta corriente | 3 | Must | S4 | CU23 |
 | E3 Cobranzas y cuentas corrientes | F3.3 Cuenta corriente | HU07c2 Crédito o débito manual | 3 | Should | Reserva | CU41 |
