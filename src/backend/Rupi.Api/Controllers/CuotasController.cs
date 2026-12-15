@@ -13,6 +13,18 @@ public class CuotasController(CuotaService cuotas, IValidator<GenerarCuotasReque
 {
     private const string Modulo = "cuotas";
 
+    /// <summary>Cuotas de un mes con el nombre del residente. `period` es obligatorio (cualquier día del mes sirve, años 2000 a 2100).</summary>
+    [HttpGet, RequiereModulo(Modulo, Permiso.Ver)]
+    public async Task<IActionResult> Listar([FromQuery] string? period = null, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null, [FromQuery] string? buscar = null)
+    {
+        if (!DateOnly.TryParseExact(period, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var mes))
+            return BadRequest(new { mensaje = string.IsNullOrWhiteSpace(period) ? "El período es obligatorio" : "El período no tiene un formato válido (aaaa-mm-dd)" });
+        if (mes.Year < 2000 || mes.Year > 2100) return BadRequest(new { mensaje = "El período debe estar entre los años 2000 y 2100" });
+        var (p, t, error) = Paginacion.Leer(pagina, tamano);
+        if (error is not null) return BadRequest(new { mensaje = error });
+        return Ok(await cuotas.Listar(mes, p, t, buscar));
+    }
+
     [HttpPost("generate"), RequiereModulo(Modulo, Permiso.Modificar)]
     public async Task<IActionResult> Generar(GenerarCuotasRequest? pedido)
     {
