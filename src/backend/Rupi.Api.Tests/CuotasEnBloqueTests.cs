@@ -1,0 +1,217 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Rupi.Api.Tests.Support;
+
+namespace Rupi.Api.Tests;
+
+/// <summary>HU02b (actualizar cuotas en bloque): listado previo (CA4) y confirmación (CA1 a CA3, CA5). Datos de la spec: 5 residentes en 300 y 2 en 350.</summary>
+public class CuotasEnBloqueTests : IDisposable
+{
+    private readonly RupiFactory _f;
+    private readonly int _hab;
+    private int _camas, _n;
+
+    public CuotasEnBloqueTests()
+    {
+        RupiFactory.ReiniciarBase();
+        _f = new RupiFactory();
+        var u = RupiFactory.Escalar<int>("INSERT INTO business_units(name,unit_type,is_active) VALUES ('Residencia demo bloque','residencia',true) RETURNING id");
+        _hab = RupiFactory.Escalar<int>($"INSERT INTO rooms(business_unit_id,number,room_type,gender) VALUES ({u},'H1','cuadruple','femenino') RETURNING id");
+    }
+
+    public void Dispose() => _f.Dispose();
+
+    private Task<HttpClient> Admin() => _f.ClienteConSesion(RupiFactory.AdminUser, RupiFactory.AdminPass);
+
+    private int Residente(decimal cuota, bool activo = true, bool conCama = true)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var r = RupiFactory.Escalar<int>($"INSERT INTO residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Res{++_n}','Demo',{cuota.ToString(inv)},{(activo ? "true" : "false")}) RETURNING id");
+        if (conCama)
+        {
+            var cama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({_hab},'C{++_camas}',true) RETURNING id");
+            RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date,end_date) VALUES ({r},{cama},'2027-01-01',{(activo ? "NULL" : "'2027-02-01'")}) RETURNING id");
+        }
+        return r;
+    }
+
+    /// <summary>Datos de la spec: 5 activos en 300, 2 activos en 350, 1 inactivo en 300.</summary>
+    private void DatosDeLaSpec()
+    {
+        for (var i = 0; i < 5; i++) Residente(300m);
+        for (var i = 0; i < 2; i++) Residente(350m);
+        Residente(300m, activo: false);
+    }
+
+    private static object Pedido(decimal actual = 300m, decimal nuevo = 310m, int? esperados = 5) => new { currentAmount = actual, newAmount = nuevo, expectedCount = esperados };
+    private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
+    private static int Con(decimal cuota, bool activos = true) => RupiFactory.Escalar<int>(
+        $"SELECT count(*) FROM residents WHERE monthly_fee_amount={cuota.ToString(System.Globalization.CultureInfo.InvariantCulture)} AND is_active={(activos ? "true" : "false")}");
+
+    // CA4 [normal] T-HU02b-4: el listado previo muestra solo los residentes activos con ese valor.
+    [Fact]
+    public async Task HU02b_ListadoPrevio_FiltroValor_MuestraResidentesActivosAfectadosConSuCuotaActual()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var j = await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300"));
+        Assert.Equal(5, j.GetProperty("total").GetInt32());
+        var items = j.GetProperty("items");
+        Assert.Equal(5, items.GetArrayLength());
+        foreach (var i in items.EnumerateArray())
+        {
+            Assert.Equal(300m, i.GetProperty("monthlyFeeAmount").GetDecimal());
+            Assert.StartsWith("Demo, Res", i.GetProperty("residentName").GetString());
+            Assert.True(i.GetProperty("id").GetInt32() > 0);
+        }
+        Assert.Equal(2, (await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=350"))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=999"))).GetProperty("total").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?currentAmount=")]
+    [InlineData("?currentAmount=abc")]
+    [InlineData("?currentAmount=-1")]
+    [InlineData("?currentAmount=10000000000")]
+    [InlineData("?currentAmount=1.555")]
+    public async Task HU02b_ListadoPrevio_ValorActualFaltanteOInvalido_400(string consulta)
+    {
+        var admin = await Admin();
+        var r = await admin.GetAsync("/api/residents/fee-bulk-update/preview" + consulta);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.False(string.IsNullOrWhiteSpace((await Json(r)).GetProperty("mensaje").GetString()));
+    }
+
+    // CA1 [normal] T-HU02b-1: se confirma subir de 300 a 310 y todos los activos de 300 pasan a 310; los demás no cambian.
+    [Fact]
+    public async Task HU02b_ConfirmaSubir310_FiltroValorEjemplo300_TodasLasCuotasDeEseValor()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await Json(r);
+        Assert.Equal(5, j.GetProperty("actualizados").GetInt32());
+        Assert.Contains("5 residentes", j.GetProperty("mensaje").GetString());
+        Assert.Contains("300,00", j.GetProperty("mensaje").GetString());
+        Assert.Contains("310,00", j.GetProperty("mensaje").GetString());
+        Assert.Equal(5, Con(310m));
+        Assert.Equal(0, Con(300m));               // ya no quedan activos en 300
+        Assert.Equal(1, Con(300m, activos: false)); // el inactivo conserva su valor
+        Assert.Equal(2, Con(350m));
+    }
+
+    // CA2 [borde] T-HU02b-2: las cuotas ya generadas (cobradas o pendientes) no cambian; solo rige para las futuras.
+    [Fact]
+    public async Task HU02b_Confirma_CuotaYaCobrada_NoCambia()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        RupiFactory.Escalar<int>("UPDATE monthly_fees SET status='pagada' WHERE id=(SELECT min(id) FROM monthly_fees) RETURNING id");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido())).StatusCode);
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=300"));
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=310"));
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE status='pagada'"));
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-04-01" });
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-04-01' AND amount=310"));
+    }
+
+    // CA3 [error] T-HU02b-3: un valor nuevo menor o igual a cero (o inválido) se rechaza y no cambia nada.
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-5")]
+    [InlineData("10000000000")]
+    [InlineData("310.555")]
+    public async Task HU02b_Intenta_ValorInvalidoMenorIgual_Rechaza(string nuevo)
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: decimal.Parse(nuevo, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("newAmount", (await Json(r)).GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal(5, Con(300m));
+    }
+
+    [Fact]
+    public async Task HU02b_ValorNuevoIgualAlActual_400_YFaltaElValorActual_400()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 300m))).StatusCode);
+        var sinActual = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { newAmount = 310m, expectedCount = 5 });
+        Assert.Equal(HttpStatusCode.BadRequest, sinActual.StatusCode);
+        Assert.Equal("currentAmount", (await Json(sinActual)).GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal(5, Con(300m));
+    }
+
+    // Confirmación previa: sin la cantidad que se vio en el listado no se actualiza; si la lista cambió, tampoco.
+    [Fact]
+    public async Task HU02b_SinConfirmarLaCantidad_400_YSiLaListaCambio_409_SinTocarNada()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var sin = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { currentAmount = 300m, newAmount = 310m });
+        Assert.Equal(HttpStatusCode.BadRequest, sin.StatusCode);
+        Assert.Equal("expectedCount", (await Json(sin)).GetProperty("errores")[0].GetProperty("campo").GetString());
+        var cambio = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(esperados: 4));
+        Assert.Equal(HttpStatusCode.Conflict, cambio.StatusCode);
+        Assert.Contains("cambió", (await Json(cambio)).GetProperty("mensaje").GetString());
+        Assert.Equal(5, Con(300m));
+    }
+
+    [Fact]
+    public async Task HU02b_NingunResidenteConEseValor_409()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 999m, esperados: 0));
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Contains("No hay residentes activos", (await Json(r)).GetProperty("mensaje").GetString());
+    }
+
+    // CA5 [normal] T-HU02b-5: cartel con la acción y un registro en el historial por residente, con el antes y el después.
+    [Fact]
+    public async Task HU02b_Completa_Actualizacion_EscribeUnRegistroPorResidenteConAntesYDespues()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='residents' AND action='modificar'"));
+        var detalle = RupiFactory.Escalar<string>("SELECT detail::text FROM audit_log WHERE table_name='residents' AND action='modificar' ORDER BY id LIMIT 1");
+        Assert.Contains("300", detalle);
+        Assert.Contains("310", detalle);
+        Assert.Contains("lote", detalle);
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='residents' AND business_unit_id IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task HU02b_DosActualizacionesSimultaneas_UnaAplicaYLaOtraRecibe409()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var rs = await Task.WhenAll(admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 310m)), admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 320m)));
+        Assert.Equal(1, rs.Count(x => x.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(1, rs.Count(x => x.StatusCode == HttpStatusCode.Conflict));
+        Assert.Equal(0, Con(300m));
+        Assert.Equal(5, Con(310m) + Con(320m));
+    }
+
+    [Fact]
+    public async Task HU02b_ConSoloPermisoVer_ListaPeroNoActualiza_SinPermisoDa403_SinSesionDa401()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var id = await _f.CrearUsuario(admin, "lector_bloque", "ClaveDePrueba-2026");
+        await _f.Permisos(admin, id, "cuotas", true, false);
+        var ver = await _f.ClienteConSesion("lector_bloque", "ClaveDePrueba-2026");
+        Assert.Equal(HttpStatusCode.OK, (await ver.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ver.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido())).StatusCode);
+        Assert.Equal(5, Con(300m));
+        await _f.Permisos(admin, id, "cuotas", false, false);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ver.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300")).StatusCode);
+    }
+}
