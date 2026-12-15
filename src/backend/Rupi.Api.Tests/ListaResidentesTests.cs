@@ -38,6 +38,35 @@ public class ListaResidentesTests : IDisposable
     private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
     private static List<string> Apellidos(JsonElement j) => j.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("lastName").GetString()!).ToList();
 
+    // Hallazgo B2 del Probador: un texto con letras no se toma como documento por los dígitos que tenga.
+    [Theory]
+    [InlineData("UiSin2")]
+    [InlineData("Ana2")]
+    [InlineData("a1")]
+    [InlineData("DOC 30111222 x")]
+    public async Task Busca_TextoConLetrasYDigitos_NoTraeResidentesPorLosDigitos(string texto)
+    {
+        var admin = await Admin();
+        Residente("Beto", "Prueba", "30111222");
+        Residente("Carla", "Otra", "40222333");
+        var j = await Json(await admin.GetAsync($"/api/residents?buscar={Uri.EscapeDataString(texto)}"));
+        Assert.Equal(0, j.GetProperty("total").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("30111222")]
+    [InlineData("30.111.222")]
+    [InlineData("30-111")]
+    [InlineData("111 222")]
+    public async Task Busca_TextoSoloNumerico_SigueEncontrandoPorDocumentoConOSinPuntos(string texto)
+    {
+        var admin = await Admin();
+        Residente("Beto", "Prueba", "30.111.222");
+        Residente("Carla", "Otra", "40222333");
+        var j = await Json(await admin.GetAsync($"/api/residents?buscar={Uri.EscapeDataString(texto)}"));
+        Assert.Equal(new List<string> { "Prueba" }, Apellidos(j));
+    }
+
     // CA1 [normal]: Dado un texto, cuando se busca, entonces se filtran los residentes.
     [Fact]
     public async Task HU06c_Busca_Texto_FiltranResidentes()
