@@ -101,6 +101,8 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+// Una base que ya existe no corre schema.sql: se la pone al día antes de atender pedidos (falla con un mensaje claro si no puede).
+await Migraciones.Aplicar(builder.Configuration.GetConnectionString("Rupi"));
 if (confiarEnProxy) app.UseForwardedHeaders();
 
 // Encabezados de seguridad en TODA respuesta (también errores y 404): hallazgos de OWASP ZAP y buenas prácticas OWASP.

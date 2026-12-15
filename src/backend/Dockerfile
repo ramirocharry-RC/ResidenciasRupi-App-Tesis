@@ -4,6 +4,8 @@ WORKDIR /src
 COPY src/backend/Rupi.Api/Rupi.Api.csproj Rupi.Api/
 RUN dotnet restore Rupi.Api/Rupi.Api.csproj
 COPY src/backend/Rupi.Api/ Rupi.Api/
+# Las migraciones de la base (ADR-011) van incrustadas en la API: el csproj las busca en ../../db/migraciones.
+COPY src/db/migraciones/ /db/migraciones/
 RUN dotnet publish Rupi.Api/Rupi.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
