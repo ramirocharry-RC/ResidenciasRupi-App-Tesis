@@ -221,8 +221,9 @@ export class ListaResidentesService {
     .lista td { overflow-wrap: anywhere; }
     /* Los encabezados no se parten en medio de una palabra: fijan el ancho mínimo de cada columna. */
     .lista th { white-space: nowrap; overflow-wrap: normal; }
-    .acciones-fila { display: flex; flex-direction: column; align-items: flex-start; }
-    .acciones-fila button { white-space: nowrap; min-width: 0; padding: 0 8px; }
+    .acciones-fila { display: flex; flex-flow: row wrap; align-items: center; max-width: 150px; }
+    .lista td:nth-last-child(2) { white-space: nowrap; }
+    .acciones-fila button { white-space: nowrap; min-width: 0; padding: 0 6px; height: 28px; line-height: 28px; font-size: 13px; }
     .inactivo { color: #777; }
     .observaciones { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
     .formulario { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
