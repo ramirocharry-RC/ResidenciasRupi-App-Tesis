@@ -113,9 +113,41 @@ public class EmpleadosTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, cambio.StatusCode);
         Assert.Equal("30999888", RupiFactory.Escalar<string>($"SELECT document_number FROM employees WHERE id={idOtro}"));
 
-        // Sin documento no hay con qué comparar: dos fichas sin documento se aceptan.
+    }
+
+    // Repetido también = mismo nombre y apellido (sin importar mayúsculas ni espacios) cuando falta el documento en alguna de las
+    // dos fichas: sin documento no hay otra forma de distinguirlas. Con documentos distintos son personas distintas (Estimado).
+    [Fact]
+    public async Task HU16_Guarda_MismoNombreSinDocumento_Rechaza()
+    {
+        var admin = await Admin();
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento" })).StatusCode);
+        var repetido = await admin.PostAsJsonAsync("/api/empleados", new { firstName = "  sin ", lastName = "DOCUMENTO" });
+        Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
+        Assert.Contains("El empleado ya existe", await repetido.Content.ReadAsStringAsync());
+        // Con un documento cargado en la nueva ficha, la que no tiene documento sigue contando como posible repetida.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Sin", lastName = "Documento", documentNumber = "31000111" })).StatusCode);
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM employees WHERE lower(first_name)='sin'"));
+    }
+
+    [Fact]
+    public async Task HU16_Guarda_MismoNombreConDocumentosDistintos_SonPersonasDistintas()
+    {
+        var admin = await Admin();
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Juan", lastName = "Perez", documentNumber = "20111111" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Juan", lastName = "Perez", documentNumber = "20222222" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task HU16_Modifica_PonerleElNombreDeOtraFichaSinDocumento_Rechaza()
+    {
+        var admin = await Admin();
+        await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Ana", lastName = "Sinnumero" });
+        var id = await Id(await admin.PostAsJsonAsync("/api/empleados", new { firstName = "Beto", lastName = "Otro" }));
+        var r = await admin.PutAsJsonAsync($"/api/empleados/{id}", new { firstName = "ana", lastName = "Sinnumero" });
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        // Una ficha puede guardarse sin cambiar su propio nombre.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/empleados/{id}", new { firstName = "Beto", lastName = "Otro", position = "Limpieza" })).StatusCode);
     }
 
     // CA3 [borde]: Dado un campo obligatorio vacío, cuando se guarda, entonces se señala el campo.
