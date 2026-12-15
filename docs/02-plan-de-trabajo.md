@@ -7,8 +7,8 @@ Rótulo: TODOS los puntos, capacidades y fechas de sprint de este plan son ESTIM
 - Stack: Angular, C# ASP.NET Core (.NET 10), PostgreSQL, sin costo de hosting.
 - Equipo: 3 integrantes. Entrega de la app: fin de desarrollo en marzo de 2027, abril como colchón de pruebas, Seguimiento y control y entrega.
 
-## 2. Decisión de calendario (para Ramiro)
-El PDF fija Implementación del 05/11/2026 al 05/03/2027 con 8 sprints de 14 días, pero hoy es 06/12 y el repositorio se creó el 06/12: los sprints desde el 05/11 ya pasaron sin trabajo en el repo. Propongo **re-fechar** desde el 07/12 (opción B, recomendada):
+## 2. Decisión de calendario (aprobada por Ramiro el 15/12/2026: opción B)
+El PDF fija Implementación del 05/11/2026 al 05/03/2027 con 8 sprints de 14 días, pero hoy es 06/12 y el repositorio se creó el 06/12: los sprints desde el 05/11 ya pasaron sin trabajo en el repo. Ramiro aprobó **re-fechar** desde el 07/12 con cierre de Implementación el 14/03/2027 (opción B):
 
 | Sprint | Desde | Hasta | Foco |
 |---|---|---|---|
@@ -105,4 +105,4 @@ Ya hechos el 06/12 (h5): I-01, I-03 a I-07, I-09, I-12, M-02, M-04 a M-06.
 | Cambio de calendario respecto del PDF | Media | Bajo | Decisión de Ramiro (sección 2) |
 
 ## 9. Decisiones que necesito de Ramiro
-1. ¿Aprobás la opción B (re-fechar desde 07/12, fin de desarrollo el 14/03)? 2. ¿Quién valida por parte de Rupi? 3. OK para crear issues y proteger `main` (siguen pendientes).
+1. Resuelta (15/12/2026): opción B, Implementación del 07/12/2026 al 14/03/2027. 2. ¿Quién valida por parte de Rupi? 3. OK para crear issues y proteger `main` (siguen pendientes).
