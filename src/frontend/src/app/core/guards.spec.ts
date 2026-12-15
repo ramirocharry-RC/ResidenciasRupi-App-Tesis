@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from './auth.service';
-import { guardaAdministrador, guardaModulo, guardaSesion } from './guards';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { guardaAdministrador, guardaModulo, guardaPaginaInexistente, guardaSesion } from './guards';
 
 describe('guardas de ruta', () => {
   const ruta = {} as ActivatedRouteSnapshot;
@@ -54,5 +55,41 @@ describe('guardas de ruta', () => {
     expect(auth.puede('caja', 'ver')).toBe(true);
     expect(auth.puede('caja', 'modificar')).toBe(false);
     expect(auth.puede('residentes', 'ver')).toBe(false);
+  });
+
+  describe('avisos', () => {
+    const textos = () => {
+      const abrir = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      return () => abrir.mock.calls.map((c) => c[0]);
+    };
+
+    it('con sesión pero sin permiso, vuelve al inicio con el aviso «No tenés permiso…»', () => {
+      sesion(false, [{ moduleCode: 'caja', canView: true, canModify: false }]);
+      const avisos = textos();
+      expect(ejecutar(guardaModulo('residencias', 'ver'))).toBeInstanceOf(UrlTree);
+      expect(ejecutar(guardaAdministrador)).toBeInstanceOf(UrlTree);
+      expect(avisos()).toEqual(['No tenés permiso para entrar a esa pantalla', 'No tenés permiso para entrar a esa pantalla']);
+    });
+
+    it('sin sesión no avisa (la pantalla ya muestra el inicio de sesión)', () => {
+      const avisos = textos();
+      ejecutar(guardaModulo('caja', 'ver'));
+      ejecutar(guardaAdministrador);
+      expect(avisos()).toEqual([]);
+    });
+
+    it('una ruta inexistente vuelve al inicio con el aviso «La página no existe» (con sesión)', () => {
+      sesion(true);
+      const avisos = textos();
+      const r = ejecutar(guardaPaginaInexistente);
+      expect(TestBed.inject(Router).serializeUrl(r as UrlTree)).toBe('/');
+      expect(avisos()).toEqual(['La página no existe']);
+    });
+
+    it('una ruta inexistente sin sesión vuelve al inicio sin avisos', () => {
+      const avisos = textos();
+      expect(ejecutar(guardaPaginaInexistente)).toBeInstanceOf(UrlTree);
+      expect(avisos()).toEqual([]);
+    });
   });
 });
