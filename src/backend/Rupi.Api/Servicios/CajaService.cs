@@ -74,6 +74,14 @@ public class CajaService(RupiDbContext db)
         m.Observations = Limpio(p.Observations);
     }
 
+    /// <summary>«Anulación » + el concepto del asiento original con la primera letra en minúscula (seña o cobranza), dentro de los 80 caracteres de la columna.</summary>
+    private static string ConceptoAnulacion(string original)
+    {
+        var c = original.Trim();
+        var texto = "Anulación " + (c.Length > 0 ? char.ToLowerInvariant(c[0]) + c[1..] : c);
+        return texto.Length <= 80 ? texto : texto[..80];
+    }
+
     private static string ConceptoSena(DateOnly fecha) => $"Seña reserva {fecha.Year}";
 
     public async Task<Resultado> Registrar(int actorId, MovimientoCajaRequest p)
@@ -110,13 +118,16 @@ public class CajaService(RupiDbContext db)
         var asiento = await db.AsientosCuentaResidente.FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
         var (error, d) = await Resolver(p, asiento?.ResidentId);
         if (error is not null) return error;
+        // Un movimiento que acredita a un residente (seña o cobranza) tiene que seguir siendo un ingreso.
+        if (asiento is not null && !d!.EsIngreso)
+            return Invalido("cashOperationId", "El movimiento acredita a un residente: tiene que seguir siendo un ingreso");
         var antes = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations };
         Copiar(p, d!, m);
         if (asiento is not null)
         {
             asiento.Amount = m.Amount;
             asiento.EntryDate = m.MovementDate;
-            asiento.Concept = ConceptoSena(m.MovementDate);
+            if (EsSena(d!.Operacion)) asiento.Concept = ConceptoSena(m.MovementDate); // la cobranza conserva su concepto «Cobranza cuota mm/aaaa»
         }
         await db.SaveChangesAsync();
         await Auditar(actorId, "modificar", m, new { antes, despues = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations } });
@@ -140,7 +151,7 @@ public class CajaService(RupiDbContext db)
             db.AsientosCuentaResidente.Add(new AsientoCuentaResidente
             {
                 ResidentId = asiento.ResidentId, CashMovementId = id, EntryDate = DateOnly.FromDateTime(DateTime.UtcNow),
-                Concept = $"Anulación {ConceptoSena(asiento.EntryDate).ToLower()}", EntryType = "cargo", Amount = asiento.Amount
+                Concept = ConceptoAnulacion(asiento.Concept), EntryType = "cargo", Amount = asiento.Amount
             });
         await db.SaveChangesAsync();
         await Auditar(actorId, "anular", m, new { m.Amount });

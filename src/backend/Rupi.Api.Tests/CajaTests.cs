@@ -246,6 +246,20 @@ public class CajaTests : IDisposable
             $"SELECT count(*) FROM resident_account_entries WHERE resident_id={residente} AND cash_movement_id={id} AND monthly_fee_id IS NULL AND entry_type='pago' AND amount=300 AND concept='Seña reserva 2026'"));
     }
 
+    // Anular una seña deja el cargo de reversión con el concepto de la seña (no cambia).
+    [Fact]
+    public async Task Sena_AnuladaDesdeCaja_ElCargoDeReversionConservaElConceptoDeSena()
+    {
+        var admin = await Admin();
+        var residente = RupiFactory.Escalar<int>("INSERT INTO residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Sena','Anulada',1000,true) RETURNING id");
+        var id = await Id(await admin.PostAsJsonAsync("/api/cash-movements", new
+        { businessUnitId = _unidad, cashOperationId = _sena, currencyId = _moneda, movementDate = "2026-12-10", amount = 300m,
+          receiptNumber = "78", observations = "Seña de prueba", residentId = residente }));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/cash-movements/{id}/void", null)).StatusCode);
+        Assert.Equal("Anulación seña reserva 2026", RupiFactory.Escalar<string>(
+            $"SELECT concept FROM resident_account_entries WHERE resident_id={residente} AND cash_movement_id={id} AND entry_type='cargo'"));
+    }
+
     // La pantalla de caja elige la unidad de gestión: quien tiene "ver" en caja puede listar las unidades (solo leer), pero no crear.
     [Fact]
     public async Task Caja_ConSoloVerEnCaja_PuedeListarUnidadesPeroNoCrearlas()
