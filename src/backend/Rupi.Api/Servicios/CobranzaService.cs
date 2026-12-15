@@ -93,6 +93,28 @@ public class CobranzaService(RupiDbContext db)
         });
     }
 
+    /// <summary>HU07b2, pantalla: la cobranza (importe, aplicado, restante) y las cuotas pendientes de su residente con su saldo (importe menos lo aplicado de cualquier
+    /// cobranza). Una cuota sin saldo (pagada o de importe 0) no se ofrece. Solo lectura.</summary>
+    public async Task<Resultado> ContextoAplicar(int movimientoId)
+    {
+        var m = await db.MovimientosCaja.AsNoTracking().FirstOrDefaultAsync(x => x.Id == movimientoId);
+        if (m is null) return new Resultado(404, new { mensaje = "La cobranza no existe" });
+        if (m.IsVoided) return new Resultado(409, new { mensaje = "La cobranza está anulada: no se puede aplicar" });
+        var esIngreso = await (from o in db.OperacionesCaja.AsNoTracking() where o.Id == m.CashOperationId
+                               join g in db.GruposOperacionCaja.AsNoTracking() on o.CashOperationGroupId equals g.Id select g.IsIncome).FirstOrDefaultAsync();
+        var asiento = await db.AsientosCuentaResidente.AsNoTracking().OrderBy(a => a.Id).FirstOrDefaultAsync(a => a.CashMovementId == m.Id && a.EntryType == "pago");
+        if (!esIngreso || asiento is null) return new Resultado(409, new { mensaje = "El movimiento no es una cobranza de un residente: no se puede aplicar a cuotas" });
+        var r = await db.Residentes.AsNoTracking().FirstAsync(x => x.Id == asiento.ResidentId);
+        var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).SumAsync(a => (decimal?)a.AppliedAmount) ?? 0m;
+        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(c => c.ResidentId == r.Id && c.Status == "pendiente").OrderBy(c => c.Period).ThenBy(c => c.Id).ToListAsync();
+        var ids = cuotas.Select(c => c.Id).ToArray();
+        var enCuotas = await db.AplicacionesPago.AsNoTracking().Where(a => ids.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
+            .Select(g => new { Id = g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Id, x => x.Total);
+        var fees = cuotas.Select(c => new { id = c.Id, concept = c.Concept, period = c.Period, dueDate = c.DueDate, amount = c.Amount, applied = enCuotas.GetValueOrDefault(c.Id),
+                balance = c.Amount - enCuotas.GetValueOrDefault(c.Id) }).Where(c => c.balance > 0).ToList();
+        return new Resultado(200, new { cashMovementId = m.Id, residentId = r.Id, residentName = $"{r.FirstName} {r.LastName}", amount = m.Amount, applied = aplicado, remaining = m.Amount - aplicado, fees });
+    }
+
     /// <summary>HU07b2: reparte una cobranza entre cuotas pendientes de su residente. De cada cuota se aplica como mucho su saldo (importe menos lo ya aplicado de
     /// cualquier cobranza); lo que sobra de la cobranza queda sin aplicar, a favor del residente, y se avisa. Una sola transacción: la fila de la cobranza y las cuotas
     /// se bloquean (cuotas en orden de id) para que dos pedidos simultáneos no apliquen de más. No crea asientos: el pago ya está en la cuenta corriente.</summary>
