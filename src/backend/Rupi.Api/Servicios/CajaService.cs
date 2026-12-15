@@ -127,7 +127,7 @@ public class CajaService(RupiDbContext db)
         {
             asiento.Amount = m.Amount;
             asiento.EntryDate = m.MovementDate;
-            if (EsSena(d.Operacion)) asiento.Concept = ConceptoSena(m.MovementDate); // la cobranza conserva su concepto «Cobranza cuota mm/aaaa»
+            if (EsSena(d!.Operacion)) asiento.Concept = ConceptoSena(m.MovementDate); // la cobranza conserva su concepto «Cobranza cuota mm/aaaa»
         }
         await db.SaveChangesAsync();
         await Auditar(actorId, "modificar", m, new { antes, despues = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations } });
