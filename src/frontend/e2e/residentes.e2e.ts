@@ -165,7 +165,7 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     // Un residente con textos largos (hasta los límites de la ficha) en la misma lista, para forzar el ancho.
     const libresB1 = await (await page.request.get(`/api/residents/available-beds?unitId=${unidadId}`)).json();
     const largo = await page.request.post('/api/residents', { headers: auth, data: {
-      firstName: 'Maximiliano Alejandro Sebastián', lastName: 'Fernández de la Torre y Villalobos Ibarra', documentNumber: 'DOC-E2E-LARGO-9999',
+      firstName: 'Maximiliano Alejandro Sebastián', lastName: 'Villalobosibarrademontenegroquirogafernandezdelatorre', documentNumber: 'DOC-E2E-LARGO-9999',
       phone: '+54 9 351 555-0101 (123456)', monthlyFeeAmount: 1000, bedId: libresB1.camas[0].id, startDate: '2027-03-01' } });
     expect(largo.status(), await largo.text()).toBe(201);
     await lista.getByLabel('Buscar por nombre o documento').fill('');
@@ -184,6 +184,12 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
       expect(caja!.x + caja!.width, `${nombre} dentro de la ventana`).toBeLessThanOrEqual(1280);
       // Y dentro de la tarjeta: lo que sobresale queda cortado por ella y el botón no se puede usar.
       expect(caja!.x + caja!.width, `${nombre} dentro de la tarjeta`).toBeLessThanOrEqual(tarjeta!.x + tarjeta!.width + 1);
+    }
+
+    // Menor del Probador: los encabezados no se parten en medio de una palabra ("Apelli-do").
+    for (const th of await lista.locator('table.lista th').all()) {
+      const ok = await th.evaluate((n) => n.scrollWidth <= n.clientWidth + 1 && (n as HTMLElement).getBoundingClientRect().height < 50);
+      expect(ok, `encabezado "${await th.innerText()}" en una sola línea y sin cortarse`).toBe(true);
     }
 
     await lista.getByLabel('Buscar por nombre o documento').fill('DOC-E2E-1');
