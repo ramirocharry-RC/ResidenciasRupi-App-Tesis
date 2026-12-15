@@ -249,7 +249,6 @@ export class Empleados implements OnInit {
     if (mio !== this.pedido) return;
     if (lista) {
       this.empleados.set(lista.items);
-      this.pagina.set(lista.pagina);
       this.total.set(lista.total);
       this.tamano.set(lista.tamano);
     }

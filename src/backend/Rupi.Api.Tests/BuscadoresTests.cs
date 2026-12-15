@@ -77,15 +77,16 @@ public class BuscadoresTests : IDisposable
     [InlineData("/api/residents")]
     [InlineData("/api/empleados")]
     [InlineData("/api/business-units")]
-    public async Task Lista_PaginaFueraDeRango_SeLimitaALaUltimaPagina(string ruta)
+    public async Task Lista_PaginaFueraDeRango_ResponderIgualQueTodasLasListas(string ruta)
     {
+        // Criterio del sistema (PaginacionTests): una página pasada del final es 200 con la lista vacía y el total real;
+        // un número de página imposible (0, negativo, enorme o no numérico) es 400.
         var admin = await Admin();
         for (var i = 0; i < 3; i++) { Residente("Ana", $"Apellido{i}"); Empleado("Ana", $"Apellido{i}"); Residencia($"Sede {i}"); }
         var j = await Json(admin, $"{ruta}?tamano=2&pagina=999");
-        Assert.Equal(2, j.GetProperty("pagina").GetInt32());
-        Assert.True(j.GetProperty("items").GetArrayLength() >= 1);
-        var vacia = await Json(admin, $"{ruta}?buscar=zzzz&pagina=5");
-        Assert.Equal(1, vacia.GetProperty("pagina").GetInt32());
-        Assert.Equal(0, vacia.GetProperty("total").GetInt32());
+        Assert.Equal(0, j.GetProperty("items").GetArrayLength());
+        Assert.True(j.GetProperty("total").GetInt32() >= 3);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await admin.GetAsync($"{ruta}?pagina=99999999")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await admin.GetAsync($"{ruta}?pagina=0")).StatusCode);
     }
 }

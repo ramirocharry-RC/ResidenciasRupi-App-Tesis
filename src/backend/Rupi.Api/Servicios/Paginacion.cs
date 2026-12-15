@@ -40,8 +40,6 @@ public static class Paginacion
         System.Linq.Expressions.Expression<Func<T, R>> proyeccion, int pagina, int tamano)
     {
         var total = await consulta.CountAsync();
-        // Una página más allá de la última se limita a la última (con 0 resultados, la 1): nunca una lista vacía engañosa.
-        pagina = Math.Min(pagina, Math.Max(1, (int)Math.Ceiling(total / (double)tamano)));
         var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).Select(proyeccion).ToListAsync();
         return new ListaPaginada<R>(items, total, pagina, tamano);
     }

@@ -127,7 +127,6 @@ export class ListaResidentes implements OnInit {
     if (mio !== this.pedido) return;
     if (lista) {
       this.residentes.set(lista.items);
-      this.pagina.set(lista.pagina);
       this.total.set(lista.total);
       this.tamano.set(lista.tamano);
     }
