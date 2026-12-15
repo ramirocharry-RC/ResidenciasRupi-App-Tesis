@@ -185,7 +185,7 @@ describe('ActualizarCuotas (HU02b)', () => {
     expect(el(f).textContent).toContain('Ingresá la cuota nueva');
     const casos: [string, string][] = [
       ['abc', 'solo números'], ['1,555', 'hasta 2 decimales'], ['10000000000', '9.999.999.999,99'],
-      ['0', 'mayor a 0'], ['300', 'igual al actual'],
+      ['0', 'mayor a 0'], ['-5', 'mayor a 0'], ['-0,5', 'mayor a 0'], ['300', 'igual al actual'],
     ];
     for (const [valor, texto] of casos) {
       escribir(f, 'newAmount', valor);
