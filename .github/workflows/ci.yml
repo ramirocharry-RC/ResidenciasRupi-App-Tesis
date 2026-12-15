@@ -7,7 +7,7 @@ jobs:
   reglas-y-docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Reglas de AGENTS.md (dinero, borrados, secretos)
         run: bash scripts/check-rules.sh
       - name: Prueba del control de reglas (un secreto plantado tiene que fallar)
@@ -29,7 +29,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env: {PGPASSWORD: test}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Esquema y datos de prueba cargan sin errores
         run: |
           psql -h localhost -U postgres -d rupi_test -v ON_ERROR_STOP=1 -f src/db/schema.sql
@@ -46,8 +46,8 @@ jobs:
     env:
       ConnectionStrings__Test: "Host=localhost;Port=5432;Database=rupi_test;Username=postgres;Password=test"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with: {dotnet-version: 10.0.x}
       - name: Compilar y probar (con cobertura)
         run: |
@@ -61,8 +61,8 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: {node-version: 22}
       - name: Lint, tests y build
         run: |
@@ -83,10 +83,10 @@ jobs:
       E2E_ADMIN_USER: admin_e2e
       E2E_ADMIN_PASSWORD: Admin-e2e-12345
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with: {dotnet-version: 10.0.x}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: {node-version: 22}
       - name: Cargar el esquema
         run: psql -h localhost -U postgres -d rupi_e2e -v ON_ERROR_STOP=1 -f src/db/schema.sql
@@ -116,7 +116,7 @@ jobs:
         # se verán la cookie de sesión y la clave del administrador de ESTE entorno de CI. Las dos son inventadas y efímeras
         # (la base y la API mueren con el job): sin secretos reales. Pendiente: fijar upload-artifact a un SHA con el resto de las actions.
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: traza-e2e
           path: |
@@ -130,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Levantar todo con docker compose
         env:
           ADMIN_PASSWORD: Admin-compose-12345   # inventada, solo para esta ejecución
