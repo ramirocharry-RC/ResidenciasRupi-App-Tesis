@@ -141,5 +141,25 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se registró la observación de Residente Demo E2E' })).toBeVisible();
     await expect(panel).toContainText('Debe la luz de noviembre');
     await expect(panel).toContainText('Deuda $ 150,50');
+
+    // HU06d: modificar la ficha y cambiar de cama (C1 a la C2 libre de la misma habitación).
+    await fila.getByRole('button', { name: 'Editar' }).click();
+    const ficha = lista.locator('app-editar-residente');
+    await expect(ficha).toContainText('Ficha de Residente Demo E2E');
+    await expect(ficha).toContainText('Cama actual: H1-C1');
+    await ficha.getByLabel('Teléfono').fill('351-555-0101');
+    await ficha.getByRole('button', { name: 'Guardar ficha' }).click();
+    await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se modificó la ficha de Residente Demo E2E' })).toBeVisible();
+    await ficha.getByRole('combobox', { name: 'Residencia' }).click();
+    await page.getByRole('option', { name: residencia }).click();
+    await ficha.getByRole('combobox', { name: 'Cama libre' }).click();
+    await page.getByRole('option', { name: 'H1-C2 (doble)' }).click();
+    await ficha.getByRole('button', { name: 'Cambiar de cama' }).click();
+    await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se cambió a Residente Demo E2E de la cama C1' })).toBeVisible();
+    await expect(ficha).toContainText('Cama actual: H1-C2');
+    // La C1 quedó libre: la disponibilidad de HU14 la marca libre y la C2 ocupada.
+    const d2 = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
+    const camas2 = ((await d2.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
+    expect(camas2).toEqual([expect.objectContaining({ numero: 'C1', estado: 'libre' }), expect.objectContaining({ numero: 'C2', estado: 'ocupada' })]);
   });
 });
