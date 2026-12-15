@@ -76,6 +76,12 @@ describe('App', () => {
     expect(abrir.mock.calls[1][2]?.duration).toBe(5000);
   });
 
+  it('el cartel aparece arriba: no tapa los campos de los formularios (sobre todo en el celular)', () => {
+    const abrir = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+    TestBed.inject(AuthService).mostrar({ tipo: 'ok', texto: 'Sesión iniciada: admin' });
+    expect(abrir.mock.calls[0][2]?.verticalPosition).toBe('top');
+  });
+
   it('sin conexión muestra un mensaje amable y no un error técnico', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
     try {

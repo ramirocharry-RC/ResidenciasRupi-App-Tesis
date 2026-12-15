@@ -25,6 +25,13 @@ test.describe('Sesión al recargar', () => {
     await expect(page.getByText('Administrador: acceso total.')).toBeVisible();
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0);
 
+    // La URL pedida se conserva: recargar estando en Usuarios vuelve a Usuarios, no al inicio.
+    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios', exact: true }).click();
+    await expect(page).toHaveURL(/\/usuarios$/);
+    await page.reload();
+    await expect(page).toHaveURL(/\/usuarios$/);
+    await expect(page.locator('app-usuarios')).toBeVisible();
+
     await page.getByRole('button', { name: 'Salir' }).click();
     await expect(page.getByLabel('Usuario', { exact: true })).toBeVisible();
     await page.reload();
