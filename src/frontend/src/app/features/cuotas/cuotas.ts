@@ -38,6 +38,7 @@ function conTexto(c: AbstractControl): ValidationErrors | null {
           </mat-form-field>
           @if (puedeModificar()) {
             <button mat-flat-button color="primary" type="button" [disabled]="generando() || !periodoValido()" (click)="generar()">Generar cuotas del mes</button>
+            <a mat-button routerLink="/cuotas/actualizar">Actualizar cuotas en bloque</a>
           }
         </form>
         @if (errorMes(); as e) { <p class="error" role="alert">{{ e }}</p> }

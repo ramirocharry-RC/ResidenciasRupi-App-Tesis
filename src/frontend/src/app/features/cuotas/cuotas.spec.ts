@@ -209,4 +209,16 @@ describe('Cuotas (HU07a, HU08)', () => {
     await estabilizar(f);
     expect(el(f).querySelector('.correccion')).toBeNull();
   });
+
+  it('con permiso de modificar hay un enlace a «Actualizar cuotas en bloque»; con solo ver no', async () => {
+    servidor();
+    const f = await abrir();
+    const enlace = () => Array.from(el(f).querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Actualizar cuotas en bloque');
+    expect(enlace()?.getAttribute('href')).toBe('/cuotas/actualizar');
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
+    servidor();
+    const g = await abrir(SOLO_VER);
+    expect(Array.from(el(g).querySelectorAll('a')).some((a) => a.textContent?.trim() === 'Actualizar cuotas en bloque')).toBe(false);
+  });
 });
