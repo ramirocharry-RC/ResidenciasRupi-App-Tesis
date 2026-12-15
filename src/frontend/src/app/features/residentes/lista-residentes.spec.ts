@@ -340,4 +340,113 @@ describe('Lista y búsqueda de residentes (HU06c)', () => {
       expect(el(f).querySelector('.observaciones')).toBeTruthy();
     });
   });
+  describe('Dar de baja (HU11)', () => {
+    const boton = (f: ComponentFixture<unknown>, texto: string) =>
+      Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement;
+    const abrirPanel = async (f: ComponentFixture<unknown>) => { boton(f, 'Dar de baja').click(); await estabilizar(f); };
+
+    it('solo los residentes activos y con permiso de modificar tienen «Dar de baja»; el inactivo y el lector no', async () => {
+      servidor();
+      const f = await abrir();
+      const beto = filas(f).find((x) => x.textContent?.includes('Prueba'))!;
+      const ana = filas(f).find((x) => x.textContent?.includes('Demo'))!;
+      expect(Array.from(beto.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Dar de baja')).toBe(false);
+      expect(Array.from(ana.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Dar de baja')).toBe(true);
+      const solo: Sesion = { usuario: 'lector', esAdministrador: false, modulos: [{ moduleCode: 'residentes', canView: true, canModify: false }] as Sesion['modulos'] };
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
+      servidor();
+      const g = await abrir(solo);
+      expect(Array.from(el(g).querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Dar de baja')).toBe(false);
+    });
+
+    it('pide confirmar antes de enviar nada, y «Cancelar» cierra el panel sin enviar', async () => {
+      servidor();
+      const f = await abrir();
+      await abrirPanel(f);
+      expect(el(f).querySelector('.baja')?.textContent).toContain('Ana Demo');
+      expect(pedidos.some((p) => p.metodo === 'POST')).toBe(false);
+      boton(f, 'Cancelar').click();
+      await estabilizar(f);
+      expect(el(f).querySelector('.baja')).toBeNull();
+      expect(pedidos.some((p) => p.metodo === 'POST')).toBe(false);
+    });
+
+    it('confirmar envía POST /deactivate sin confirmarDeuda, muestra el cartel del backend y recarga la lista', async () => {
+      servidor((p) => p.metodo === 'POST' ? { estado: 200, cuerpo: { mensaje: 'Se dio de baja a Ana Demo y quedó libre su cama' } } : undefined);
+      const f = await abrir();
+      const cartel = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      await abrirPanel(f);
+      boton(f, 'Confirmar baja').click();
+      await estabilizar(f);
+      const post = pedidos.find((p) => p.metodo === 'POST');
+      expect(post?.url).toBe('/api/residents/1/deactivate');
+      expect(post?.csrf).toBe('1');
+      expect(post?.cuerpo).toEqual({});
+      expect(String(cartel.mock.calls.at(-1)?.[0])).toContain('Se dio de baja a Ana Demo');
+      expect(pedidos.filter((p) => p.metodo === 'GET' && p.url.startsWith('/api/residents?')).length).toBe(2);
+      expect(el(f).querySelector('.baja')).toBeNull();
+    });
+
+    it('con deuda el backend pide confirmar: se muestra el saldo y «Dar de baja igual» repite con confirmarDeuda', async () => {
+      const aviso = 'Ana Demo tiene $ 3.000,00 de cuotas pendientes. La baja no perdona la deuda';
+      let n = 0;
+      servidor((p) => p.metodo !== 'POST' ? undefined : ++n === 1
+        ? { estado: 409, cuerpo: { mensaje: aviso, requiereConfirmacion: true, saldo: 3000 } }
+        : { estado: 200, cuerpo: { mensaje: 'Se dio de baja a Ana Demo' } });
+      const f = await abrir();
+      await abrirPanel(f);
+      boton(f, 'Confirmar baja').click();
+      await estabilizar(f);
+      expect(el(f).querySelector('.baja')?.textContent).toContain('3.000,00');
+      expect(boton(f, 'Confirmar baja')).toBeUndefined();
+      boton(f, 'Dar de baja igual').click();
+      await estabilizar(f);
+      const posts = pedidos.filter((p) => p.metodo === 'POST');
+      expect(posts.map((x) => x.cuerpo)).toEqual([{}, { confirmarDeuda: true }]);
+      expect(el(f).querySelector('.baja')).toBeNull();
+    });
+
+    it('otro rechazo (por ejemplo reserva vigente) se muestra en cartel rojo, no pide confirmar y la lista no cambia', async () => {
+      const msg = 'Ana Demo tiene una reserva vigente (2027, cama C1): no se puede dar de baja';
+      servidor((p) => p.metodo === 'POST' ? { estado: 409, cuerpo: { mensaje: msg } } : undefined);
+      const f = await abrir();
+      const cartel = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      await abrirPanel(f);
+      boton(f, 'Confirmar baja').click();
+      await estabilizar(f);
+      expect(String(cartel.mock.calls.at(-1)?.[0])).toBe(msg);
+      expect(cartel.mock.calls.at(-1)?.[2]?.panelClass).toBe('cartel-error');
+      expect(el(f).querySelector('.baja')).toBeNull();
+      expect(boton(f, 'Dar de baja igual')).toBeUndefined();
+      expect(pedidos.filter((p) => p.metodo === 'GET' && p.url.startsWith('/api/residents?')).length).toBe(2);
+    });
+
+    it('el doble clic en «Confirmar baja» envía un solo pedido', async () => {
+      let liberar!: () => void;
+      servidor();
+      const base = globalThis.fetch;
+      vi.stubGlobal('fetch', (u: string, i?: RequestInit) => (i?.method === 'POST'
+        ? (pedidos.push({ metodo: 'POST', url: u, csrf: '1' }), new Promise<Response>((r) => { liberar = () => r(new Response(JSON.stringify({ mensaje: 'ok' }), { status: 200 })); }))
+        : base(u, i)));
+      const f = await abrir();
+      await abrirPanel(f);
+      const b = boton(f, 'Confirmar baja');
+      b.click(); b.click();
+      await estabilizar(f);
+      expect(pedidos.filter((p) => p.metodo === 'POST').length).toBe(1);
+      liberar();
+      await estabilizar(f);
+    });
+
+    it('cambiar la búsqueda cierra el panel de baja', async () => {
+      servidor();
+      const f = await abrir();
+      await abrirPanel(f);
+      escribir(f, 'dem');
+      await new Promise((r) => setTimeout(r, 400));
+      await estabilizar(f);
+      expect(el(f).querySelector('.baja')).toBeNull();
+    });
+  });
 });
