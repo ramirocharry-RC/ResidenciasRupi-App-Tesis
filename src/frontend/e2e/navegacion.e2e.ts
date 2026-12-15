@@ -15,6 +15,7 @@ const PANTALLAS: [string, string, string][] = [
   ['Usuarios', '/usuarios', 'Usuarios'],
   ['Residencias', '/residencias', 'Residencias'],
   ['Habitaciones', '/habitaciones', 'Habitaciones y camas'],
+  ['Residentes', '/residentes', 'Residentes'],
   ['Alta de residente', '/residentes/alta', 'Alta de residente'],
   ['Reservas', '/reservas', 'Reservas'],
   ['Caja', '/caja', 'Caja'],
