@@ -18,6 +18,8 @@ const CONTEXTO = {
 const ADMIN: Sesion = { usuario: 'admin_demo', esAdministrador: true, modulos: [] };
 const SOLO_VER: Sesion = { usuario: 'lector', esAdministrador: false, modulos: [{ moduleCode: 'cuotas', canView: true, canModify: false }] as Sesion['modulos'] };
 let pedidos: Pedido[];
+/** Ruta de prueba: el id del residente y el período que llegan por la dirección. */
+const rutaDePrueba = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({ period: '2026-12' }) } };
 
 function servidor(responder: (p: Pedido) => { estado: number; cuerpo?: unknown } | undefined = () => undefined, contexto: unknown = CONTEXTO) {
   pedidos = [];
@@ -40,7 +42,7 @@ function escribir(f: ComponentFixture<unknown>, campo: string, valor: string) {
   input.value = valor; input.dispatchEvent(new Event('input')); f.detectChanges();
 }
 async function abrir(sesion: Sesion = ADMIN, contexto: unknown = CONTEXTO, query: Record<string, string> = { period: '2026-12' }) {
-  TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap(query) } } });
+  rutaDePrueba.snapshot.queryParamMap = convertToParamMap(query);
   TestBed.inject(AuthService).sesion.set(sesion);
   const f = TestBed.createComponent(RegistrarCobranza);
   await estabilizar(f);
@@ -58,7 +60,7 @@ describe('RegistrarCobranza (HU07b1)', () => {
   let cartel: ReturnType<typeof vi.spyOn>;
   let navegar: ReturnType<typeof vi.spyOn>;
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [AppModule], providers: [{ provide: ActivatedRoute, useValue: rutaDePrueba }] }).compileComponents();
     cartel = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
     navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
