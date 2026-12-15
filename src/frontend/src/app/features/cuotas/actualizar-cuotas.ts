@@ -61,11 +61,11 @@ function nuevoValido(c: AbstractControl): ValidationErrors | null {
               <form [formGroup]="form" class="barra" (ngSubmit)="pedirConfirmacion()">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>Cuota nueva *</mat-label>
-                  <input matInput formControlName="newAmount" inputmode="decimal" maxlength="16" placeholder="310,00" />
+                  <input matInput formControlName="newAmount" inputmode="decimal" maxlength="16" placeholder="310,00" [errorStateMatcher]="mostrarError" />
+                  @if (errorNuevo(); as e) { <mat-error>{{ e }}</mat-error> } @else if (form.controls.newAmount.pristine) { <mat-hint>Ingresá la cuota nueva</mat-hint> }
                 </mat-form-field>
                 <button mat-flat-button color="primary" type="submit" [disabled]="form.controls.newAmount.invalid || enviando()">Actualizar</button>
               </form>
-              @if (errorNuevo(); as e) { <p class="error" role="alert">{{ e }}</p> }
               @if (confirmando()) {
                 <section class="confirmar" aria-label="Confirmar actualización">
                   <p>¿Actualizar la cuota de {{ p.total }} {{ p.total === 1 ? 'residente' : 'residentes' }} de $ {{ pesos(valorVisto()) }} a $ {{ pesos(nuevoNumero()) }}?</p>
@@ -122,10 +122,19 @@ export class ActualizarCuotas {
 
   pesos(n: number) { return n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   /** Mensaje del valor nuevo una vez que se escribió algo. */
+  /** El campo muestra su error en cuanto se escribe algo (no espera a que se salga del campo). */
+  readonly mostrarError = { isErrorState: (c: AbstractControl | null) => !!c && c.invalid && (c.dirty || c.touched) };
+
   errorNuevo() {
     const c = this.form.controls.newAmount;
     if (!c.dirty && !c.touched) return null;
-    if (c.hasError('required') || c.hasError('pattern')) return 'Ingresá un importe válido (hasta 2 decimales)';
+    const v = String(c.value ?? '').trim();
+    if (v === '') return 'Ingresá la cuota nueva';
+    if (c.hasError('pattern')) {
+      if (!/^[\d.,]+$/.test(v) || (v.match(/[.,]/g) ?? []).length > 1) return 'Ingresá solo números, con coma o punto para los decimales (ej. 310,50)';
+      if (/[.,]\d{3,}$/.test(v)) return 'La cuota nueva admite hasta 2 decimales';
+      return 'La cuota nueva no puede superar 9.999.999.999,99';
+    }
     if (c.hasError('cero')) return 'La cuota nueva debe ser mayor a 0';
     if (c.hasError('igual')) return 'La cuota nueva es igual al actual: no hay nada que actualizar';
     return null;
