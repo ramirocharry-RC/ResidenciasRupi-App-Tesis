@@ -79,7 +79,7 @@ public class EmpleadoService(RupiDbContext db)
     {
         e.FirstName = p.FirstName!.Trim();
         e.LastName = p.LastName!.Trim();
-        e.DocumentNumber = Opcional(p.DocumentNumber);
+        e.DocumentNumber = Documento.Normalizar(p.DocumentNumber); // solo dígitos: 4.192.420 y 4192420 son el mismo DNI
         e.Phone = Opcional(p.Phone);
         e.Position = Opcional(p.Position);
     }
