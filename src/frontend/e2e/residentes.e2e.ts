@@ -162,8 +162,35 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     const camas2 = ((await d2.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
     expect(camas2).toEqual([expect.objectContaining({ numero: 'C1', estado: 'libre' }), expect.objectContaining({ numero: 'C2', estado: 'ocupada' })]);
 
+    // Un residente con textos largos (hasta los límites de la ficha) en la misma lista, para forzar el ancho.
+    const libresB1 = await (await page.request.get(`/api/residents/available-beds?unitId=${unidadId}`)).json();
+    const largo = await page.request.post('/api/residents', { headers: auth, data: {
+      firstName: 'Maximiliano Alejandro Sebastián', lastName: 'Fernández de la Torre y Villalobos Ibarra', documentNumber: 'DOC-E2E-LARGO-9999',
+      phone: '+54 9 351 555-0101 (123456)', monthlyFeeAmount: 1000, bedId: libresB1.camas[0].id, startDate: '2027-03-01' } });
+    expect(largo.status(), await largo.text()).toBe(201);
+    await lista.getByLabel('Buscar por nombre o documento').fill('');
+    await expect(lista.getByRole('row').filter({ hasText: 'Villalobos' })).toBeVisible();
+    // Hallazgo B1 del Probador: a 1280 px la tabla no desborda la tarjeta ni corta botones ni columnas.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const sobra = await lista.evaluate((n) => { const c = n.querySelector('mat-card') as HTMLElement; return c.scrollWidth - c.clientWidth; });
+    expect(sobra, 'la tarjeta de Residentes no debe tener scroll horizontal a 1280 px').toBeLessThanOrEqual(1);
+    const anchoPagina = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(anchoPagina, 'la página no debe tener scroll horizontal a 1280 px').toBeLessThanOrEqual(1);
+    const tarjeta = await lista.locator('mat-card').boundingBox();
+    for (const nombre of ['Alta de residente', 'Observaciones', 'Dar de baja']) {
+      const caja = await (nombre === 'Alta de residente' ? lista.getByRole('link', { name: nombre }) : lista.getByRole('row').filter({ hasText: 'Villalobos' }).getByRole('button', { name: nombre })).boundingBox();
+      expect(caja, nombre).not.toBeNull();
+      expect(caja!.x, nombre).toBeGreaterThanOrEqual(0);
+      expect(caja!.x + caja!.width, `${nombre} dentro de la ventana`).toBeLessThanOrEqual(1280);
+      // Y dentro de la tarjeta: lo que sobresale queda cortado por ella y el botón no se puede usar.
+      expect(caja!.x + caja!.width, `${nombre} dentro de la tarjeta`).toBeLessThanOrEqual(tarjeta!.x + tarjeta!.width + 1);
+    }
+
+    await lista.getByLabel('Buscar por nombre o documento').fill('DOC-E2E-1');
+    await expect(fila).toHaveCount(1);
+    await expect(fila).toContainText(residencia);
+
     // HU11: dar de baja desde la lista (con confirmación); la cama queda libre y el residente figura inactivo.
-    await ficha.getByRole('button', { name: 'Cerrar' }).click();
     await fila.getByRole('button', { name: 'Dar de baja' }).click();
     const baja = lista.getByRole('region', { name: 'Dar de baja' });
     await expect(baja).toContainText('¿Dar de baja a Residente Demo E2E?');
@@ -175,6 +202,7 @@ test.describe('Alta de residente (HU06b, P-03) de punta a punta', () => {
     await expect(filaBaja.getByRole('button', { name: 'Dar de baja' })).toHaveCount(0);
     const d3 = await page.request.get(`/api/beds/availability?unitId=${unidadId}`, { headers: auth });
     const camas3 = ((await d3.json()).habitaciones as { numero: string; camas: { numero: string; estado: string }[] }[]).find((x) => x.numero === 'H1')!.camas;
-    expect(camas3).toEqual([expect.objectContaining({ numero: 'C1', estado: 'libre' }), expect.objectContaining({ numero: 'C2', estado: 'libre' })]);
+    // La C2 quedó libre; la C1 la ocupa el residente de textos largos.
+    expect(camas3).toEqual([expect.objectContaining({ numero: 'C1', estado: 'ocupada' }), expect.objectContaining({ numero: 'C2', estado: 'libre' })]);
   });
 });
