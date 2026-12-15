@@ -27,10 +27,10 @@ jobs:
       Rupi__AdminPassword: "Admin-ci-test-12345"                      # inventada, solo para esta ejecución
       Rupi__LimiteGlobalPorMinuto: "1000000"          # el fuzzing hace miles de pedidos desde una IP
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with: {dotnet-version: 10.0.x}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with: {python-version: "3.12"}
       - name: Cargar el esquema en la base vacía
         run: psql -h localhost -U postgres -d rupi_test -v ON_ERROR_STOP=1 -f src/db/schema.sql
@@ -75,7 +75,7 @@ jobs:
           PY
       - name: Guardar informes
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: informes-seguridad
           path: |
