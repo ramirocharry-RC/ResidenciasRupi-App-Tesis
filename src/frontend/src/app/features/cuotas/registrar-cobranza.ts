@@ -38,7 +38,7 @@ const ANIO_MAX = 2100;
 
 /**
  * Registrar cobranza (HU07b1, CU19): el ingreso en caja y el pago en la cuenta corriente de un residente. Ruta /cuotas/cobranza/:id (cuotas, modificar).
- * El servidor vuelve a validar todo. No reparte la cobranza entre cuotas (HU07b2).
+ * El servidor vuelve a validar todo. Al registrar pasa a «Aplicar cobranza» (HU07b2), donde se reparte entre cuotas o se deja sin aplicar.
  */
 @Component({
   selector: 'app-registrar-cobranza',
@@ -265,7 +265,7 @@ export class RegistrarCobranza {
       }) as RespuestaApi;
       if (r.vencida) return;
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo registrar la cobranza' });
-      if (r.ok) { await this.router.navigateByUrl('/cuotas'); return; }
+      if (r.ok) { await this.router.navigateByUrl(r.datos.id ? `/cuotas/aplicar/${r.datos.id}` : '/cuotas'); return; }
       for (const e of r.datos.errores ?? []) {
         const campo = this.form.get(e.campo);
         if (!campo) continue;

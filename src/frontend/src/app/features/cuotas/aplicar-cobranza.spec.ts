@@ -116,7 +116,7 @@ describe('AplicarCobranza (HU07b2)', () => {
   });
 
   it('si el servidor avisa, el cartel muestra el mensaje completo con el aviso', async () => {
-    servidor((p) => p.metodo === 'POST' ? { estado: 200, cuerpo: { aplicado: 200, sinAplicar: 0, aviso: 'aviso x', mensaje: 'Se aplicaron $ 200,00. aviso x' } } : undefined);
+    servidor((p) => p.metodo === 'POST' ? { estado: 200, cuerpo: { aplicado: 200, sinAplicar: 0, aviso: 'aviso x', mensaje: 'Se aplicaron $ 200,00. aviso x' } } : undefined, { ...CONTEXTO, amount: 500, remaining: 500 });
     const f = await abrir();
     escribir(f, 11, '250');
     boton(f, 'Aplicar')!.click();
