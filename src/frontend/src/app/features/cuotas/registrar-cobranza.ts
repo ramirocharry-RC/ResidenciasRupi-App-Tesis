@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { hoyEnCordoba } from '../../shared/fecha';
 import { AuthService } from '../../core/auth.service';
 
 interface Unidad { id: number; name: string; }
@@ -171,7 +172,7 @@ export class RegistrarCobranza {
   }
 
   /** La fecha de la cobranza no puede ser futura más allá de un año (el servidor lo controla igual). */
-  readonly fechaMaxima = new Date(new Date().getFullYear() + 1, new Date().getMonth(), new Date().getDate());
+  readonly fechaMaxima = (() => { const h = hoyEnCordoba(); return new Date(h.getFullYear() + 1, h.getMonth(), h.getDate()); })();
   readonly operacion = computed(() => this.contexto()?.operations.find((o) => o.id === this.operacionElegida()) ?? null);
   readonly puedeModificar = computed(() => {
     const s = this.auth.sesion();

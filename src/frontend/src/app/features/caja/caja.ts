@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
+import { hoyEnCordoba } from '../../shared/fecha';
 import { AuthService } from '../../core/auth.service';
 import { CajaService, Comprobante, DatosMovimiento, Moneda, Operacion, CuentaBancaria } from './caja.service';
 import { Unidad } from '../residencias/residencias.service';
@@ -208,7 +209,7 @@ export class Caja {
     return !!s && (s.esAdministrador || s.modulos.some((x) => x.moduleCode === 'caja' && x[m]));
   }
   /** La fecha de un movimiento no puede ser futura más allá de un año (el backend lo controla igual). */
-  readonly fechaMaxima = new Date(new Date().getFullYear() + 1, new Date().getMonth(), new Date().getDate());
+  readonly fechaMaxima = (() => { const h = hoyEnCordoba(); return new Date(h.getFullYear() + 1, h.getMonth(), h.getDate()); })();
   readonly puedeVer = computed(() => this.permiso('canView') || this.permiso('canModify'));
   readonly puedeModificar = computed(() => this.permiso('canModify'));
 
