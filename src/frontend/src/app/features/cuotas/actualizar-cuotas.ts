@@ -1,6 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
+import { hoyEnCordoba } from '../../shared/fecha';
+
+const NOMBRES_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const ANIO_MIN = 2000;
+const ANIO_MAX = 2100;
 
 /** Una cuota de la ficha: hasta 2 decimales (coma o punto), 10 enteros como máximo (tope 9.999.999.999,99). Sin separador de miles. */
 const IMPORTE = /^\d{1,10}([.,]\d{1,2})?$/;
@@ -9,7 +14,7 @@ const aNumero = (v: unknown) => Number(String(v ?? '').trim().replace(',', '.'))
 interface FilaPrevia { id: number; residentName: string; monthlyFeeAmount: number; }
 interface ErrorCampo { campo: string; mensaje: string; }
 interface RespuestaApi { ok: boolean; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; items?: unknown[] }; }
-interface Previo { items: FilaPrevia[]; total: number; tamano: number; ids: number[]; }
+interface Previo { items: FilaPrevia[]; total: number; tamano: number; ids: number[]; cuotasPendientes?: number | null; }
 
 /** El valor actual es la cuota de la ficha de los residentes: mayor a 0 (decidido 18/12; ya no hay residentes con cuota 0). */
 const actualPositivo = (c: AbstractControl): ValidationErrors | null => (IMPORTE.test(String(c.value ?? '').trim()) && aNumero(c.value) <= 0 ? { cero: true } : null);
@@ -32,12 +37,24 @@ function nuevoValido(c: AbstractControl): ValidationErrors | null {
     <mat-card class="bloque">
       <mat-card-header><mat-card-title>Actualizar cuotas en bloque</mat-card-title></mat-card-header>
       <mat-card-content>
-        <p>Elegí el valor de cuota actual para ver qué residentes activos lo pagan; después indicá el valor nuevo. Cambia la cuota de la ficha de cada residente.</p>
+        <p>Elegí el valor de cuota actual y el mes a actualizar para ver qué residentes activos lo pagan; después indicá el valor nuevo. Cambia la cuota de la ficha de cada residente y sus cuotas pendientes de ese mes. Los otros meses y las cuotas pagadas no cambian.</p>
         <form [formGroup]="form" class="barra" (ngSubmit)="verResidentes()">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Cuota actual *</mat-label>
             <input matInput formControlName="currentAmount" inputmode="decimal" maxlength="16" placeholder="300,00" />
             @if (form.controls.currentAmount.invalid && form.controls.currentAmount.touched) { <mat-error>Ingresá un importe mayor a 0 (hasta 2 decimales)</mat-error> }
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Mes del período *</mat-label>
+            <mat-select formControlName="periodMonth" aria-label="Mes del período">
+              @for (m of meses; track m.numero) { <mat-option [value]="m.numero">{{ m.nombre }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Año del período *</mat-label>
+            <mat-select formControlName="periodYear" aria-label="Año del período">
+              @for (a of anios; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+            </mat-select>
           </mat-form-field>
           <button mat-flat-button color="primary" type="submit" [disabled]="form.controls.currentAmount.invalid || cargando()">Ver residentes</button>
         </form>
@@ -71,7 +88,7 @@ function nuevoValido(c: AbstractControl): ValidationErrors | null {
               </form>
               @if (confirmando()) {
                 <section class="confirmar" aria-label="Confirmar actualización">
-                  <p>¿Actualizar la cuota de {{ p.total }} {{ p.total === 1 ? 'residente' : 'residentes' }} de $ {{ pesos(valorVisto()) }} a $ {{ pesos(nuevoNumero()) }}?</p>
+                  <p>¿Actualizar la cuota de {{ p.total }} {{ p.total === 1 ? 'residente' : 'residentes' }} de $ {{ pesos(valorVisto()) }} a $ {{ pesos(nuevoNumero()) }}? Cambia también la ficha y {{ p.cuotasPendientes ?? 0 }} {{ p.cuotasPendientes === 1 ? 'cuota pendiente' : 'cuotas pendientes' }} de {{ nombreDelPeriodo() }}.</p>
                   <div class="acciones">
                     <button mat-flat-button color="primary" type="button" [disabled]="enviando()" (click)="confirmar()">Confirmar</button>
                     <button mat-button type="button" (click)="confirmando.set(false)">Cancelar</button>
@@ -99,10 +116,19 @@ export class ActualizarCuotas {
   readonly form = this.fb.group({
     currentAmount: ['', [Validators.required, Validators.pattern(IMPORTE), actualPositivo]],
     newAmount: ['', [Validators.required, Validators.pattern(IMPORTE), nuevoValido]],
+    periodMonth: this.fb.control<number>(hoyEnCordoba().getMonth() + 1, Validators.required),
+    periodYear: this.fb.control<number>(hoyEnCordoba().getFullYear(), Validators.required),
   });
+  readonly meses = NOMBRES_MESES.map((nombre, i) => ({ numero: i + 1, nombre }));
+  readonly anios = Array.from({ length: ANIO_MAX - ANIO_MIN + 1 }, (_, i) => ANIO_MIN + i);
+  /** "aaaa-mm-01" elegido con los dos selects. */
+  periodo() { const v = this.form.getRawValue(); return `${v.periodYear}-${String(v.periodMonth).padStart(2, '0')}-01`; }
+  nombreDelPeriodo() { const v = this.form.getRawValue(); return `${NOMBRES_MESES[v.periodMonth - 1]} de ${v.periodYear}`; }
   readonly previo = signal<Previo | null>(null);
   /** Valor actual con el que se pidió el listado que se está mostrando. */
   readonly valorVisto = signal(0);
+  /** Período con el que se pidió el listado que se está mostrando. */
+  private readonly periodoVisto = signal('');
   readonly pagina = signal(1);
   readonly cargando = signal(false);
   readonly enviando = signal(false);
@@ -121,6 +147,9 @@ export class ActualizarCuotas {
       this.form.controls.newAmount.updateValueAndValidity({ emitEvent: false });
     });
     this.form.controls.newAmount.valueChanges.subscribe(() => this.confirmando.set(false));
+    // Si cambia el mes, el listado visto (y su cantidad de cuotas) ya no corresponde.
+    for (const c of [this.form.controls.periodMonth, this.form.controls.periodYear])
+      c.valueChanges.subscribe(() => { this.previo.set(null); this.confirmando.set(false); this.pagina.set(1); });
   }
 
   pesos(n: number) { return n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -159,10 +188,11 @@ export class ActualizarCuotas {
     const mio = ++this.pedido;
     this.cargando.set(true);
     try {
-      const r = await this.auth.llamar('GET', `/api/residents/fee-bulk-update/preview?currentAmount=${actual}&pagina=${this.pagina()}`) as RespuestaApi;
+      const r = await this.auth.llamar('GET', `/api/residents/fee-bulk-update/preview?currentAmount=${actual}&period=${this.periodo()}&pagina=${this.pagina()}`) as RespuestaApi;
       if (mio !== this.pedido || r.vencida) return;
       if (r.ok && Array.isArray(r.datos.items)) {
         this.valorVisto.set(actual);
+        this.periodoVisto.set(this.periodo());
         this.previo.set(r.datos as unknown as Previo);
       } else {
         this.previo.set(null);
@@ -184,7 +214,7 @@ export class ActualizarCuotas {
     this.enviando.set(true);
     try {
       const r = await this.auth.llamar('POST', '/api/residents/fee-bulk-update',
-        { currentAmount: this.valorVisto(), newAmount: this.nuevoNumero(), expectedIds: p.ids }) as RespuestaApi;
+        { currentAmount: this.valorVisto(), newAmount: this.nuevoNumero(), expectedIds: p.ids, period: this.periodoVisto() }) as RespuestaApi;
       if (r.vencida) return;
       this.auth.mostrar({ tipo: r.ok ? 'ok' : 'error', texto: r.datos.mensaje ?? 'No se pudo actualizar las cuotas' });
       this.confirmando.set(false);
