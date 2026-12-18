@@ -36,6 +36,17 @@ public class CuotasEnBloqueTests : IDisposable
         return r;
     }
 
+    /// <summary>Un cobro de caja con su operación, moneda y unidad (para aplicarlo a cuotas por SQL).</summary>
+    private int Movimiento(decimal importe)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var unidad = RupiFactory.Escalar<int>("SELECT min(id) FROM business_units");
+        var g = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Ingresos bloque',false,true,true) RETURNING id");
+        var op = RupiFactory.Escalar<int>($"INSERT INTO cash_operations(cash_operation_group_id,name,is_active,is_cash) VALUES ({g},'Cobro bloque',true,true) RETURNING id");
+        var mon = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') RETURNING id");
+        return RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,is_voided) VALUES ({unidad},{op},{mon},'2027-03-02','efectivo',{importe.ToString(inv)},false) RETURNING id");
+    }
+
     /// <summary>Datos de la spec: 5 activos en 300, 2 activos en 350, 1 inactivo en 300.</summary>
     private void DatosDeLaSpec()
     {
@@ -48,7 +59,7 @@ public class CuotasEnBloqueTests : IDisposable
     private static int[] Ids(decimal cuota) => RupiFactory.Escalar<string>(
             $"SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM residents WHERE is_active AND monthly_fee_amount={cuota.ToString(System.Globalization.CultureInfo.InvariantCulture)}")
         .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
-    private static object Pedido(decimal actual = 300m, decimal nuevo = 310m, int[]? ids = null) => new { currentAmount = actual, newAmount = nuevo, expectedIds = ids ?? Ids(actual) };
+    private static object Pedido(decimal actual = 300m, decimal nuevo = 310m, int[]? ids = null, string period = "2027-03-01") => new { currentAmount = actual, newAmount = nuevo, expectedIds = ids ?? Ids(actual), period };
     private static async Task<JsonElement> Json(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
     private static int Con(decimal cuota, bool activos = true) => RupiFactory.Escalar<int>(
         $"SELECT count(*) FROM residents WHERE monthly_fee_amount={cuota.ToString(System.Globalization.CultureInfo.InvariantCulture)} AND is_active={(activos ? "true" : "false")}");
@@ -108,20 +119,117 @@ public class CuotasEnBloqueTests : IDisposable
         Assert.Equal(2, Con(350m));
     }
 
-    // CA2 [borde] T-HU02b-2: las cuotas ya generadas (cobradas o pendientes) no cambian; solo rige para las futuras.
+    // CA2 [borde] T-HU02b-2 (decidido 18/12): se actualizan la ficha y las cuotas PENDIENTES del mes elegido; otros meses y las pagadas no cambian.
     [Fact]
-    public async Task HU02b_Confirma_CuotaYaCobrada_NoCambia()
+    public async Task HU02b_Confirma_CuotaPendienteDelMesSube_PagadaYOtroMesNoCambian()
     {
         var admin = await Admin();
         DatosDeLaSpec();
         await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
-        RupiFactory.Escalar<int>("UPDATE monthly_fees SET status='pagada' WHERE id=(SELECT min(id) FROM monthly_fees) RETURNING id");
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido())).StatusCode);
-        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=300"));
-        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=310"));
-        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE status='pagada'"));
         await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-04-01" });
-        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-04-01' AND amount=310"));
+        RupiFactory.Escalar<int>("UPDATE monthly_fees SET status='pagada' WHERE id=(SELECT min(id) FROM monthly_fees WHERE period='2027-03-01') RETURNING id");
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await Json(r);
+        Assert.Equal(5, j.GetProperty("actualizados").GetInt32());
+        Assert.Equal(4, j.GetProperty("cuotasActualizadas").GetInt32());
+        Assert.Contains("4 cuotas", j.GetProperty("mensaje").GetString());
+        Assert.Equal(4, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-03-01' AND amount=310 AND status='pendiente'"));
+        Assert.Equal(1, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-03-01' AND amount=300 AND status='pagada'"));
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-04-01' AND amount=300"));
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-04-01' AND amount=310"));
+        Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=350 AND period='2027-03-01'"));
+    }
+
+    // Un mes sin cuotas generadas: solo cambia la ficha y el cartel dice que no hubo cuotas.
+    [Fact]
+    public async Task HU02b_MesSinCuotasGeneradas_SoloCambiaLaFicha()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(period: "2027-06-15"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(0, (await Json(r)).GetProperty("cuotasActualizadas").GetInt32());
+        Assert.Equal(5, Con(310m));
+    }
+
+    // Cuota con cobranza aplicada: si el valor nuevo queda por debajo de lo aplicado se rechaza todo (409, nada cambia).
+    [Fact]
+    public async Task HU02b_CuotaConAplicadoMayorAlNuevoValor_409_SinCambiarNada()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        var cuota = RupiFactory.Escalar<int>("SELECT min(id) FROM monthly_fees WHERE period='2027-03-01' AND amount=300");
+        var mov = Movimiento(290m);
+        RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},290) RETURNING id");
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 280m));
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Contains("aplicado", (await Json(r)).GetProperty("mensaje").GetString());
+        Assert.Equal(5, Con(300m));
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-03-01' AND amount=300"));
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='monthly_fees'"));
+    }
+
+    // Si el valor nuevo es justo lo aplicado, la cuota queda saldada ('pagada').
+    [Fact]
+    public async Task HU02b_NuevoValorIgualAlAplicado_LaCuotaPasaAPagada()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        var cuota = RupiFactory.Escalar<int>("SELECT min(id) FROM monthly_fees WHERE period='2027-03-01' AND amount=300");
+        var mov = Movimiento(280m);
+        RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},280) RETURNING id");
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 280m));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("pagada", RupiFactory.Escalar<string>($"SELECT status FROM monthly_fees WHERE id={cuota}"));
+        Assert.Equal(280m, RupiFactory.Escalar<decimal>($"SELECT amount FROM monthly_fees WHERE id={cuota}"));
+    }
+
+    // Auditoría: una fila por cuota cambiada, con antes y después.
+    [Fact]
+    public async Task HU02b_CuotasCambiadas_DejanUnRegistroCadaUnaConAntesYDespues()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
+        Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='monthly_fees' AND action='modificar'"));
+        var d = RupiFactory.Escalar<string>("SELECT detail::text FROM audit_log WHERE table_name='monthly_fees' ORDER BY id LIMIT 1");
+        Assert.Contains("300", d);
+        Assert.Contains("310", d);
+    }
+
+    // El período es obligatorio y válido.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("marzo")]
+    [InlineData("1999-12-01")]
+    [InlineData("2101-01-01")]
+    public async Task HU02b_PeriodoFaltanteOInvalido_400_SinTocarNada(string? periodo)
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { currentAmount = 300m, newAmount = 310m, expectedIds = Ids(300m), period = periodo });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("period", (await Json(r)).GetProperty("errores")[0].GetProperty("campo").GetString());
+        Assert.Equal(5, Con(300m));
+    }
+
+    // La vista previa informa cuántas cuotas pendientes del mes se actualizarían.
+    [Fact]
+    public async Task HU02b_ListadoPrevio_ConPeriodo_InformaCuantasCuotasPendientesSeActualizan()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        RupiFactory.Escalar<int>("UPDATE monthly_fees SET status='pagada' WHERE id=(SELECT min(id) FROM monthly_fees WHERE amount=300) RETURNING id");
+        var j = await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300&period=2027-03-01"));
+        Assert.Equal(4, j.GetProperty("cuotasPendientes").GetInt32());
+        var mal = await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300&period=xx");
+        Assert.Equal(HttpStatusCode.BadRequest, mal.StatusCode);
     }
 
     // CA3 [error] T-HU02b-3: un valor nuevo menor o igual a cero (o inválido) se rechaza y no cambia nada.
@@ -146,7 +254,7 @@ public class CuotasEnBloqueTests : IDisposable
         var admin = await Admin();
         DatosDeLaSpec();
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 300m))).StatusCode);
-        var sinActual = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { newAmount = 310m, expectedIds = Ids(300m) });
+        var sinActual = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { newAmount = 310m, expectedIds = Ids(300m), period = "2027-03-01" });
         Assert.Equal(HttpStatusCode.BadRequest, sinActual.StatusCode);
         Assert.Equal("currentAmount", (await Json(sinActual)).GetProperty("errores")[0].GetProperty("campo").GetString());
         Assert.Equal(5, Con(300m));
@@ -158,7 +266,7 @@ public class CuotasEnBloqueTests : IDisposable
     {
         var admin = await Admin();
         DatosDeLaSpec();
-        var sin = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { currentAmount = 300m, newAmount = 310m });
+        var sin = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", new { currentAmount = 300m, newAmount = 310m, period = "2027-03-01" });
         Assert.Equal(HttpStatusCode.BadRequest, sin.StatusCode);
         Assert.Equal("expectedIds", (await Json(sin)).GetProperty("errores")[0].GetProperty("campo").GetString());
         var cambio = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(ids: Ids(300m).Take(4).ToArray()));
