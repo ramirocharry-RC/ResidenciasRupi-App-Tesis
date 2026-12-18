@@ -122,4 +122,20 @@ public class CobranzaAplicarContextoTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync(Ruta(mov))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await (await Con("cuotas_x", "cuotas")).GetAsync(Ruta(mov))).StatusCode);
     }
+
+    // Menor del Probador: una cuota a la que ESTA cobranza ya se aplicó no se ofrece (aplicarla otra vez daría 409). Otra cobranza sí puede aplicarse a la misma cuota.
+    [Fact]
+    public async Task HU07b2Ctx_Consulta_CuotaYaAplicadaPorEstaCobranza_NoSeOfrece_PeroSiParaOtraCobranza()
+    {
+        var admin = await Admin();
+        var a = Cuota(300m);
+        var b = Cuota(300m);
+        var mov = await Cobranza(400m);
+        var otra = await Cobranza(100m);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(Ruta(mov), new { applications = new[] { new { monthlyFeeId = a, amount = 100m } } })).StatusCode);
+        var estaCobranza = (await Json(await admin.GetAsync(Ruta(mov)))).GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
+        Assert.Equal(new[] { b }, estaCobranza);
+        var laOtra = (await Json(await admin.GetAsync(Ruta(otra)))).GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
+        Assert.Equal(new[] { a, b }, laOtra);
+    }
 }
