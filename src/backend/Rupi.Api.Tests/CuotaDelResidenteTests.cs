@@ -61,12 +61,13 @@ public class CuotaDelResidenteTests : IDisposable
         Assert.Equal(300m, Importe(id, "2027-05-01")); // la generada antes del cambio tampoco se recalcula
     }
 
-    // CA3 [error] T-HU02a-3: un valor negativo se rechaza y no cambia nada. El cero queda como pregunta abierta: HU06b/HU06d y el esquema
-    // (ck_resident_fee_nonneg) aceptan 0 ("0 o más"), y la spec de HU02a dice "menor o igual a cero". Se resuelve con el jefe/Ramiro, no en el código.
+    // CA3 [error] T-HU02a-3: un valor menor o igual a cero se rechaza y no cambia nada (decidido 18/12: la cuota mensual no puede valer 0).
     [Theory]
+    [InlineData("0")]
+    [InlineData("0.00")]
     [InlineData("-1")]
     [InlineData("-0.01")]
-    public async Task HU02a_Guarda_ValorNegativo_Rechaza(string valor)
+    public async Task HU02a_Guarda_ValorMenorIgualCero_Rechaza(string valor)
     {
         var admin = await Admin();
         var id = Residente();

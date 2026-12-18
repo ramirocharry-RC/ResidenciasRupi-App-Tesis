@@ -251,14 +251,14 @@ public class ResidentesTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, (await uMod.PostAsJsonAsync("/api/residents", Ficha(c1))).StatusCode);
     }
 
-    /// <summary>Importe de cuota inválido: negativo, con más de 2 decimales o fuera de numeric(12,2).</summary>
+    /// <summary>Importe de cuota inválido: cero o negativo (decidido 18/12), con más de 2 decimales o fuera de numeric(12,2).</summary>
     [Fact]
     public async Task HU06b_Guarda_CuotaInvalida_SenalaCampo()
     {
         var admin = await Admin();
         var c1 = Cama(Habitacion(Residencia()), "C1");
 
-        foreach (var cuota in new[] { -1m, 300.123m, 10_000_000_000m })
+        foreach (var cuota in new[] { 0m, -1m, 300.123m, 10_000_000_000m })
         {
             var r = await admin.PostAsJsonAsync("/api/residents", Ficha(c1, cuota: cuota));
             Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);

@@ -61,6 +61,36 @@ public class MigracionEsquemaTests : IDisposable
         Assert.Equal("1", Texto("SELECT count(*)::text FROM vieja.schema_migrations WHERE id = '002-esquema-hasta-13-12'"));
     }
 
+    // Decidido 18/12: la cuota mensual del residente es mayor a 0. La migración 003 reemplaza ck_resident_fee_nonneg (>= 0) por ck_resident_fee_pos (> 0).
+    [Fact]
+    public async Task Aplica_CuotaDeResidente_QuedaMayorACero_YDosVecesNoCambiaNada()
+    {
+        PrepararBaseVieja();
+        await Migraciones.Aplicar(Vieja);
+        Assert.Equal("1", Texto("SELECT count(*)::text FROM pg_constraint WHERE conname = 'ck_resident_fee_pos' AND connamespace = 'vieja'::regnamespace"));
+        Assert.Equal("0", Texto("SELECT count(*)::text FROM pg_constraint WHERE conname = 'ck_resident_fee_nonneg' AND connamespace = 'vieja'::regnamespace"));
+        await Migraciones.Aplicar(Vieja);
+        Assert.Equal("1", Texto("SELECT count(*)::text FROM vieja.schema_migrations WHERE id = '003-cuota-del-residente-mayor-a-cero'"));
+        Assert.Equal(Huella("public"), Huella("vieja"));
+    }
+
+    [Fact]
+    public async Task Aplica_ResidenteConCuotaCero_CortaConTablaReglaYCantidad_SinCorregirNada()
+    {
+        PrepararBaseVieja();
+        await Migraciones.Aplicar(Vieja); // llega hasta la 002 con el esquema nuevo: se arma el caso con la regla vieja
+        Sql("ALTER TABLE vieja.residents DROP CONSTRAINT ck_resident_fee_pos; ALTER TABLE vieja.residents ADD CONSTRAINT ck_resident_fee_nonneg CHECK (monthly_fee_amount >= 0);" +
+            "DELETE FROM vieja.schema_migrations WHERE id = '003-cuota-del-residente-mayor-a-cero';" +
+            "INSERT INTO vieja.residents(first_name,last_name,monthly_fee_amount,is_active) VALUES ('Ana','Demo',0,true),('Beto','Demo',0,true),('Cata','Demo',300,true)");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Migraciones.Aplicar(Vieja));
+        Assert.Contains("residents", ex.Message);
+        Assert.Contains("2 fila", ex.Message);
+        Assert.Contains("mayor a 0", ex.Message);
+        // No se corrigió nada en silencio: los datos siguen como estaban y la regla vieja sigue puesta.
+        Assert.Equal("2", Texto("SELECT count(*)::text FROM vieja.residents WHERE monthly_fee_amount = 0"));
+        Assert.Equal("0", Texto("SELECT count(*)::text FROM vieja.schema_migrations WHERE id = '003-cuota-del-residente-mayor-a-cero'"));
+    }
+
     [Fact]
     public async Task Aplica_UsuariosQueSoloDifierenEnMayusculas_CortaConTablaReglaYCantidad()
     {
