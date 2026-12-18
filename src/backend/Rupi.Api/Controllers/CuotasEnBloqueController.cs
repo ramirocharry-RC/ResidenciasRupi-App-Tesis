@@ -17,9 +17,9 @@ public class CuotasEnBloqueController(CuotaService cuotas, IValidator<Actualizar
     [HttpGet("preview"), RequiereModulo(Modulo, Permiso.Ver)]
     public async Task<IActionResult> VistaPrevia([FromQuery] string? currentAmount = null, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null)
     {
-        if (!decimal.TryParse(currentAmount, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var actual) || actual < 0
+        if (!decimal.TryParse(currentAmount, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var actual) || actual <= 0
             || actual > AltaResidenteValidator.CuotaMaxima || decimal.Round(actual, 2) != actual)
-            return BadRequest(new { mensaje = string.IsNullOrWhiteSpace(currentAmount) ? "El valor actual de la cuota es obligatorio" : "El valor actual de la cuota no es válido (0 o más, hasta 2 decimales)" });
+            return BadRequest(new { mensaje = string.IsNullOrWhiteSpace(currentAmount) ? "El valor actual de la cuota es obligatorio" : "El valor actual de la cuota no es válido (mayor a 0, hasta 2 decimales)" });
         var (p, t, error) = Paginacion.Leer(pagina, tamano);
         if (error is not null) return BadRequest(new { mensaje = error });
         return Ok(await cuotas.VistaPreviaEnBloque(actual, p, t));
