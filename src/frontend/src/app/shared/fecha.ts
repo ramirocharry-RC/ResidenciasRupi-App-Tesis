@@ -1,4 +1,5 @@
-import { Component, DoCheck, Input, Optional, Self, inject } from '@angular/core';
+import { Component, DoCheck, Injectable, Input, Optional, Self, inject } from '@angular/core';
+import { NativeDateAdapter } from '@angular/material/core';
 import { ControlValueAccessor, FormControl, NgControl } from '@angular/forms';
 
 /** Rango de fechas aceptado en todo el sistema (D12, Estimado): el mismo que valida el backend. */
@@ -17,6 +18,20 @@ export function deIso(s: string | null | undefined): Date | null {
 export function aIso(d: Date): string {
   const p = (n: number, largo = 2) => String(n).padStart(largo, '0');
   return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+const FORMATO_CORDOBA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Cordoba', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** El día de hoy en Córdoba, igual que el servidor, sin importar la zona horaria de la PC (la zona la resuelve el navegador, no un desfase fijo). */
+export function hoyEnCordoba(): Date {
+  const [a, m, d] = FORMATO_CORDOBA.format(new Date()).split('-').map(Number);
+  return new Date(a, m - 1, d);
+}
+
+/** Adaptador de fechas del calendario: marca como «hoy» el de Córdoba y no el de la PC. */
+@Injectable()
+export class AdaptadorFechaCordoba extends NativeDateAdapter {
+  override today(): Date { return hoyEnCordoba(); }
 }
 
 /**
