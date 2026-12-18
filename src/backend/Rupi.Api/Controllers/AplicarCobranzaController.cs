@@ -11,6 +11,13 @@ namespace Rupi.Api.Controllers;
 [Route("api/collections/{id:int}/apply")]
 public class AplicarCobranzaController(CobranzaService cobranzas, IValidator<AplicarCobranzaRequest> validador) : ControllerBase
 {
+    [HttpGet, RequiereModulo("cuotas", Permiso.Ver)]
+    public async Task<IActionResult> Contexto(int id)
+    {
+        var r = await cobranzas.ContextoAplicar(id);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
     [HttpPost, RequiereModulo("cuotas", Permiso.Modificar)]
     public async Task<IActionResult> Aplicar(int id, AplicarCobranzaRequest? pedido)
     {

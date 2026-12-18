@@ -107,7 +107,25 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await pantalla.getByLabel('Nº de planilla').fill('15');
     await pantalla.getByRole('button', { name: 'Registrar cobranza' }).click();
     await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se registró la cobranza de $ 200,50' })).toBeVisible();
+    // Al registrar se pasa a «Aplicar cobranza»: la cuota se ve con su SALDO y se le aplican 100,00 de los 200,50.
+    await expect(page).toHaveURL(/\/cuotas\/aplicar\/\d+$/);
+    const movimientoId = Number(/\/aplicar\/(\d+)$/.exec(page.url())![1]);
+    const aplicar = page.locator('app-aplicar-cobranza');
+    await expect(aplicar).toContainText(`Ana ${apellido}`);
+    await expect(aplicar).toContainText('Por aplicar $ 200,50');
+    await expect(aplicar.locator('li').filter({ hasText: 'Saldo $ 1.500,50' })).toHaveCount(1);
+    // Celular (390 px): la pantalla no se desborda hacia los costados.
+    await page.setViewportSize({ width: 390, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sin desborde horizontal a 390 px').toBe(true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await aplicar.locator('input[data-cuota]').first().fill('100');
+    await expect(aplicar).toContainText('Por aplicar $ 100,50');
+    await aplicar.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se aplicaron $ 100,00 de la cobranza a 1 cuota' })).toBeVisible();
     await expect(page).toHaveURL(/\/cuotas$/);
+    const despues = await (await page.request.get(`/api/collections/${movimientoId}/apply`)).json();
+    expect(despues.remaining).toBeCloseTo(100.5, 2);
+    expect(despues.fees.find((f: { applied: number }) => f.applied > 0).balance).toBeCloseTo(1400.5, 2);
 
     const ctx = await (await page.request.get(`/api/residents/${residenteId}/collections/context`)).json();
     // El saldo cuenta la cuota generada (1.500,50) menos lo cobrado (200,50). Antes ignoraba las cuotas y mostraba «a favor» a quien debía (HU07c1, ADR-012).

@@ -19,5 +19,8 @@ export default defineConfig({
     // Traza (pasos, red, DOM) solo del intento que falla: en CI se sube como artefacto para investigar fallas intermitentes.
     trace: 'retain-on-failure',
     viewport: { width: 420, height: 800 },
+    // La app y el servidor cuentan «hoy» en Córdoba (UTC-3). El navegador de las pruebas debe hacer lo mismo: si no, entre las 21 y las 24 hs de Córdoba
+    // el «hoy» del calendario (hora del equipo, UTC en CI) cae un día después del «hoy» de la app y las fechas no coinciden.
+    timezoneId: 'America/Argentina/Cordoba',
   },
 });
