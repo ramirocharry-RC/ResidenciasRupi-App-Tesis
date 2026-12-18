@@ -3,6 +3,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppModule } from '../../app-module';
 import { AuthService, Sesion } from '../../core/auth.service';
 import { ActualizarCuotas } from './actualizar-cuotas';
+import { aIso, hoyEnCordoba } from '../../shared/fecha';
 
 /** Pantalla de actualizar cuotas en bloque (HU02b): listado previo, confirmación explícita y POST con los ids vistos. Datos inventados. */
 interface Pedido { metodo: string; url: string; cuerpo?: Record<string, unknown>; }
@@ -12,6 +13,8 @@ const SOLO_VER: Sesion = { usuario: 'lector', esAdministrador: false, modulos: [
 const PREVIO = { items: [{ id: 4, residentName: 'Demo, Ana', monthlyFeeAmount: 300 }, { id: 7, residentName: 'Prueba, Beto', monthlyFeeAmount: 300 }],
   total: 5, pagina: 1, tamano: 2, ids: [4, 7, 9, 12, 15] };
 let pedidos: Pedido[];
+/** Primer día del mes de hoy en Córdoba: el período que la pantalla propone por defecto. */
+const mesActual = () => aIso(new Date(hoyEnCordoba().getFullYear(), hoyEnCordoba().getMonth(), 1));
 
 function servidor(responder: (p: Pedido) => { estado: number; cuerpo?: unknown } | undefined = () => undefined) {
   pedidos = [];
@@ -131,9 +134,42 @@ describe('ActualizarCuotas (HU02b)', () => {
     await estabilizar(f);
     expect(posts().length).toBe(1);
     expect(posts()[0].url).toBe('/api/residents/fee-bulk-update');
-    expect(posts()[0].cuerpo).toEqual({ currentAmount: 300, newAmount: 310.5, expectedIds: [4, 7, 9, 12, 15] });
+    expect(posts()[0].cuerpo).toEqual({ currentAmount: 300, newAmount: 310.5, expectedIds: [4, 7, 9, 12, 15], period: mesActual() });
     expect(cartel.mock.calls.at(-1)?.[0]).toContain('Se actualizó la cuota de 5 residentes');
     expect(boton(f, 'Confirmar')).toBeUndefined();
+  });
+
+  it('pide el mes del período (por defecto el actual) y lo manda en el listado y en el POST; cambiarlo descarta el listado visto', async () => {
+    servidor((p) => p.metodo === 'POST' ? { estado: 200, cuerpo: { actualizados: 5, cuotasActualizadas: 4, mensaje: 'ok' } } : undefined);
+    const f = await abrir();
+    expect(el(f).textContent).toContain('Mes del período');
+    expect(el(f).textContent).toContain('Año del período');
+    await verListado(f);
+    expect(previos().at(-1)?.url).toContain(`period=${mesActual()}`);
+    f.componentInstance.form.patchValue({ periodMonth: 3, periodYear: 2027 });
+    await estabilizar(f);
+    expect(boton(f, 'Actualizar')).toBeUndefined(); // el listado visto era de otro mes: hay que volver a verlo
+    boton(f, 'Ver residentes')!.click();
+    await estabilizar(f);
+    expect(previos().at(-1)?.url).toContain('period=2027-03-01');
+    escribir(f, 'newAmount', '310');
+    boton(f, 'Actualizar')!.click();
+    await estabilizar(f);
+    boton(f, 'Confirmar')!.click();
+    await estabilizar(f);
+    expect(posts()[0].cuerpo).toMatchObject({ period: '2027-03-01' });
+  });
+
+  it('la confirmación dice cuántas cuotas pendientes del mes se actualizarán', async () => {
+    servidor((p) => p.metodo === 'GET' ? { estado: 200, cuerpo: { ...PREVIO, cuotasPendientes: 4 } } : undefined);
+    const f = await abrir();
+    await verListado(f);
+    escribir(f, 'newAmount', '310');
+    boton(f, 'Actualizar')!.click();
+    await estabilizar(f);
+    const texto = el(f).textContent ?? '';
+    expect(texto).toContain('4 cuotas pendientes');
+    expect(texto).toContain('también la ficha');
   });
 
   it('ante un 409 muestra el mensaje, no reintenta y vuelve a cargar el listado', async () => {

@@ -37,20 +37,22 @@ public class CuotaService(RupiDbContext db)
     private static string Pesos(decimal v) => v.ToString("#,##0.00", new NumberFormatInfo { NumberDecimalSeparator = ",", NumberGroupSeparator = "." });
 
     /// <summary>HU02b CA4 (reporte 13): residentes activos con la cuota actual indicada, ordenados por apellido y nombre sin tildes.</summary>
-    public async Task<object> VistaPreviaEnBloque(decimal actual, int pagina, int tamano)
+    public async Task<object> VistaPreviaEnBloque(decimal actual, DateOnly? periodo, int pagina, int tamano)
     {
         var lista = await Paginacion.Paginar(db.Residentes.AsNoTracking().Where(r => r.IsActive && r.MonthlyFeeAmount == actual)
                 .OrderBy(r => EF.Functions.Unaccent(r.LastName).ToLower()).ThenBy(r => EF.Functions.Unaccent(r.FirstName).ToLower()).ThenBy(r => r.Id),
             r => (object)new { id = r.Id, residentName = r.LastName + ", " + r.FirstName, monthlyFeeAmount = r.MonthlyFeeAmount }, pagina, tamano);
         // Todos los ids del conjunto (no solo la página): son la confirmación que se devuelve al actualizar.
         var ids = await db.Residentes.AsNoTracking().Where(r => r.IsActive && r.MonthlyFeeAmount == actual).OrderBy(r => r.Id).Select(r => r.Id).ToListAsync();
-        return new { items = lista.Items, total = lista.Total, pagina = lista.Pagina, tamano = lista.Tamano, ids };
+        // Con período: cuántas cuotas pendientes de ese mes se actualizarían (las de esos residentes).
+        int? pendientes = periodo is null ? null : await db.CuotasMensuales.AsNoTracking().CountAsync(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && ids.Contains(f.ResidentId));
+        return new { items = lista.Items, total = lista.Total, pagina = lista.Pagina, tamano = lista.Tamano, ids, cuotasPendientes = pendientes };
     }
 
-    /// <summary>HU02b CA1, CA2 y CA5: cambia la cuota de la ficha de los residentes activos con el valor actual. No toca cuotas ya generadas
-    /// (pendientes o cobradas): el valor nuevo rige para las que se generen después (igual que HU02a). Una sola transacción, un bloqueo para todo el lote y un
+    /// <summary>HU02b CA1, CA2 y CA5: cambia la cuota de la ficha de los residentes activos con el valor actual y las cuotas PENDIENTES del mes elegido
+    /// (decidido 18/12); otros meses y las pagadas no cambian. Si una cuota ya tiene cobranza aplicada por más que el valor nuevo se rechaza todo; si es igual, queda pagada. Una sola transacción, un bloqueo para todo el lote y un
     /// registro en el historial por residente. La confirmación es el conjunto de ids visto en el listado previo: si no es exactamente ese, se rechaza.</summary>
-    public async Task<Resultado> ActualizarEnBloque(int actorId, decimal actual, decimal nuevo, int[] esperados)
+    public async Task<Resultado> ActualizarEnBloque(int actorId, decimal actual, decimal nuevo, int[] esperados, DateOnly periodo)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
         // Dos lotes simultáneos se serializan: el segundo ve lo que dejó el primero.
@@ -67,6 +69,28 @@ public class CuotaService(RupiDbContext db)
                               join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
                               join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
                               select new { a.ResidentId, h.BusinessUnitId }).ToDictionaryAsync(x => x.ResidentId, x => (int?)x.BusinessUnitId);
+        // Cuotas pendientes del mes elegido de esos residentes (decidido 18/12): otros meses y las pagadas no cambian.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM monthly_fees WHERE period = {periodo} AND concept_type = 'cuota' AND status = 'pendiente' AND resident_id = ANY({ids.ToArray()}) ORDER BY id FOR UPDATE");
+        var cuotasDelMes = await db.CuotasMensuales.Where(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && ids.Contains(f.ResidentId) && f.Amount != nuevo).OrderBy(f => f.Id).ToListAsync();
+        var idsCuotas = cuotasDelMes.Select(f => f.Id).ToList();
+        var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => idsCuotas.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
+            .Select(g => new { g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        var pasadas = cuotasDelMes.Count(f => aplicado.GetValueOrDefault(f.Id) > nuevo);
+        if (pasadas > 0)
+            return new Resultado(409, new { mensaje = $"No se actualizó nada: {pasadas} cuota(s) de {Mes(periodo)} tienen cobranza aplicada por más que el valor nuevo de $ {Pesos(nuevo)}. Revisalas antes de actualizar" });
+        foreach (var f in cuotasDelMes)
+        {
+            var antes = f.Amount;
+            var antesEstado = f.Status;
+            f.Amount = nuevo;
+            if (aplicado.GetValueOrDefault(f.Id) == nuevo) f.Status = "pagada";
+            db.Auditoria.Add(new RegistroAuditoria
+            {
+                UserId = actorId, ActionAt = Ahora(), Action = "modificar", TableName = "monthly_fees", RecordId = f.Id,
+                BusinessUnitId = unidades.GetValueOrDefault(f.ResidentId),
+                Detail = JsonSerializer.Serialize(new { antes = new { amount = antes, status = antesEstado }, despues = new { amount = f.Amount, status = f.Status }, lote = true })
+            });
+        }
         foreach (var r in afectados)
         {
             r.MonthlyFeeAmount = nuevo;
@@ -82,7 +106,8 @@ public class CuotaService(RupiDbContext db)
         return new Resultado(200, new
         {
             actualizados = afectados.Count,
-            mensaje = $"Se actualizó la cuota de {afectados.Count} residentes de $ {Pesos(actual)} a $ {Pesos(nuevo)}. Rige para las cuotas que se generen desde ahora"
+            cuotasActualizadas = cuotasDelMes.Count,
+            mensaje = $"Se actualizó la cuota de {afectados.Count} residentes de $ {Pesos(actual)} a $ {Pesos(nuevo)} y {cuotasDelMes.Count} cuotas pendientes de {Mes(periodo)}. Rige también para las cuotas que se generen desde ahora"
         });
     }
 

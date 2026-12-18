@@ -165,10 +165,10 @@ public class CuotasEnBloqueTests : IDisposable
         RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},290) RETURNING id");
         var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(nuevo: 280m));
         Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Contains("aplicado", (await Json(r)).GetProperty("mensaje").GetString());
+        Assert.Contains("cobranza aplicada", (await Json(r)).GetProperty("mensaje").GetString());
         Assert.Equal(5, Con(300m));
         Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-03-01' AND amount=300"));
-        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='monthly_fees'"));
+        Assert.Equal(0, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='monthly_fees' AND action='modificar'"));
     }
 
     // Si el valor nuevo es justo lo aplicado, la cuota queda saldada ('pagada').
@@ -196,7 +196,7 @@ public class CuotasEnBloqueTests : IDisposable
         await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
         await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
         Assert.Equal(5, RupiFactory.Escalar<int>("SELECT count(*) FROM audit_log WHERE table_name='monthly_fees' AND action='modificar'"));
-        var d = RupiFactory.Escalar<string>("SELECT detail::text FROM audit_log WHERE table_name='monthly_fees' ORDER BY id LIMIT 1");
+        var d = RupiFactory.Escalar<string>("SELECT detail::text FROM audit_log WHERE table_name='monthly_fees' AND action='modificar' ORDER BY id LIMIT 1");
         Assert.Contains("300", d);
         Assert.Contains("310", d);
     }
