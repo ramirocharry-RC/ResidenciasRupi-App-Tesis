@@ -20,10 +20,12 @@ export function aIso(d: Date): string {
   return `${p(d.getFullYear(), 4)}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** El día de hoy en Córdoba (UTC-3, sin horario de verano), igual que el servidor, sin importar la zona horaria de la PC. */
+const FORMATO_CORDOBA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Cordoba', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** El día de hoy en Córdoba, igual que el servidor, sin importar la zona horaria de la PC (la zona la resuelve el navegador, no un desfase fijo). */
 export function hoyEnCordoba(): Date {
-  const c = new Date(Date.now() - 3 * 3600_000);
-  return new Date(c.getUTCFullYear(), c.getUTCMonth(), c.getUTCDate());
+  const [a, m, d] = FORMATO_CORDOBA.format(new Date()).split('-').map(Number);
+  return new Date(a, m - 1, d);
 }
 
 /** Adaptador de fechas del calendario: marca como «hoy» el de Córdoba y no el de la PC. */
