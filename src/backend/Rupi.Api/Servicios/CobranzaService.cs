@@ -106,7 +106,9 @@ public class CobranzaService(RupiDbContext db)
         if (!esIngreso || asiento is null) return new Resultado(409, new { mensaje = "El movimiento no es una cobranza de un residente: no se puede aplicar a cuotas" });
         var r = await db.Residentes.AsNoTracking().FirstAsync(x => x.Id == asiento.ResidentId);
         var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).SumAsync(a => (decimal?)a.AppliedAmount) ?? 0m;
-        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(c => c.ResidentId == r.Id && c.Status == "pendiente").OrderBy(c => c.Period).ThenBy(c => c.Id).ToListAsync();
+        // No se ofrece una cuota a la que ESTA cobranza ya se aplicó (aplicarla otra vez daría 409); otra cobranza sí puede aplicarse a ella.
+        var yaDeEsta = db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).Select(a => a.MonthlyFeeId);
+        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(c => c.ResidentId == r.Id && c.Status == "pendiente" && !yaDeEsta.Contains(c.Id)).OrderBy(c => c.Period).ThenBy(c => c.Id).ToListAsync();
         var ids = cuotas.Select(c => c.Id).ToArray();
         var enCuotas = await db.AplicacionesPago.AsNoTracking().Where(a => ids.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
             .Select(g => new { Id = g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Id, x => x.Total);

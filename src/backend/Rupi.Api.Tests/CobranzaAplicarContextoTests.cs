@@ -90,9 +90,11 @@ public class CobranzaAplicarContextoTests : IDisposable
         Assert.Equal(150m, j.GetProperty("applied").GetDecimal());
         Assert.Equal(50m, j.GetProperty("remaining").GetDecimal());
         var ids = j.GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
-        Assert.Contains(a, ids);
+        Assert.DoesNotContain(a, ids); // esta cobranza ya se aplicó a «a»: no se ofrece de nuevo (menor del Probador)
         Assert.DoesNotContain(cero, ids);
-        Assert.Equal(150m, j.GetProperty("fees")[0].GetProperty("balance").GetDecimal());
+        var otra = await Cobranza(100m);
+        var laOtra = (await Json(await admin.GetAsync(Ruta(otra)))).GetProperty("fees").EnumerateArray().ToList();
+        Assert.Equal(150m, laOtra.Single(c => c.GetProperty("id").GetInt32() == a).GetProperty("balance").GetDecimal()); // para otra cobranza, su saldo ya descuenta lo aplicado
     }
 
     [Fact]

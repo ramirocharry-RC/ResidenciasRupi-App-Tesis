@@ -94,6 +94,9 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await expect(pantalla).toContainText('Falta el nº de planilla');
     // Celular (390 px): el mensaje largo del importe no tapa el campo que sigue.
     await page.setViewportSize({ width: 390, height: 900 });
+    // El rótulo del mes no se corta a 390 px.
+    const rotuloMes = pantalla.locator('mat-form-field', { has: page.getByLabel('Mes del período') }).locator('mat-label');
+    expect(await rotuloMes.evaluate((e) => e.scrollWidth <= e.clientWidth), 'el rótulo «Mes» entra entero').toBe(true);
     await pantalla.getByLabel('Importe').fill('abc');
     await pantalla.getByLabel('Nº de planilla').focus();
     const error = pantalla.locator('mat-form-field', { has: page.getByLabel('Importe') }).locator('mat-error');
@@ -115,6 +118,12 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await expect(aplicar).toContainText('Por aplicar $ 200,50');
     await expect(aplicar.locator('li').filter({ hasText: 'Saldo $ 1.500,50' })).toHaveCount(1);
     // Celular (390 px): la pantalla no se desborda hacia los costados.
+    // La línea de saldo y el campo «Importe a aplicar» no se pisan.
+    const lineaSaldo = aplicar.locator('li .importes').first();
+    const campoImporte = aplicar.locator('li mat-form-field').first();
+    expect((await lineaSaldo.boundingBox())!.y + (await lineaSaldo.boundingBox())!.height).toBeLessThanOrEqual((await campoImporte.boundingBox())!.y);
+    await expect(aplicar.locator('li')).toContainText('vence ');
+    await expect(aplicar.locator('li')).toContainText(/vence \d{2}\/\d{2}\/\d{4}/);
     await page.setViewportSize({ width: 390, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sin desborde horizontal a 390 px').toBe(true);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -125,7 +134,7 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await expect(page).toHaveURL(/\/cuotas$/);
     const despues = await (await page.request.get(`/api/collections/${movimientoId}/apply`)).json();
     expect(despues.remaining).toBeCloseTo(100.5, 2);
-    expect(despues.fees.find((f: { applied: number }) => f.applied > 0).balance).toBeCloseTo(1400.5, 2);
+    expect(despues.fees, 'la cuota a la que esta cobranza ya se aplicó no se ofrece de nuevo').toHaveLength(0);
 
     const ctx = await (await page.request.get(`/api/residents/${residenteId}/collections/context`)).json();
     expect(ctx.balance).toBeCloseTo(-200.5, 2); // sin cargos cargados en la cuenta: queda a favor lo cobrado
