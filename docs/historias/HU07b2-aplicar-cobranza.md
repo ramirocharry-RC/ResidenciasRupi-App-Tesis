@@ -6,7 +6,7 @@
 | Casos de uso | CU40 |
 | Spec | [Spec-E3-Cobranzas-y-cuentas-corrientes.md](../specs/Spec-E3-Cobranzas-y-cuentas-corrientes.md) (HU07b2) |
 | Módulo y permiso | `cuotas`, modificar |
-| Estado | Backend hecho con tests (`CobranzaAplicarTests`); la pantalla va en otro PR |
+| Estado | Backend (`CobranzaAplicarTests`) y pantalla hechos |
 
 ## Criterios de aceptación (de la spec)
 - CA1 [normal]: Dada una cobranza, cuando se aplica a cuotas con saldo, entonces el saldo baja.
@@ -23,7 +23,14 @@
 - Caja: no se puede anular una cobranza con importes aplicados (409 «La cobranza tiene importes aplicados a cuotas: no se puede anular») ni editarla a un importe menor que lo aplicado (409).
 
 ## No incluye
-Aplicación automática, pantalla y deshacer una aplicación (historia nueva en el backlog).
+Aplicación automática y deshacer una aplicación (historia nueva en el backlog).
 
 ## Preguntas abiertas
 Ninguna nueva.
+
+## Pantalla (agregado 15/12)
+- Ruta `/cuotas/aplicar/:id` (`:id` es el movimiento de la cobranza; módulo cuotas, permiso modificar). Al registrar una cobranza (HU07b1) se pasa directo a esta pantalla; «Dejar sin aplicar» vuelve a Cuotas y la cobranza queda a favor del residente.
+- `GET /api/collections/{id}/apply` (cuotas, ver) trae la cobranza (importe, aplicado, restante) y las cuotas pendientes del residente con su **saldo** (importe menos lo aplicado de cualquier cobranza), no solo el importe. No ofrece cuotas pagadas ni sin saldo (importe 0).
+- La persona escribe el importe de cada cuota que quiera; arriba se ve lo que queda por aplicar. Importes cero, negativos, con más de 2 decimales o que sumen más de lo que queda de la cobranza deshabilitan «Aplicar» y muestran el motivo. Un importe mayor al saldo de la cuota se acepta y avisa que solo se aplicará el saldo.
+- Si el servidor responde 409 (otra persona cambió algo), se muestra su mensaje y se vuelven a pedir los saldos.
+- Tests: `aplicar-cobranza.spec.ts`, `CobranzaAplicarContextoTests` y `e2e/cuotas-cobranza.e2e.ts`.

@@ -205,7 +205,7 @@ describe('RegistrarCobranza (HU07b1)', () => {
     expect(posts()[0].cuerpo).toMatchObject({ businessUnitId: 3, cashOperationId: 10, currencyId: 1, period: '2026-12-01', amount: 200.5, receiptNumber: '15', observations: 'Pago de prueba' });
     expect(posts()[0].cuerpo!['bankAccountId']).toBeNull();
     expect(cartel.mock.calls.at(-1)?.[0]).toContain('Se registró la cobranza');
-    expect(navegar).toHaveBeenCalledWith('/cuotas');
+    expect(navegar).toHaveBeenCalledWith('/cuotas/aplicar/99');
   });
 
   it('una transferencia sin planilla se envía con la cuenta bancaria', async () => {
