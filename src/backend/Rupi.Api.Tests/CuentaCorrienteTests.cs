@@ -106,7 +106,7 @@ public class CuentaCorrienteTests : IDisposable
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("cc_caja", "caja", true, true)).GetAsync(Ruta(_residente))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("cc_resid", "residentes", true, true)).GetAsync(Ruta(_residente))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("cc_nover", "cuotas", false, true)).GetAsync(Ruta(_residente))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("cc_otro", "impuestos", true, true)).GetAsync(Ruta(_residente))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync(Ruta(_residente))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await (await Con("cc_ver", "cuotas", true, false)).GetAsync(Ruta(_residente))).StatusCode);
     }
@@ -218,11 +218,21 @@ public class CuentaCorrienteTests : IDisposable
     [Theory]
     [InlineData("?pagina=0")]
     [InlineData("?pagina=abc")]
-    [InlineData("?tamano=0")]
-    [InlineData("?tamano=100000")]
+    [InlineData("?tamano=abc")]
     public async Task HU07c1_Abre_PaginacionInvalida_400(string consulta)
     {
         Assert.Equal(HttpStatusCode.BadRequest, (await (await Admin()).GetAsync(Ruta(_residente, consulta))).StatusCode);
+    }
+
+    // Igual que el resto de las listas: un tamaño fuera de rango se acota (1 a 100), no se rechaza.
+    [Theory]
+    [InlineData("?tamano=0", 1)]
+    [InlineData("?tamano=100000", 100)]
+    public async Task HU07c1_Abre_TamanoFueraDeRango_SeAcota(string consulta, int esperado)
+    {
+        var r = await (await Admin()).GetAsync(Ruta(_residente, consulta));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(esperado, (await Json(r)).GetProperty("tamano").GetInt32());
     }
 
     // El contexto de la cobranza (HU07b1) usa la MISMA definición del saldo: antes ignoraba las cuotas y mostraba «a favor» a quien debía.
