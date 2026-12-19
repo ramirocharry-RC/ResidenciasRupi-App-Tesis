@@ -97,6 +97,22 @@ describe('Pantalla Impuestos y servicios (HU09a, HU09b, HU09d)', () => {
     expect(filas[1].textContent).toContain('Tasa municipal demo');
   });
 
+  it('HU09c: cada fila de "Para pagar" tiene un enlace «Pagar» a la pantalla de pago de su cargo', async () => {
+    backend();
+    const f = await pantalla();
+    const enlaces = [...raiz(f).querySelectorAll('tr.fila-pagar a')].filter((a) => a.textContent?.trim() === 'Pagar');
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/impuestos/pagar/100', '/impuestos/pagar/101']);
+  });
+
+  it('HU09c: quien solo puede ver impuestos no ve el enlace «Pagar»', async () => {
+    TestBed.inject(AuthService).sesion.set({ usuario: 'lector', esAdministrador: false,
+      modulos: [{ moduleCode: 'impuestos', canView: true, canModify: false }] as Sesion['modulos'] });
+    backend();
+    const f = await pantalla();
+    expect(raiz(f).querySelectorAll('tr.fila-pagar').length).toBe(2);
+    expect([...raiz(f).querySelectorAll('tr.fila-pagar a')].some((a) => a.textContent?.trim() === 'Pagar')).toBe(false);
+  });
+
   it('HU09d: si falla la carga de "Para pagar" muestra el error y no "No hay nada para pagar"', async () => {
     backend((p) => p.url.startsWith('/api/charges/to-pay?') ? json({ mensaje: 'Error del servidor demo' }, 500) : undefined);
     const f = await pantalla();

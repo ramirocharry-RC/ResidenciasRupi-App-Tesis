@@ -33,7 +33,7 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
 
 /**
  * Impuestos y servicios (P-07 sin el pago): HU09a agregar y quitar, HU09b cargar un período (con confirmación
- * ante importe cero), HU09d "Para pagar" y cuenta corriente. HU09c (registrar pago) no está incluida.
+ * ante importe cero), HU09d "Para pagar" y cuenta corriente. HU09c (registrar pago) está en la pantalla PagarImpuesto.
  * Ver: módulo impuestos con permiso "ver" (o Administrador). Agregar, quitar y cargar: permiso "modificar".
  * El backend vuelve a controlar permisos y validaciones.
  */
@@ -66,6 +66,10 @@ export const pesos = (n?: number) => Number(n ?? 0).toLocaleString('es-AR', { mi
             <ng-container matColumnDef="importe">
               <th mat-header-cell *matHeaderCellDef>Importe</th>
               <td mat-cell *matCellDef="let c" class="numero">{{ pesos(c.amount) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="pagar">
+              <th mat-header-cell *matHeaderCellDef>Acción</th>
+              <td mat-cell *matCellDef="let c">@if (puedeModificar()) { <a mat-button [routerLink]="['/impuestos/pagar', c.id]">Pagar</a> }</td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columnasPagar"></tr>
             <tr mat-row *matRowDef="let c; columns: columnasPagar" class="fila-pagar"></tr>
@@ -270,7 +274,7 @@ export class Impuestos {
   readonly servicio = inject(ImpuestosService);
   readonly tipos = TIPOS_SERVICIO;
   readonly columnas = ['nombre', 'tipo', 'residencia', 'acciones'];
-  readonly columnasPagar = ['vence', 'item', 'residencia', 'periodo', 'importe'];
+  readonly columnasPagar = ['vence', 'item', 'residencia', 'periodo', 'importe', 'pagar'];
   readonly columnasCuenta = ['fecha', 'tipo', 'concepto', 'importe', 'saldo'];
   readonly fecha = fecha;
   readonly mes = mes;
