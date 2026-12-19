@@ -54,6 +54,14 @@ async function abrir(id = 1) {
   return f;
 }
 
+const MENSAJES_CUOTA: [string, string][] = [
+  ['', 'Ingresá el valor de la cuota'],
+  ['0', 'mayor a 0'], ['0,00', 'mayor a 0'], ['-5', 'mayor a 0'],
+  ['abc', 'solo números'], ['1.000,00', 'solo números'], ['1,2,3', 'solo números'],
+  ['300,505', 'hasta 2 decimales'], ['10,123', 'hasta 2 decimales'],
+  ['12345678901', 'no puede superar'],
+];
+
 describe('Modificar la ficha y cambiar de cama (HU06d)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
@@ -103,6 +111,20 @@ describe('Modificar la ficha y cambiar de cama (HU06d)', () => {
       expect(boton(f, 'Guardar ficha').disabled, JSON.stringify(cambio)).toBe(true);
     }
     expect(pedidos.some((p) => p.metodo === 'PUT')).toBe(false);
+  });
+
+  it('el mensaje de la cuota es específico: formato, decimales, tope y mayor a 0 (como «Cuota nueva»)', async () => {
+    servidor();
+    const f = await abrir();
+    const c = f.componentInstance as EditarResidente;
+    for (const [valor, fragmento] of MENSAJES_CUOTA) {
+      c.form.controls.monthlyFeeAmount.setValue(valor);
+      c.form.controls.monthlyFeeAmount.markAsTouched();
+      f.detectChanges();
+      const texto = (f.nativeElement as HTMLElement).querySelector('mat-error')?.textContent ?? '';
+      expect(texto, `«${valor}»`).toContain(fragmento);
+      expect(texto, `«${valor}» no debe usar el mensaje genérico`).not.toContain('Obligatorio: mayor a 0, hasta 2 decimales');
+    }
   });
 
   it('un error de un campo del backend se muestra junto al campo y lo escrito no se pierde', async () => {

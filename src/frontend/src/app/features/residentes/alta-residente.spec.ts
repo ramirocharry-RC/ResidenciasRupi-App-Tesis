@@ -50,6 +50,14 @@ const boton = (f: ComponentFixture<unknown>, rotulo: string) =>
 const campo = (f: ComponentFixture<unknown>, control: string) =>
   (f.nativeElement as HTMLElement).querySelector(`[formControlName=${control}]`)!.closest('mat-form-field')!;
 
+const MENSAJES_CUOTA: [string, string][] = [
+  ['', 'Ingresá el valor de la cuota'],
+  ['0', 'mayor a 0'], ['0,00', 'mayor a 0'], ['-5', 'mayor a 0'],
+  ['abc', 'solo números'], ['1.000,00', 'solo números'], ['1,2,3', 'solo números'],
+  ['300,505', 'hasta 2 decimales'], ['10,123', 'hasta 2 decimales'],
+  ['12345678901', 'no puede superar'],
+];
+
 describe('Pantalla P-03 Alta de residente (HU06b)', () => {
   let abrir: ReturnType<typeof vi.spyOn>;
 
@@ -143,6 +151,19 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('mayor a 0');
     expect(f.nativeElement.textContent).not.toContain('0 o más');
+  });
+
+  it('el mensaje de la cuota es específico: formato, decimales, tope y mayor a 0 (como «Cuota nueva»)', async () => {
+    const f = await pantalla();
+    const c = f.componentInstance.form.controls;
+    for (const [valor, fragmento] of MENSAJES_CUOTA) {
+      c.monthlyFeeAmount.setValue(valor);
+      c.monthlyFeeAmount.markAsTouched();
+      f.detectChanges();
+      const texto = campo(f, 'monthlyFeeAmount').textContent ?? '';
+      expect(texto, `«${valor}»`).toContain(fragmento);
+      expect(texto, `«${valor}» no debe usar el mensaje genérico`).not.toContain('Obligatorio: mayor a 0, hasta 2 decimales');
+    }
   });
 
   it('valida el formulario: obligatorios y formatos de cuota, documento, teléfono y email', async () => {
