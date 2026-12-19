@@ -12,6 +12,9 @@ namespace Rupi.Api.Seguridad;
 public static class ErroresDeFormato
 {
     public const string Mensaje = "El formato del pedido no es válido";
+    public const string MensajeCaracterNulo = "El pedido tiene caracteres no permitidos";
+    /// <summary>Texto con el que <see cref="TextoSinNuloConverter"/> marca su excepción, para reconocerla acá.</summary>
+    public const string MarcaCaracterNulo = "caracter_nulo_en_texto";
 
     public static IActionResult Respuesta(ActionContext contexto)
     {
@@ -23,6 +26,10 @@ public static class ErroresDeFormato
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var errores = new List<object>();
+        // Un texto con U+0000 (no se puede guardar en la base): mismo 400 para todo el sistema, con el campo que lo traía.
+        var nulos = contexto.ModelState.Where(e => e.Value!.Errors.Any(x => TraeCaracterNulo(x))).Select(e => Campo(e.Key)).Where(c => c.Length > 0).ToList();
+        if (contexto.ModelState.Any(e => e.Value!.Errors.Any(x => TraeCaracterNulo(x))))
+            return new BadRequestObjectResult(new { mensaje = MensajeCaracterNulo, errores = nulos.Select(c => new { campo = c, mensaje = MensajeCaracterNulo }) });
         foreach (var (clave, entrada) in contexto.ModelState)
         {
             if (entrada.Errors.Count == 0 || parametrosDelCuerpo.Contains(clave)) continue;
@@ -37,6 +44,13 @@ public static class ErroresDeFormato
             });
         }
         return new BadRequestObjectResult(new { mensaje = Mensaje, errores });
+    }
+
+    private static bool TraeCaracterNulo(ModelError error)
+    {
+        if (error.ErrorMessage.Contains(MarcaCaracterNulo)) return true;
+        for (var e = error.Exception; e is not null; e = e.InnerException) if (e.Message.Contains(MarcaCaracterNulo)) return true;
+        return false;
     }
 
     /// <summary>"$.items[0].Fecha" o "Items[0].Fecha" → "items[0].fecha": sin el prefijo "$" y en camelCase.</summary>

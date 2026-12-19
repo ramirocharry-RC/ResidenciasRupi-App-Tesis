@@ -40,7 +40,9 @@ builder.Services.AddHostedService<AdminInicial>();
 // Pedidos que no se pueden leer (JSON roto, tipo equivocado, parámetro mal formado): 400 en español con
 // `mensaje` y `errores[{campo, mensaje}]`, como el resto del backend, en vez del ProblemDetails automático en inglés.
 builder.Services.AddControllers()
-    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta);
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta)
+    // Todo texto de todo cuerpo JSON rechaza U+0000 (PostgreSQL no lo guarda).
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new TextoSinNuloConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
 builder.Services.AddAuthorization();
@@ -148,6 +150,19 @@ app.Use(async (ctx, next) =>
     if (ctx.Response.StatusCode is 401 or 403 or 429)
         eventos.LogWarning("evento_seguridad estado={Estado} metodo={Metodo} ruta={Ruta} ip={Ip}",
             ctx.Response.StatusCode, ctx.Request.Method, ctx.Request.Path.Value, ctx.Connection.RemoteIpAddress);
+});
+// PostgreSQL no guarda el carácter nulo (U+0000) en un texto: llegaba a la base y daba 500 (hallazgo del fuzzing con sesión, GET /api/empleados?buscar=%00).
+// Una consulta o una ruta que lo traiga se rechaza acá con 400, para todos los endpoints.
+app.Use(async (ctx, next) =>
+{
+    static bool ConNulo(string? t) => t is not null && t.Contains('\0');
+    if (ConNulo(ctx.Request.Path.Value) || ctx.Request.Query.Any(q => ConNulo(q.Key) || q.Value.Any(ConNulo)))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ctx.Response.WriteAsJsonAsync(new { mensaje = "La consulta tiene caracteres no permitidos" });
+        return;
+    }
+    await next();
 });
 app.UseRateLimiter();
 // Contrato OpenAPI para pruebas automáticas (Schemathesis, OWASP ZAP). Solo fuera de producción.
