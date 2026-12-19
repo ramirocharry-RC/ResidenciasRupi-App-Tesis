@@ -20,21 +20,32 @@ public class DeudaService(RupiDbContext db, CuentaCorrienteService cuenta)
     }
 
     /// <summary>Deuda a la fecha: residentes activos y los dados de baja que todavía tienen saldo, con su saldo, estado (debe, al día o a favor) y observaciones
-    /// hasta esa fecha. Primero el que más debe. Los totales son de todo el informe, no de la página.</summary>
-    public async Task<Resultado> Deuda(DateOnly fecha, int pagina, int tamano)
+    /// hasta esa fecha, y la residencia de su cama ese día (se puede filtrar por residencia). Primero el que más debe. Los totales son de todo el informe, no de la página.</summary>
+    public async Task<Resultado> Deuda(DateOnly fecha, int? unidadId, int pagina, int tamano)
     {
+        if (unidadId is not null && !await db.Unidades.AnyAsync(u => u.Id == unidadId)) return new Resultado(404, new { mensaje = "La residencia no existe" });
         var totales = await cuenta.TotalesPorResidente(fecha);
+        // Residencia de cada residente a esa fecha: la de su cama vigente ese día (sin cama vigente: ninguna).
+        var camas = await (from a in db.AsignacionesDeCama.AsNoTracking()
+                           where a.StartDate <= fecha && (a.EndDate == null || a.EndDate >= fecha)
+                           join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
+                           join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
+                           join u in db.Unidades.AsNoTracking() on h.BusinessUnitId equals u.Id
+                           orderby a.Id
+                           select new { a.ResidentId, UnidadId = u.Id, u.Name }).ToListAsync();
+        var unidadDe = camas.GroupBy(x => x.ResidentId).ToDictionary(g => g.Key, g => g.Last());
         var residentes = await db.Residentes.AsNoTracking().Select(r => new { r.Id, r.FirstName, r.LastName, r.IsActive }).ToListAsync();
         var filas = residentes
-            .Select(r => { var (c, p) = totales.GetValueOrDefault(r.Id); return new { r.Id, Nombre = $"{r.FirstName} {r.LastName}", r.IsActive, Saldo = c - p }; })
+            .Select(r => { var (c, p) = totales.GetValueOrDefault(r.Id); var u = unidadDe.GetValueOrDefault(r.Id); return new { r.Id, Nombre = $"{r.FirstName} {r.LastName}", r.IsActive, Saldo = c - p, UnidadId = u?.UnidadId, UnidadNombre = u?.Name }; })
             .Where(r => r.IsActive || r.Saldo != 0)
+            .Where(r => unidadId == null || r.UnidadId == unidadId)
             .OrderByDescending(r => r.Saldo).ThenBy(r => r.Nombre, StringComparer.Create(CultureInfo.GetCultureInfo("es-AR"), true)).ThenBy(r => r.Id).ToList();
         var pagina_ = filas.Skip((pagina - 1) * tamano).Take(tamano).ToList();
         var ids = pagina_.Select(r => r.Id).ToList();
         var notas = await db.NotasResidente.AsNoTracking().Where(n => ids.Contains(n.ResidentId) && n.NoteDate <= fecha).OrderBy(n => n.NoteDate).ThenBy(n => n.Id).ToListAsync();
         var items = pagina_.Select(r => new
         {
-            residentId = r.Id, residentName = r.Nombre, isActive = r.IsActive, balance = r.Saldo,
+            residentId = r.Id, residentName = r.Nombre, isActive = r.IsActive, unitId = r.UnidadId, unitName = r.UnidadNombre, balance = r.Saldo,
             status = r.Saldo > 0 ? "debe" : r.Saldo < 0 ? "a_favor" : "al_dia",
             observations = notas.Where(n => n.ResidentId == r.Id).Select(n => new { date = n.NoteDate, text = n.Text, isDebtDetail = n.IsDebtDetail, amount = n.Amount }).ToList()
         }).ToList();
