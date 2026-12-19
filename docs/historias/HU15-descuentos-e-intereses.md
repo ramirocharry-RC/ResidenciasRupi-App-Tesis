@@ -6,7 +6,7 @@
 | Casos de uso | CU20 |
 | Spec | [Spec-E3-Cobranzas-y-cuentas-corrientes.md](../specs/Spec-E3-Cobranzas-y-cuentas-corrientes.md) (HU15) |
 | Módulo y permiso | `cuotas`, modificar. La spec dice «cuentas»: en el sistema es el mismo módulo |
-| Estado | Backend hecho con tests (`AjustesCuentaTests`); la pantalla va en otro PR |
+| Estado | Backend y pantalla hechos con tests (`AjustesCuentaTests`, `ajuste-cuenta.spec.ts`, e2e `ajuste-cuenta`) |
 
 ## Criterios de aceptación (de la spec)
 - CA1 [normal]: Dado un descuento o interés, cuando se carga a mano, entonces ajusta la cuenta corriente y queda registrado quién y cuándo.
@@ -23,8 +23,11 @@
 - Un residente dado de baja también puede tener ajustes (su deuda vieja sigue siendo suya).
 - Un **descuento no puede superar lo que debe el residente** (400): no deja saldo a favor. Se calcula con el saldo de `CuentaCorrienteService` dentro de una transacción con el residente bloqueado, así dos descuentos simultáneos no pasan juntos la deuda. Decidido 19/12 para que no se pueda inventar crédito; si se quiere permitir, se cambia acá.
 
+## Pantalla
+Ruta `/cuotas/ajuste/:id` (módulo cuotas, modificar, con guardia; se llega con «Cargar descuento o interés» desde la cuenta corriente, solo con permiso de modificar). Muestra el residente y lo que debe; el formulario pide Tipo (descuento o interés), Importe, Concepto (hasta 80) y Fecha (hoy por defecto). Avisa antes de enviar si el importe es inválido o si un descuento supera la deuda, muestra los errores del servidor junto al campo y, al cargar, avisa con el cartel del servidor y vuelve a la cuenta. Un id que no es un entero positivo dice «El residente no existe».
+
 ## No incluye
-Cálculo automático de intereses ni de descuentos. La pantalla. Anular o corregir un ajuste ya cargado (queda para una historia aparte).
+Cálculo automático de intereses ni de descuentos. Anular o corregir un ajuste ya cargado (queda para una historia aparte).
 
 ## Preguntas abiertas
 Ninguna nueva.
