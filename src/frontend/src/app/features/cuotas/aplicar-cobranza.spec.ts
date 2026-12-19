@@ -97,6 +97,26 @@ describe('AplicarCobranza (HU07b2)', () => {
     expect(boton(f, 'Aplicar')!.disabled).toBe(true);
   });
 
+  // Regla única (jefe, 19/12): la pantalla y la API comparan lo aplicable (suma de min(importe, saldo)) con lo que queda de la cobranza.
+  it('lo tipeado puede pasarse de lo que queda si lo aplicable cabe: «Aplicar» queda habilitado y no hay error', async () => {
+    servidor(undefined, { ...CONTEXTO, amount: 100, remaining: 100,
+      fees: [{ ...CONTEXTO.fees[0], id: 11, balance: 40 }, { ...CONTEXTO.fees[1], id: 12, balance: 50 }] });
+    const f = await abrir();
+    escribir(f, 11, '80'); escribir(f, 12, '80'); // se tipea 160, lo aplicable es 90
+    expect(el(f).textContent).not.toContain('Los importes');
+    expect(boton(f, 'Aplicar')!.disabled).toBe(false);
+    expect(el(f).textContent).toContain('Por aplicar $ 10,00');
+  });
+
+  it('si lo aplicable supera lo que queda, el motivo dice lo aplicable y «Aplicar» queda deshabilitado', async () => {
+    servidor(undefined, { ...CONTEXTO, amount: 100, remaining: 100,
+      fees: [{ ...CONTEXTO.fees[0], id: 11, balance: 80 }, { ...CONTEXTO.fees[1], id: 12, balance: 50 }] });
+    const f = await abrir();
+    escribir(f, 11, '80'); escribir(f, 12, '90'); // aplicable 80 + 50 = 130
+    expect(el(f).textContent).toContain('Los importes suman $ 130,00 y a la cobranza le quedan $ 100,00 por aplicar');
+    expect(boton(f, 'Aplicar')!.disabled).toBe(true);
+  });
+
   it('un importe cero, negativo o con formato inválido se rechaza con su motivo y no se envía', async () => {
     servidor();
     const f = await abrir();

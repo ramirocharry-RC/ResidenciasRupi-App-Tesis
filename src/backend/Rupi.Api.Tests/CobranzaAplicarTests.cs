@@ -179,6 +179,38 @@ public class CobranzaAplicarTests : IDisposable
         Assert.Equal(0m, Aplicado(pendiente));
     }
 
+    // Regla única (jefe, 19/12): se compara lo APLICABLE (suma de min(importe, saldo de cada cuota)) con lo que queda de la cobranza, no lo tipeado.
+    [Fact]
+    public async Task HU07b2_Aplica_PedidoMayorPeroLoAplicableCabe_AplicaSoloLoAplicable()
+    {
+        var admin = await Admin();
+        var a = Cuota(40m);
+        var b = Cuota(50m);
+        var mov = await Cobranza(100m);
+        var r = await admin.PostAsJsonAsync(Ruta(mov), Pedido((a, 80m), (b, 80m))); // se pide 160, pero solo es aplicable 90
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await Json(r);
+        Assert.Equal(90m, j.GetProperty("aplicado").GetDecimal());
+        Assert.Equal(10m, j.GetProperty("sinAplicar").GetDecimal());
+        Assert.Equal(40m, Aplicado(a));
+        Assert.Equal(50m, Aplicado(b));
+    }
+
+    [Fact]
+    public async Task HU07b2_Aplica_LoAplicableSuperaLoQueQueda_409_ConLoAplicableEnElMensaje()
+    {
+        var admin = await Admin();
+        var a = Cuota(80m);
+        var b = Cuota(50m);
+        var mov = await Cobranza(100m);
+        var r = await admin.PostAsJsonAsync(Ruta(mov), Pedido((a, 80m), (b, 90m))); // aplicable: 80 + 50 = 130 > 100
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        var m = (await Json(r)).GetProperty("mensaje").GetString();
+        Assert.Contains("130,00", m);
+        Assert.Contains("100,00", m);
+        Assert.Equal(0, Aplicaciones());
+    }
+
     [Fact]
     public async Task HU07b2_Aplica_SumaMayorAlImporteDeLaCobranza_409_YCuentaLoYaAplicado()
     {

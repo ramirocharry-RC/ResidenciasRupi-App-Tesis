@@ -114,10 +114,10 @@ export class AplicarCobranza {
     return this.escritos().reduce((s, e) => s + (motivoImporte(e.texto) ? 0 : Math.min(aNumero(e.texto), saldos.get(e.id) ?? 0)), 0);
   });
   readonly porAplicar = computed(() => Math.max(0, Math.round(((this.contexto()?.remaining ?? 0) - this.suma()) * 100) / 100));
-  /** El servidor compara lo PEDIDO (la suma de lo escrito) con lo que le queda a la cobranza, antes de acotar cada cuota a su saldo. */
+  /** Misma regla que el servidor: lo aplicable (de cada cuota, como mucho su saldo) contra lo que queda de la cobranza. */
   readonly excedido = computed(() => {
     const restante = this.contexto()?.remaining ?? 0;
-    const s = Math.round(this.escritos().reduce((t, e) => t + (motivoImporte(e.texto) ? 0 : aNumero(e.texto)), 0) * 100) / 100;
+    const s = Math.round(this.suma() * 100) / 100;
     return s > restante ? `Los importes suman ${pesos(s)} y a la cobranza le quedan ${pesos(restante)} por aplicar` : null;
   });
   readonly puedeAplicar = computed(() => this.escritos().length > 0 && this.escritos().every((e) => !motivoImporte(e.texto)) && !this.excedido());

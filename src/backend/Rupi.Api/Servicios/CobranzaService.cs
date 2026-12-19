@@ -150,9 +150,10 @@ public class CobranzaService(RupiDbContext db, CuentaCorrienteService cuenta)
 
         var restante = m.Amount - yaAplicado.Sum(a => a.AppliedAmount);
         if (restante <= 0) return new Resultado(409, new { mensaje = "La cobranza ya está aplicada por completo" });
-        var pedido = pedidas.Sum(a => a.Importe);
-        if (pedido > restante)
-            return new Resultado(409, new { mensaje = $"Los importes suman {Pesos(pedido)} y a la cobranza le quedan {Pesos(restante)} por aplicar" });
+        // Regla única con la pantalla: se compara lo APLICABLE (de cada cuota, como mucho su saldo) con lo que queda de la cobranza.
+        var aplicable = pedidas.Sum(a => Math.Min(a.Importe, cuotas[a.Id].Amount - enCuotas.GetValueOrDefault(a.Id)));
+        if (aplicable > restante)
+            return new Resultado(409, new { mensaje = $"Los importes suman {Pesos(aplicable)} y a la cobranza le quedan {Pesos(restante)} por aplicar" });
 
         var detalle = new List<object>();
         var nuevas = new List<AplicacionPago>();
