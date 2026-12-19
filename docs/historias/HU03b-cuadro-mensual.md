@@ -1,0 +1,27 @@
+# HU03b · Cuadro mensual
+
+| Campo | Valor |
+|---|---|
+| Épica | E5 Informes y reportes |
+| Casos de uso | CU34 |
+| Spec | [Spec-E5-Informes-y-reportes.md](../specs/Spec-E5-Informes-y-reportes.md) (HU03b) |
+| Módulo y permiso | `informes`, ver |
+| Estado | Backend hecho con tests (`CuadroMensualTests`); la pantalla va en otro PR |
+
+## Criterios de aceptación
+- CA1 [normal]: Dados una residencia (o todas), un tipo (ingreso, egreso o ambos) y un mes, cuando se consulta, entonces se ve el resumen de los movimientos de caja con el detalle de cada concepto y los totales por moneda.
+- CA2 [borde]: Dado un período sin movimientos, cuando se consulta, entonces vacío con mensaje («No hay movimientos en el período»).
+- CA3 [error]: Dado un período inválido (vacío, mal escrito, fuera de 2000 a 2100), un tipo que no es ingreso ni egreso o una residencia inválida, cuando se consulta, entonces se rechaza (400); una residencia que no existe da 404.
+
+## Qué hace
+- `GET /api/reports/monthly?period=aaaa-mm&unitId=&type=ingreso|egreso`. `unitId` y `type` son opcionales (sin ellos, todas las residencias y ambos tipos).
+- `items`: una línea por tipo, grupo, operación y moneda, con `count` (cantidad de movimientos) y `amount` (suma). Primero los ingresos y después los egresos. «Concepto» es la operación de caja dentro de su grupo (configuración).
+- `totales`: por moneda, `ingresos`, `egresos` y `neto`. Las monedas no se suman entre sí. Con `type` solo se suma ese tipo.
+- Un movimiento **anulado no suma ni cuenta**; `voidedCount` dice cuántos quedaron afuera. Un mes con solo anulados también sale vacío con mensaje.
+- Cuenta el movimiento por su fecha (`movement_date`), del primer al último día del mes; no se pide que el mes sea pasado porque caja admite movimientos con fecha futura.
+
+## Decisiones
+- Decidido 19/12 por el ingeniero jefe, por CU34 y el catálogo de reportes: el cuadro mensual es el resumen de caja por residencia, tipo y período; la lectura «cuotas, cobros y saldos por residente» del CA1 original queda cubierta por el cuadro de deuda (HU03a) y la cuenta corriente.
+
+## No incluye
+- La pantalla, la exportación y el detalle movimiento por movimiento (ese es el listado de ingresos y egresos, HU05).
