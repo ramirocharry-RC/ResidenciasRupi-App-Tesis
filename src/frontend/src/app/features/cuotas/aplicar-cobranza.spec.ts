@@ -132,7 +132,8 @@ describe('AplicarCobranza (HU07b2)', () => {
     servidor();
     const f = await abrir();
     escribir(f, 11, '250');
-    expect(el(f).textContent).toContain('Se aplicará solo el saldo de la cuota ($ 200,00)');
+    expect(el(f).textContent).toContain('Se aplicará solo el saldo de la cuota');
+    expect(el(f).textContent).not.toContain('Se aplicará solo el saldo de la cuota ($'); // sin monto: una sola cifra de «sin aplicar»
   });
 
   it('si el servidor avisa, el cartel muestra el mensaje completo con el aviso', async () => {
