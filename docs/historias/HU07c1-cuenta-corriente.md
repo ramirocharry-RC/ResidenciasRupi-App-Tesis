@@ -21,7 +21,7 @@
 - Residente inexistente: 404. Paginación como el resto de las listas.
 
 ## Pantalla
-Ruta `/cuotas/cuenta/:id` (módulo cuotas, ver; con guardia y enlace «Cuenta corriente» en cada fila de la lista de cuotas). Muestra residente (con «Dado de baja» si corresponde), «Cuotas y cargos», «Pagos» y «Debe» / «A favor» / «Saldo $ 0,00 (al día)»; la tabla lleva fecha, tipo (Cuota, Cargo o Pago), concepto, importe y saldo acumulado, con paginación. Si el residente no existe o no hay permiso, muestra el mensaje del servidor y ningún dato. Solo lectura.
+Ruta `/cuotas/cuenta/:id` (módulo cuotas, ver; con guardia y enlace «Cuenta corriente» en cada fila de la lista de cuotas). Muestra residente (con «Dado de baja» si corresponde), «Cuotas y cargos», «Pagos» y «Debe» / «A favor» / «Saldo $ 0,00 (al día)»; la tabla lleva fecha, concepto (con su origen debajo: Cuota, Cobranza, Anulación, Descuento o Interés), importe y saldo acumulado, con paginación; son cuatro columnas y, hasta 640 px de ancho, cada movimiento pasa a ser una tarjeta (fecha y concepto arriba, importe y saldo abajo con su rótulo) para que ninguna cifra se corte; el e2e `cuenta-ancho` lo comprueba de 360 a 600 px con importes de miles y saldo negativo. Un id que no es un entero positivo dice «El residente no existe» sin pedir nada al servidor. Si el residente no existe o no hay permiso, muestra el mensaje del servidor y ningún dato. Solo lectura.
 
 ## No incluye
 Impresión. Crédito o débito manual (HU07c2) y conceptos adicionales (HU07c3).

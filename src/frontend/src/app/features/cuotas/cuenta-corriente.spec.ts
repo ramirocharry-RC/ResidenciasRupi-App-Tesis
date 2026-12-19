@@ -126,4 +126,56 @@ describe('CuentaCorriente (HU07c1)', () => {
     await estabilizar(g);
     expect(Array.from(el(g).querySelectorAll('a')).some((a) => a.textContent?.includes('Cargar descuento'))).toBe(false);
   });
+
+  // Tester 19/12: a 390 px la columna «Saldo» quedaba fuera de la vista. Se compactó: 4 columnas y el tipo va debajo del concepto.
+  it('la tabla tiene cuatro columnas (Fecha, Concepto, Importe, Saldo) y el tipo va dentro del concepto', async () => {
+    servidor();
+    const f = await abrir();
+    const cabeceras = Array.from(el(f).querySelectorAll('thead th')).map((h) => h.textContent?.trim());
+    expect(cabeceras).toEqual(['Fecha', 'Concepto', 'Importe', 'Saldo']);
+    const fila = el(f).querySelector('tbody tr')!;
+    expect(fila.querySelectorAll('td')).toHaveLength(4);
+    expect(fila.querySelectorAll('td')[1].textContent).toContain('Pago');
+  });
+
+  // Origen de cada fila (jefe 19/12): un descuento o un interés no se confunde con una cobranza ni con una anulación.
+  it('rotula cada fila según su origen: cuota, cobranza, anulación, descuento e interés', async () => {
+    const base = { amount: 10, balance: 0, monthlyFeeId: null, entryId: 1, cashMovementId: null, dueDate: null, status: null, conceptType: null };
+    const items = [
+      { ...base, date: '2027-01-01', kind: 'cargo', origin: 'cuota', concept: 'Cuota enero', monthlyFeeId: 3 },
+      { ...base, date: '2027-01-02', kind: 'pago', origin: 'cobranza', concept: 'Cobranza enero', cashMovementId: 9 },
+      { ...base, date: '2027-01-03', kind: 'cargo', origin: 'anulacion', concept: 'Anulación cobranza', cashMovementId: 9 },
+      { ...base, date: '2027-01-04', kind: 'pago', origin: 'descuento', concept: 'Descuento pronto pago' },
+      { ...base, date: '2027-01-05', kind: 'cargo', origin: 'interes', concept: 'Interés por mora' },
+    ];
+    servidor(() => ({ estado: 200, cuerpo: { ...CUENTA, items, total: 5 } }));
+    const f = await abrir();
+    const filas = Array.from(el(f).querySelectorAll('tbody tr')).map((r) => r.querySelectorAll('td')[1].textContent ?? '');
+    expect(filas[0]).toContain('Cuota');
+    expect(filas[1]).toContain('Cobranza');
+    expect(filas[2]).toContain('Anulación');
+    expect(filas[3]).toContain('Descuento');
+    expect(filas[4]).toContain('Interés');
+    // El descuento no se rotula «Pago» ni el interés «Cargo».
+    expect(filas[3]).not.toContain('Pago');
+    expect(filas[4]).not.toContain('Cargo');
+  });
+
+  // Tester 19/12: /cuotas/cuenta/abc dice «El residente no existe», igual que cobranza, y no pide nada al servidor.
+  it('un id que no es un número positivo muestra «El residente no existe» sin pedir la cuenta', async () => {
+    servidor();
+    const original = ruta.snapshot.paramMap;
+    try {
+      for (const id of ['abc', '0', '-3', '1.5', '']) {
+        ruta.snapshot.paramMap = convertToParamMap({ id });
+        const f = await abrir();
+        expect(texto(f)).toContain('El residente no existe');
+        expect(texto(f)).not.toContain('Cuotas y cargos');
+        expect(pedidos.filter((p) => p.url.startsWith('/api/residents/'))).toHaveLength(0);
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({ imports: [AppModule], providers: [{ provide: ActivatedRoute, useValue: ruta }] }).compileComponents();
+        servidor();
+      }
+    } finally { ruta.snapshot.paramMap = original; }
+  });
 });
