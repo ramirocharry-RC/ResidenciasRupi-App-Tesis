@@ -45,7 +45,7 @@ public class CuotaService(RupiDbContext db)
         // Todos los ids del conjunto (no solo la página): son la confirmación que se devuelve al actualizar.
         var ids = await db.Residentes.AsNoTracking().Where(r => r.IsActive && r.MonthlyFeeAmount == actual).OrderBy(r => r.Id).Select(r => r.Id).ToListAsync();
         // Con período: cuántas cuotas pendientes de ese mes se actualizarían (las de esos residentes).
-        int? pendientes = periodo is null ? null : await db.CuotasMensuales.AsNoTracking().CountAsync(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && ids.Contains(f.ResidentId));
+        int? pendientes = periodo is null ? null : await db.CuotasMensuales.AsNoTracking().CountAsync(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && f.Amount == actual && ids.Contains(f.ResidentId));
         return new { items = lista.Items, total = lista.Total, pagina = lista.Pagina, tamano = lista.Tamano, ids, cuotasPendientes = pendientes };
     }
 
@@ -69,9 +69,9 @@ public class CuotaService(RupiDbContext db)
                               join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
                               join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
                               select new { a.ResidentId, h.BusinessUnitId }).ToDictionaryAsync(x => x.ResidentId, x => (int?)x.BusinessUnitId);
-        // Cuotas pendientes del mes elegido de esos residentes (decidido 18/12): otros meses y las pagadas no cambian.
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM monthly_fees WHERE period = {periodo} AND concept_type = 'cuota' AND status = 'pendiente' AND resident_id = ANY({ids.ToArray()}) ORDER BY id FOR UPDATE");
-        var cuotasDelMes = await db.CuotasMensuales.Where(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && ids.Contains(f.ResidentId) && f.Amount != nuevo).OrderBy(f => f.Id).ToListAsync();
+        // Cuotas pendientes del mes elegido de esos residentes (decidido 18/12): otros meses, las pagadas y las que tienen otro importe que el actual no cambian.
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM monthly_fees WHERE period = {periodo} AND concept_type = 'cuota' AND status = 'pendiente' AND amount = {actual} AND resident_id = ANY({ids.ToArray()}) ORDER BY id FOR UPDATE");
+        var cuotasDelMes = await db.CuotasMensuales.Where(f => f.Period == periodo && f.ConceptType == "cuota" && f.Status == "pendiente" && f.Amount == actual && ids.Contains(f.ResidentId)).OrderBy(f => f.Id).ToListAsync();
         var idsCuotas = cuotasDelMes.Select(f => f.Id).ToList();
         var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => idsCuotas.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
             .Select(g => new { g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Key, x => x.Total);

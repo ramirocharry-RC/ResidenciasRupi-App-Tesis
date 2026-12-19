@@ -114,7 +114,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 **1. Historia.** Como/quiero/para: ver Borrador-historias-de-usuario.md (base HU01-HU18) y la descripción de CU22 en Borrador-descripciones-de-casos-de-uso.md. Módulo: cuentas. Permiso requerido: M.
 
 **2. Criterios de aceptación (Dado / Cuando / Entonces)**
-- CA1 [normal]: Dado un filtro por valor (por ejemplo 300) y un mes elegido, cuando se confirma subir a 310, entonces se actualizan la ficha de esos residentes y sus cuotas pendientes de ese mes (decidido 18/12).
+- CA1 [normal]: Dado un filtro por valor (por ejemplo 300) y un mes elegido, cuando se confirma subir a 310, entonces se actualizan la ficha de esos residentes y sus cuotas pendientes de ese mes que tienen el importe actual (decidido 18/12).
 - CA2 [borde]: Dada una cuota ya cobrada, o de otro mes, cuando se confirma, entonces no cambia. Si una cuota del mes tiene cobranza aplicada por más que el valor nuevo, se rechaza todo y no cambia nada.
 - CA3 [error]: Dado un valor inválido (menor o igual a cero), cuando se intenta, entonces se rechaza.
 - CA4 [normal]: Dado un filtro por valor, cuando se pide el listado previo (reporte 13), entonces se muestran los residentes activos afectados con su cuota actual antes de confirmar.
