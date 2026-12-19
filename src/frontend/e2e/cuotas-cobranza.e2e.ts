@@ -128,7 +128,11 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     expect(despues.fees.find((f: { applied: number }) => f.applied > 0).balance).toBeCloseTo(1400.5, 2);
 
     const ctx = await (await page.request.get(`/api/residents/${residenteId}/collections/context`)).json();
-    expect(ctx.balance).toBeCloseTo(-200.5, 2); // sin cargos cargados en la cuenta: queda a favor lo cobrado
+    // El saldo cuenta la cuota generada (1.500,50) menos lo cobrado (200,50). Antes ignoraba las cuotas y mostraba «a favor» a quien debía (HU07c1, ADR-012).
+    expect(ctx.balance).toBeCloseTo(1300, 2);
+    const cuenta = await (await page.request.get(`/api/residents/${residenteId}/account`)).json();
+    expect(cuenta.balance).toBeCloseTo(1300, 2);
+    expect(cuenta.items.map((i: { kind: string }) => i.kind)).toEqual(['pago', 'cargo']); // por fecha: el pago es de hoy y la cuota de marzo de 2027
   });
 
   test('un id de residente inválido o inexistente muestra el aviso en vez de una pantalla vacía', async ({ page }) => {
