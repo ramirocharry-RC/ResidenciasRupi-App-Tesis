@@ -11,8 +11,8 @@ namespace Rupi.Api.Controllers;
 [Route("api/business-units")]
 public class ResidenciasController(ResidenciaService residencias, IValidator<CrearUnidadRequest> validador) : ControllerBase
 {
-    /// <summary>Quien tiene "ver" en caja también la lista (elige la unidad del movimiento); solo lee, no crea ni inactiva.</summary>
-    [HttpGet, RequiereAlgunModulo(Permiso.Ver, "residencias", "caja")]
+    /// <summary>Quien tiene "ver" en caja o en impuestos también la lista (elige la unidad del movimiento o del pago); solo lee, no crea ni inactiva.</summary>
+    [HttpGet, RequiereAlgunModulo(Permiso.Ver, "residencias", "caja", "impuestos")]
     public async Task<IActionResult> Listar(bool incluirInactivas = false, [FromQuery] string? pagina = null, [FromQuery] string? tamano = null, [FromQuery] string? buscar = null)
     {
         var (p, t, error) = Paginacion.Leer(pagina, tamano);

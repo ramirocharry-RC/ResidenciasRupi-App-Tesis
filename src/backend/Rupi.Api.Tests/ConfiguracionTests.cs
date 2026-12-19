@@ -74,6 +74,25 @@ public class ConfiguracionTests : IDisposable
         Assert.Equal(3, grupos.GetProperty("total").GetInt32());
     }
 
+    // HU09c: quien paga un impuesto o servicio elige operación, moneda y cuenta: puede leer esos catálogos con «ver» en Impuestos, pero no cambiarlos ni leer los demás.
+    [Fact]
+    public async Task HU09c_CatalogosDelPago_UsuarioConImpuestos_LeeLosTresYNoModificaNiLeeOtros()
+    {
+        var admin = await Admin();
+        var impuestos = await UsuarioCon(admin, "imp_ver_test", "impuestos", ver: true, modificar: true);
+        foreach (var url in new[] { "/api/cash-operations/disponibles", "/api/currencies", "/api/bank-accounts/disponibles", "/api/business-units" })
+            Assert.Equal(HttpStatusCode.OK, (await impuestos.GetAsync(url)).StatusCode);
+        // Solo lectura de esos tres: el resto de Configuración sigue cerrado.
+        foreach (var url in new[] { "/api/cash-operations", "/api/cash-operation-groups", "/api/bank-accounts", "/api/cash-operation-groups/disponibles" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await impuestos.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await impuestos.PostAsJsonAsync("/api/currencies", new { code = "EUR", name = "Euro" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await impuestos.PostAsJsonAsync("/api/business-units", new { name = "Intrusa", unitType = "residencia" })).StatusCode);
+        // Un módulo ajeno no gana nada.
+        var reservas = await UsuarioCon(admin, "res_ver_test", "reservas", ver: true, modificar: true);
+        foreach (var url in new[] { "/api/cash-operations/disponibles", "/api/currencies", "/api/bank-accounts/disponibles", "/api/business-units" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await reservas.GetAsync(url)).StatusCode);
+    }
+
     // ---- HU17a Operaciones y grupos de caja
     [Fact]
     public async Task HU17a_DefineOperacionSuGrupo_Administrador_QuedaDisponibleRegistrarCaja()
