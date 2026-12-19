@@ -259,6 +259,20 @@ public class CuadroDeudaTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/reports/debt?date=2026-04-30&unitId=999999")).StatusCode);
     }
 
+    // Un select con la opción «Todas» manda unitId vacío: significa todas las residencias (igual que en el cuadro mensual).
+    [Fact]
+    public async Task HU03a_Consulta_ResidenciaVacia_EsTodas()
+    {
+        Datos();
+        var admin = await Admin();
+        var sin = await Json(await admin.GetAsync("/api/reports/debt?date=2026-04-30"));
+        var r = await admin.GetAsync("/api/reports/debt?date=2026-04-30&unitId=");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var vacio = await Json(r);
+        Assert.Equal(sin.GetProperty("totalDebt").GetDecimal(), vacio.GetProperty("totalDebt").GetDecimal());
+        Assert.Equal(sin.GetProperty("total").GetInt32(), vacio.GetProperty("total").GetInt32());
+    }
+
     private int Movimiento(decimal importe, bool anulado = false)
     {
         var g = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Ingresos deuda',false,true,true) RETURNING id");
