@@ -94,7 +94,7 @@ HU02a,CA2,T-HU02a-2,borde,Unidad,HU02a_CambiaValor_CuotaYaCobrada_NoModifica
 HU02a,CA3,T-HU02a-3,error,Unidad,HU02a_Guarda_ValorMenorIgualCero_Rechaza
 HU02a,CA4,T-HU02a-4,normal,Integración,HU02a_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada
 HU02b,CA1,T-HU02b-1,normal,Integración,HU02b_ConfirmaSubir310_FiltroValorEjemplo300_TodasCuotasEseValor
-HU02b,CA2,T-HU02b-2,borde,Unidad,HU02b_Confirma_CuotaYaCobrada_NoCambia
+HU02b,CA2,T-HU02b-2,borde,Unidad,HU02b_Confirma_CuotaPendienteDelMesSube_PagadaYOtroMesNoCambian
 HU02b,CA3,T-HU02b-3,error,Unidad,HU02b_Intenta_ValorInvalidoMenorIgual_Rechaza
 HU02b,CA4,T-HU02b-4,normal,Integración,HU02b_PideListadoPrevioReporte_FiltroValor_MuestranResidentesActivosAfectados
 HU02b,CA5,T-HU02b-5,normal,Integración,HU02b_Completa_AccionAgregaQuitaReemplaza_MuestraCartelAccionRealizada
