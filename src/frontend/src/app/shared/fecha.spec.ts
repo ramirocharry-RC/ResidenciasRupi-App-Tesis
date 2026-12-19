@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDatepickerInput } from '@angular/material/datepicker';
 import { By } from '@angular/platform-browser';
-import { FECHA_MAXIMA, FECHA_MINIMA, Fecha, aIso, deIso } from './fecha';
+import { DateAdapter } from '@angular/material/core';
+import { FECHA_MAXIMA, FECHA_MINIMA, Fecha, aIso, deIso, hoyEnCordoba } from './fecha';
 import { FechaModule } from './fecha.module';
 
 @Component({
@@ -92,5 +93,36 @@ describe('Campo de fecha con calendario (D12)', () => {
     expect(deIso('275760-01-01')).toBeNull();
     expect(deIso('')).toBeNull();
     expect(aIso(new Date(2027, 0, 1, 23, 59))).toBe('2027-01-01');
+  });
+});
+
+/** «Hoy» es el de Córdoba (UTC-3), igual que el servidor, aunque la PC tenga otra zona horaria: entre las 21 y las 24 hs de Córdoba el calendario
+ *  marcaba como hoy el día siguiente cuando la PC estaba en UTC o más al este (el alta quedaba con una fecha que el servidor ve como futura). */
+describe('«Hoy» en hora de Córdoba, sin depender de la zona de la PC', () => {
+  // Las pruebas corren en Node: allí cambiar TZ en caliente cambia la zona de las fechas.
+  const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+  const zonaOriginal = env['TZ'];
+  afterEach(() => {
+    vi.useRealTimers();
+    if (zonaOriginal === undefined) delete env['TZ']; else env['TZ'] = zonaOriginal;
+  });
+
+  for (const zona of ['UTC', 'Asia/Tokyo', 'Pacific/Auckland', 'America/Los_Angeles', 'America/Argentina/Cordoba']) {
+    it(`con la PC en ${zona}: a las 23:30 de Córdoba del 16/12 «hoy» es el 16/12 y a las 00:30 del 17/12 es el 17/12`, async () => {
+      env['TZ'] = zona;
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-17T02:30:00Z')); // 23:30 del 16/12 en Córdoba
+      expect(aIso(hoyEnCordoba())).toBe('2026-12-16');
+      vi.setSystemTime(new Date('2026-12-17T03:30:00Z')); // 00:30 del 17/12 en Córdoba
+      expect(aIso(hoyEnCordoba())).toBe('2026-12-17');
+    });
+  }
+
+  it('el adaptador del calendario usa ese mismo «hoy» (lo que marca el calendario como día de hoy)', async () => {
+    env['TZ'] = 'UTC';
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-17T02:30:00Z'));
+    await TestBed.configureTestingModule({ imports: [AnfitrionModule] }).compileComponents();
+    expect(aIso(TestBed.inject(DateAdapter).today())).toBe('2026-12-16');
   });
 });

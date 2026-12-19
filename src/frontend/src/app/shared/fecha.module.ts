@@ -4,8 +4,8 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MAT_DATE_FORMATS, MAT_DATE_LOCALE, MatNativeDateModule } from '@angular/material/core';
-import { Fecha } from './fecha';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE, MatNativeDateModule } from '@angular/material/core';
+import { AdaptadorFechaCordoba, Fecha } from './fecha';
 
 /** Campo de fecha con calendario (D12), compartido por las pantallas con fechas. */
 @NgModule({
@@ -13,6 +13,8 @@ import { Fecha } from './fecha';
   imports: [CommonModule, ReactiveFormsModule, MatDatepickerModule, MatNativeDateModule, MatFormFieldModule, MatInputModule],
   exports: [Fecha],
   providers: [
+    // «Hoy» del calendario = hoy en Córdoba (como el servidor), no el de la PC.
+    { provide: DateAdapter, useClass: AdaptadorFechaCordoba },
     // dd/mm/aaaa (es-AR): el calendario muestra y el campo escribe el día antes que el mes.
     { provide: MAT_DATE_LOCALE, useValue: 'es-AR' },
     { provide: MAT_DATE_FORMATS, useValue: {
