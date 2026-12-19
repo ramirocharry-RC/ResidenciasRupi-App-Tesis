@@ -90,9 +90,11 @@ public class CobranzaAplicarContextoTests : IDisposable
         Assert.Equal(150m, j.GetProperty("applied").GetDecimal());
         Assert.Equal(50m, j.GetProperty("remaining").GetDecimal());
         var ids = j.GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
-        Assert.Contains(a, ids);
+        Assert.DoesNotContain(a, ids); // esta cobranza ya se aplicó a «a»: no se ofrece de nuevo (menor del Probador)
         Assert.DoesNotContain(cero, ids);
-        Assert.Equal(150m, j.GetProperty("fees")[0].GetProperty("balance").GetDecimal());
+        var otra = await Cobranza(100m);
+        var laOtra = (await Json(await admin.GetAsync(Ruta(otra)))).GetProperty("fees").EnumerateArray().ToList();
+        Assert.Equal(150m, laOtra.Single(c => c.GetProperty("id").GetInt32() == a).GetProperty("balance").GetDecimal()); // para otra cobranza, su saldo ya descuenta lo aplicado
     }
 
     [Fact]
@@ -121,5 +123,21 @@ public class CobranzaAplicarContextoTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("solo_caja_x", "caja")).GetAsync(Ruta(mov))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync(Ruta(mov))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await (await Con("cuotas_x", "cuotas")).GetAsync(Ruta(mov))).StatusCode);
+    }
+
+    // Menor del Probador: una cuota a la que ESTA cobranza ya se aplicó no se ofrece (aplicarla otra vez daría 409). Otra cobranza sí puede aplicarse a la misma cuota.
+    [Fact]
+    public async Task HU07b2Ctx_Consulta_CuotaYaAplicadaPorEstaCobranza_NoSeOfrece_PeroSiParaOtraCobranza()
+    {
+        var admin = await Admin();
+        var a = Cuota(300m);
+        var b = Cuota(300m);
+        var mov = await Cobranza(400m);
+        var otra = await Cobranza(100m);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(Ruta(mov), new { applications = new[] { new { monthlyFeeId = a, amount = 100m } } })).StatusCode);
+        var estaCobranza = (await Json(await admin.GetAsync(Ruta(mov)))).GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
+        Assert.Equal(new[] { b }, estaCobranza);
+        var laOtra = (await Json(await admin.GetAsync(Ruta(otra)))).GetProperty("fees").EnumerateArray().Select(c => c.GetProperty("id").GetInt32()).ToArray();
+        Assert.Equal(new[] { a, b }, laOtra);
     }
 }

@@ -92,11 +92,11 @@ describe('Modificar la ficha y cambiar de cama (HU06d)', () => {
     expect(guardado).toBe(1);
   });
 
-  it('con datos inválidos no deja guardar (nombre vacío, cuota con 3 decimales o negativa)', async () => {
+  it('con datos inválidos no deja guardar (nombre vacío, cuota con 3 decimales, en 0 o negativa)', async () => {
     servidor();
     const f = await abrir();
     const c = f.componentInstance as EditarResidente;
-    for (const cambio of [{ firstName: '  ' }, { monthlyFeeAmount: '10,123' }, { monthlyFeeAmount: '-5' }, { email: 'sin-arroba' }, { phone: '123' }]) {
+    for (const cambio of [{ firstName: '  ' }, { monthlyFeeAmount: '10,123' }, { monthlyFeeAmount: '-5' }, { monthlyFeeAmount: '0' }, { monthlyFeeAmount: '0,00' }, { email: 'sin-arroba' }, { phone: '123' }]) {
       c.form.patchValue({ firstName: 'Ana', monthlyFeeAmount: '1000,50', email: 'ana@ejemplo.com', phone: '351-555-0101' });
       c.form.patchValue(cambio);
       f.detectChanges();
