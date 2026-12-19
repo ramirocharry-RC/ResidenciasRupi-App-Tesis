@@ -235,4 +235,12 @@ describe('Cuotas (HU07a, HU08)', () => {
     const f = await abrir(SOLO_VER);
     expect(Array.from(el(f).querySelectorAll('a')).some((a) => a.textContent?.trim() === 'Registrar cobranza')).toBe(false);
   });
+
+  it('cada cuota ofrece «Cuenta corriente» hacia la pantalla del residente, también con solo ver', async () => {
+    servidor();
+    const f = await abrir(SOLO_VER);
+    const enlaces = Array.from(el(f).querySelectorAll('tbody a')).filter((a) => a.textContent?.trim() === 'Cuenta corriente');
+    expect(enlaces.length).toBe(2);
+    expect(enlaces[0].getAttribute('href')).toBe('/cuotas/cuenta/1');
+  });
 });
