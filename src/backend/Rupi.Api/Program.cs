@@ -39,7 +39,9 @@ builder.Services.AddHostedService<AdminInicial>();
 // Pedidos que no se pueden leer (JSON roto, tipo equivocado, parámetro mal formado): 400 en español con
 // `mensaje` y `errores[{campo, mensaje}]`, como el resto del backend, en vez del ProblemDetails automático en inglés.
 builder.Services.AddControllers()
-    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta);
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ErroresDeFormato.Respuesta)
+    // Todo texto de todo cuerpo JSON rechaza U+0000 (PostgreSQL no lo guarda).
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new TextoSinNuloConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Residencias Rupi API", Version = "v1" }));
 builder.Services.AddAuthorization();
