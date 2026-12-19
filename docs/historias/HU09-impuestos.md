@@ -6,7 +6,7 @@
 | Casos de uso | CU28 (HU09a), CU29 (HU09b), CU31 (HU09d) |
 | Spec | [Spec-E4-Caja.md](../specs/Spec-E4-Caja.md), secciones HU09a, HU09b y HU09d |
 | Módulo / permiso | impuestos · ver para consultar ("Para pagar", cuenta corriente, lista), modificar para agregar, quitar y cargar |
-| Estado | Backend y pantalla implementados con tests en verde (rama feat/hu09-impuestos, apilada sobre feat/hu12-residencias). HU09c (registrar pago) NO incluida. Falta revisión (QA y código) y aprobación de Ramiro |
+| Estado | Backend y pantalla implementados con tests en verde (rama feat/hu09-impuestos, apilada sobre feat/hu12-residencias). HU09c (registrar pago): backend hecho (`PagarImpuestoTests`), la pantalla va en otro PR. Falta revisión (QA y código) y aprobación de Ramiro |
 
 **1. Historia.** Como Administrador (o usuario con permiso modificar en Impuestos y servicios) quiero dar de alta los impuestos y servicios de cada residencia, cargar el importe de cada período y ver qué hay para pagar y la cuenta corriente de cada uno, para no olvidar vencimientos y saber cuánto se debe.
 
@@ -84,3 +84,12 @@ Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la imp
 - Pedidos por `AuthService.llamar` (cookie HttpOnly + `X-Rupi-Csrf`; un 401 cierra la sesión). Sin Bearer.
 - `GET /api/tax-services` y `GET /api/charges/to-pay` paginados (20 por defecto, tope 100; página inválida = 400); la pantalla pide `tamano=100`. La cuenta corriente de un servicio (`/account`) no se pagina: tiene una carga por mes.
 - `ck_charge_amounts` pasa a `amount >= 0`: HU09b permite cargar un importe cero con confirmación, y la restricción `> 0` agregada en el PR 28 lo impedía (el test HU09b_Carga_ImporteCero_PideConfirmacion lo detectó).
+
+## HU09c · Registrar el pago de un impuesto o servicio (backend)
+- `POST /api/charges/{id}/pay` (impuestos, modificar). Cuerpo: `businessUnitId` (obligatorio: la pantalla ofrece la del servicio, editable), `cashOperationId` (tiene que ser un egreso), `currencyId`, `paymentDate`, `amount`, `bankAccountId` o `receiptNumber` según el canal de la operación (efectivo pide planilla, banco pide cuenta), `paidTo` y `observations` opcionales (concepto por omisión «Pago Luz 03/2027»).
+- En una sola transacción crea el egreso en `cash_movements` por el total pagado y cierra el cargo (`cash_movement_id`, `paid_amount`, `paid_date`); si algo falla no queda nada a medias. Sale de «Para pagar».
+- Sin pago parcial: un pago menor al importe da 409. Cargo ya pagado: 409 (con `FOR UPDATE`, dos pagos simultáneos crean un solo egreso). Cargo inexistente: 404. Sin unidad, unidad inexistente o inactiva: 400 en `businessUnitId`.
+- El excedente es **interés** y queda en el propio cargo (`paid_amount − amount`; la respuesta trae `interest`). Es un gasto de la empresa: no toca `resident_account_entries`. En la cuenta corriente del servicio figura como línea «interés» y el saldo queda en cero. Caja cuadra: el egreso es el total pagado.
+- Decidido 19/12 por el ingeniero jefe: (1) el interés se guarda en el cargo, no en la cuenta de un residente; (2) un movimiento de caja que pagó un cargo no se anula (409 «El movimiento pagó un impuesto o servicio: no se puede anular»), no cambia de importe (409) y sigue siendo un egreso (400); si se corrige su fecha, el cargo toma la misma fecha de pago. Deshacer un pago queda como historia aparte en el backlog (como HU07b3).
+- Auditoría: `pagar` en `tax_service_charges` (cargo, movimiento, importe, interés, fecha) y `crear` en `cash_movements`, con la unidad del pago. Cartel: «Se pagó Luz 03/2027 por $ 130,00 (incluye $ 10,00 de interés)».
+- Un cargo de importe cero se puede pagar solo con un importe mayor que cero (el egreso de caja no admite cero); todo el pago es interés. Se anota acá y no se resuelve en el código.

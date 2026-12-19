@@ -7,11 +7,11 @@ using Rupi.Api.Servicios;
 
 namespace Rupi.Api.Controllers;
 
-/// <summary>HU09a, HU09b y HU09d: impuestos y servicios, carga de períodos, "Para pagar" y cuenta corriente. Módulo impuestos.</summary>
+/// <summary>HU09a, HU09b, HU09c y HU09d: impuestos y servicios, carga de períodos, pago de un cargo, "Para pagar" y cuenta corriente. Módulo impuestos.</summary>
 [ApiController]
 [Route("api")]
 public class ImpuestosController(ImpuestoService impuestos, IValidator<CrearImpuestoServicioRequest> vServicio,
-    IValidator<CargarPeriodoRequest> vCargo) : ControllerBase
+    IValidator<CargarPeriodoRequest> vCargo, IValidator<PagarCargoRequest> vPago) : ControllerBase
 {
     private const string Modulo = "impuestos";
 
@@ -45,6 +45,15 @@ public class ImpuestosController(ImpuestoService impuestos, IValidator<CrearImpu
         if (!v.IsValid) return Invalido(v);
         var r = await impuestos.Cargar(User.Id()!.Value, id, pedido.Period!.Value, pedido.DueDate!.Value, pedido.Amount!.Value,
             pedido.ConfirmarImporteCero);
+        return StatusCode(r.Estado, r.Cuerpo);
+    }
+
+    [HttpPost("charges/{id:int}/pay"), RequiereModulo(Modulo, Permiso.Modificar)]
+    public async Task<IActionResult> Pagar(int id, PagarCargoRequest pedido)
+    {
+        var v = await vPago.ValidateAsync(pedido);
+        if (!v.IsValid) return Invalido(v);
+        var r = await impuestos.Pagar(User.Id()!.Value, id, pedido);
         return StatusCode(r.Estado, r.Cuerpo);
     }
 

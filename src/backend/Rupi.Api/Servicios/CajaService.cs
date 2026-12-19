@@ -121,6 +121,21 @@ public class CajaService(RupiDbContext db)
         return new Resultado(201, new { id = m.Id, mensaje = $"Se registró el movimiento de {Pesos(m.Amount)}" });
     }
 
+    /// <summary>HU09c: crea el egreso que paga un impuesto o servicio. Con las mismas reglas del alta (canal, planilla o cuenta, unidad y moneda activas) más que la
+    /// operación sea un egreso. No abre transacción ni confirma: lo hace quien lo llama, junto con el cierre del cargo.</summary>
+    public async Task<(Resultado? Error, MovimientoCaja? Movimiento)> RegistrarEgresoDeImpuesto(int actorId, MovimientoCajaRequest p)
+    {
+        var (error, d) = await Resolver(p);
+        if (error is not null) return (error, null);
+        if (d!.EsIngreso) return (Invalido("cashOperationId", "El pago de un impuesto o servicio tiene que ser un egreso"), null);
+        var m = new MovimientoCaja { IsVoided = false };
+        Copiar(p, d, m);
+        db.MovimientosCaja.Add(m);
+        await db.SaveChangesAsync();
+        await Auditar(actorId, "crear", m, new { m.Amount, m.Channel, esIngreso = false, impuesto = true });
+        return (null, m);
+    }
+
     public async Task<Resultado> Editar(int actorId, int id, MovimientoCajaRequest p)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
@@ -133,14 +148,21 @@ public class CajaService(RupiDbContext db)
         var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == id).SumAsync(a => (decimal?)a.AppliedAmount) ?? 0m;
         if (aplicado > 0 && p.Amount < aplicado)
             return new Resultado(409, new { mensaje = $"La cobranza ya tiene {Pesos(aplicado)} aplicados a cuotas: el importe no puede ser menor" });
+        // Un egreso que pagó un impuesto o servicio: el importe lo fija el pago (el cargo y la caja tienen que coincidir).
+        var cargo = await db.CargosImpuestos.FirstOrDefaultAsync(c => c.CashMovementId == id);
+        if (cargo is not null && p.Amount != m.Amount)
+            return new Resultado(409, new { mensaje = "El importe lo fija el pago del impuesto o servicio: no se puede cambiar" });
         var asiento = await db.AsientosCuentaResidente.FirstOrDefaultAsync(a => a.CashMovementId == id && a.EntryType == "pago");
         var (error, d) = await Resolver(p, asiento?.ResidentId);
         if (error is not null) return error;
+        if (cargo is not null && d!.EsIngreso)
+            return Invalido("cashOperationId", "El movimiento pagó un impuesto o servicio: tiene que seguir siendo un egreso");
         // Un movimiento que acredita a un residente (seña o cobranza) tiene que seguir siendo un ingreso.
         if (asiento is not null && !d!.EsIngreso)
             return Invalido("cashOperationId", "El movimiento acredita a un residente: tiene que seguir siendo un ingreso");
         var antes = new { m.BusinessUnitId, m.CashOperationId, m.CurrencyId, m.MovementDate, m.Amount, m.Channel, m.BankAccountId, m.ReceiptNumber, m.PaidTo, m.Observations };
         Copiar(p, d!, m);
+        if (cargo is not null) cargo.PaidDate = m.MovementDate;   // la fecha de pago del cargo sigue a la del egreso
         if (asiento is not null)
         {
             asiento.Amount = m.Amount;
@@ -162,6 +184,8 @@ public class CajaService(RupiDbContext db)
         if (m.IsVoided) return new Resultado(409, new { mensaje = "El movimiento ya está anulado" });
         if (await db.AplicacionesPago.AnyAsync(a => a.CashMovementId == id))
             return new Resultado(409, new { mensaje = "La cobranza tiene importes aplicados a cuotas: no se puede anular" });
+        if (await db.CargosImpuestos.AnyAsync(c => c.CashMovementId == id))
+            return new Resultado(409, new { mensaje = "El movimiento pagó un impuesto o servicio: no se puede anular" });
         m.IsVoided = true;
         m.VoidedAt = Ahora();
         m.VoidedBy = actorId;
