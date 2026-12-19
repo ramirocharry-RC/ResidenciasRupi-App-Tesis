@@ -1,0 +1,2 @@
+# Los CSV se guardan tal cual (con sus fines de linea originales, CRLF en docs/testing): sin normalizar, para que los diffs muestren solo las filas cambiadas.
+*.csv -text
