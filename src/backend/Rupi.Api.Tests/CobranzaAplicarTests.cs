@@ -129,6 +129,24 @@ public class CobranzaAplicarTests : IDisposable
         Assert.Equal("pagada", Estado(cuota));
     }
 
+    // Una sola cifra de «sin aplicar» (tester, 19/12): el aviso de recorte no lleva monto y «sin aplicar» es solo lo que queda de la cobranza.
+    [Fact]
+    public async Task HU07b2_Aplica_ImporteMayorSaldo_ElAvisoNoLlevaMontoYSinAplicarEsLoQueQuedaDeLaCobranza()
+    {
+        var admin = await Admin();
+        var cuota = Cuota(300m);
+        var mov = await Cobranza(500m);
+        var j = await Json(await admin.PostAsJsonAsync(Ruta(mov), Pedido((cuota, 450m)))); // se pide 450 con saldo 300: el aviso no debe decir 150
+        var aviso = j.GetProperty("aviso").GetString()!;
+        Assert.Contains("solo el saldo de la cuota", aviso);
+        Assert.DoesNotMatch(@"\d", aviso);
+        Assert.Equal(200m, j.GetProperty("sinAplicar").GetDecimal()); // 500 - 300 aplicados
+        var mensaje = j.GetProperty("mensaje").GetString()!;
+        Assert.Contains("Quedan $ 200,00 sin aplicar", mensaje);
+        Assert.DoesNotContain("150,00", mensaje);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(mensaje, "sin aplicar"));
+    }
+
     // Dos cuotas en el mismo pedido, una se pasa de su saldo: se aplica el saldo de esa y lo pedido de la otra.
     [Fact]
     public async Task HU07b2_Aplica_DosCuotasUnaSePasaDeSuSaldo_AplicaSoloSuSaldoYAvisa()

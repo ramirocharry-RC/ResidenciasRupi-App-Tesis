@@ -66,7 +66,7 @@ function motivoImporte(v: string): string | null {
                     @if (motivo(f.id); as m) { <mat-error>{{ m }}</mat-error> }
                   </mat-form-field>
                   @if (motivo(f.id); as m) { <p class="error" role="alert">{{ m }}</p> }
-                  @else if (supera(f)) { <p class="aviso">Se aplicará solo el saldo de la cuota ({{ pesos(f.balance) }})</p> }
+                  @else if (supera(f)) { <p class="aviso">Se aplicará solo el saldo de la cuota</p> }
                 </li>
               }
             </ul>
