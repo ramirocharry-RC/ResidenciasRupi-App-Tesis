@@ -112,6 +112,21 @@ describe('CuentaCorriente (HU07c1)', () => {
     expect(Array.from(el(f).querySelectorAll('a')).some((a) => a.getAttribute('href') === '/cuotas')).toBe(true);
   });
 
+  // HU15: desde la cuenta se carga un descuento o un interés (solo con permiso de modificar).
+  it('con permiso de modificar ofrece «Cargar descuento o interés»; con solo ver, no', async () => {
+    servidor();
+    const f = await abrir();
+    const enlace = Array.from(el(f).querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Cargar descuento o interés');
+    expect(enlace?.getAttribute('href')).toBe('/cuotas/ajuste/7');
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({ imports: [AppModule], providers: [{ provide: ActivatedRoute, useValue: ruta }] }).compileComponents();
+    servidor();
+    TestBed.inject(AuthService).sesion.set({ usuario: 'lector', esAdministrador: false, modulos: [{ moduleCode: 'cuotas', canView: true, canModify: false }] as Sesion['modulos'] });
+    const g = TestBed.createComponent(CuentaCorriente);
+    await estabilizar(g);
+    expect(Array.from(el(g).querySelectorAll('a')).some((a) => a.textContent?.includes('Cargar descuento'))).toBe(false);
+  });
+
   // Tester 19/12: a 390 px la columna «Saldo» quedaba fuera de la vista. Se compactó: 4 columnas y el tipo va debajo del concepto.
   it('la tabla tiene cuatro columnas (Fecha, Concepto, Importe, Saldo) y el tipo va dentro del concepto', async () => {
     servidor();
