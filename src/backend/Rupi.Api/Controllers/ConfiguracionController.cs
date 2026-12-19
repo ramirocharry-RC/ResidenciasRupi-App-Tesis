@@ -60,7 +60,7 @@ public class OperacionesCajaController(ConfiguracionService config) : Controller
         return error is not null ? BadRequest(new { mensaje = error }) : Ok(await config.ListaOperaciones(p, t));
     }
 
-    [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
+    [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja", "impuestos")]
     public async Task<IActionResult> Disponibles() => Ok(await config.Operaciones(soloDisponibles: true));
 
     [HttpPost, RequiereModulo("configuracion", Permiso.Modificar)]
@@ -77,7 +77,7 @@ public class OperacionesCajaController(ConfiguracionService config) : Controller
 [Route("api/currencies")]
 public class MonedasController(ConfiguracionService config) : ControllerBase
 {
-    [HttpGet, RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
+    [HttpGet, RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja", "impuestos")]
     public async Task<IActionResult> Listar() => Ok(await config.Monedas());
 
     [HttpPost, RequiereModulo("configuracion", Permiso.Modificar)]
@@ -101,7 +101,7 @@ public class CuentasBancariasController(ConfiguracionService config) : Controlle
         return error is not null ? BadRequest(new { mensaje = error }) : Ok(await config.ListaCuentas(p, t));
     }
 
-    [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja")]
+    [HttpGet("disponibles"), RequiereAlgunModulo(Permiso.Ver, "configuracion", "caja", "impuestos")]
     public async Task<IActionResult> Disponibles() => Ok(await config.CuentasBancarias(soloDisponibles: true));
 
     [HttpPost, RequiereModulo("configuracion", Permiso.Modificar)]
