@@ -15,7 +15,8 @@
 
 ## Qué hace
 - `GET /api/residents/{id}/account?pagina&tamano`: residente, `charges`, `payments`, `balance` (cargos − pagos; positivo = debe) y los movimientos en orden cronológico, cada uno con su saldo acumulado (el de toda la cuenta, también entre páginas).
-- Movimiento: `date`, `kind` (cargo o pago), `concept`, `amount`, `balance`; las cuotas traen además `monthlyFeeId`, `dueDate` y `status`; los pagos, `cashMovementId`.
+- Movimiento: `date`, `kind` (cargo o pago), `origin`, `concept`, `amount`, `balance`; las cuotas traen además `monthlyFeeId`, `dueDate` y `status`; los pagos, `cashMovementId`.
+- `origin` se deriva, sin columna nueva: `cuota` (monthly_fees), `cobranza` (pago con movimiento de caja), `anulacion` (cargo con movimiento de caja), `descuento` (pago sin movimiento) e `interes` (cargo sin cuota ni movimiento). Así un descuento o un interés (HU15) no se confunde con plata cobrada ni con una anulación en la pantalla ni en los informes de cobrado y de deuda.
 - Saldo derivado, una sola definición (`CuentaCorrienteService`, [ADR-012](../adr/ADR-012-saldo-derivado-de-cuotas.md)): cuotas y anulaciones suman, pagos restan. El contexto de la cobranza (HU07b1) usa la misma, así que ya no muestra «a favor» a quien debe.
 - Residente inexistente: 404. Paginación como el resto de las listas.
 

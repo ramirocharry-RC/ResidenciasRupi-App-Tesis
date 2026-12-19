@@ -27,6 +27,7 @@ builder.Services.AddScoped<ResidenteService>();
 builder.Services.AddScoped<ReservaService>();
 builder.Services.AddScoped<CajaService>();
 builder.Services.AddScoped<CuentaCorrienteService>();
+builder.Services.AddScoped<AjusteCuentaService>();
 builder.Services.AddScoped<CobranzaService>();
 builder.Services.AddScoped<CuotaService>();
 builder.Services.AddSingleton<TokenService>();
