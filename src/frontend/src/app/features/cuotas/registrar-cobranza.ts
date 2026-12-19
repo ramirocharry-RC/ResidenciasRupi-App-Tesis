@@ -84,7 +84,7 @@ const ANIO_MAX = 2100;
               <rupi-fecha etiqueta="Fecha *" [dinamico]="true" formControlName="movementDate" [maxima]="fechaMaxima" [error]="mensaje('movementDate')" />
               <div class="periodo">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>Mes del período *</mat-label>
+                  <mat-label>Mes *</mat-label>
                   <mat-select formControlName="periodMonth" aria-label="Mes del período">
                     @for (m of meses; track m.numero) { <mat-option [value]="m.numero">{{ m.nombre }}</mat-option> }
                   </mat-select>

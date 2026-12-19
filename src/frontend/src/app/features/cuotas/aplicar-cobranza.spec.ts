@@ -179,4 +179,39 @@ describe('AplicarCobranza (HU07b2)', () => {
     expect(el(f).textContent).toContain('No tenés permiso');
     expect(boton(f, 'Aplicar')).toBeUndefined();
   });
+
+  // Menores del Probador (PR 150).
+  it('«Por aplicar» descuenta como mucho el saldo de cada cuota y nunca da negativo', async () => {
+    servidor(undefined, { ...CONTEXTO, amount: 100, remaining: 100 });
+    const f = await abrir();
+    escribir(f, 11, '150'); // la cuota 11 tiene saldo 200: se aplican 150 y a la cobranza le quedan 100 → pasa de lo que queda
+    expect(el(f).textContent).not.toMatch(/Por aplicar \$ -/);
+    escribir(f, 11, '90');
+    expect(el(f).textContent).toContain('Por aplicar $ 10,00');
+    // Importe mayor al saldo de la cuota (saldo 200, escribe 250): descuenta 200, no 250.
+    servidor(undefined, { ...CONTEXTO, amount: 500, remaining: 500 });
+    const g = await abrir();
+    escribir(g, 11, '250');
+    expect(el(g).textContent).toContain('Por aplicar $ 300,00');
+    expect(el(g).textContent).not.toMatch(/Por aplicar \$ -/);
+  });
+
+  it('el vencimiento se ve como dd/mm/aaaa', async () => {
+    servidor();
+    const f = await abrir();
+    const fila = el(f).querySelector('[data-fila="11"]')!.textContent ?? '';
+    expect(fila).toContain('vence 10/11/2026');
+    expect(fila).not.toContain('2026-11-10');
+  });
+
+  it('la etiqueta «Importe a aplicar» queda separada de la línea de saldo (no se pisan)', async () => {
+    servidor();
+    const f = await abrir();
+    const fila = el(f).querySelector('[data-fila="11"]')!;
+    const saldo = fila.querySelector('.importes') as HTMLElement;
+    const campo = fila.querySelector('mat-form-field') as HTMLElement;
+    expect(saldo).toBeTruthy();
+    expect(getComputedStyle(saldo).marginBottom).not.toBe('0px');
+    expect(campo.previousElementSibling).toBe(saldo);
+  });
 });

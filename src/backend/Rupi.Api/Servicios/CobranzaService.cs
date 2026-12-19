@@ -7,7 +7,7 @@ namespace Rupi.Api.Servicios;
 
 /// <summary>HU07b1: registrar la cobranza de un residente. Una sola transacción: el ingreso en caja, el asiento «pago» de su cuenta corriente y la fila del historial.
 /// No toca el estado de las cuotas (HU07b2 reparte la cobranza). Un residente dado de baja también puede pagar deuda vieja.</summary>
-public class CobranzaService(RupiDbContext db)
+public class CobranzaService(RupiDbContext db, CuentaCorrienteService cuenta)
 {
     private static DateTime Ahora() => DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
     private static Resultado Invalido(string campo, string mensaje) => new(400, new { mensaje, errores = new[] { new { campo, mensaje } } });
@@ -65,7 +65,7 @@ public class CobranzaService(RupiDbContext db)
     }
 
     /// <summary>Lo que necesita el formulario de cobranza y nada más: el residente (también uno dado de baja), la unidad de su cama actual, su saldo
-    /// (cargos menos pagos; positivo = debe, negativo = saldo a favor) y solo listas de lectura: unidades activas, operaciones de ingreso activas, monedas y cuentas bancarias activas.</summary>
+    /// (el de la cuenta corriente, CuentaCorrienteService: cuotas y anulaciones menos pagos; positivo = debe, negativo = saldo a favor) y solo listas de lectura: unidades activas, operaciones de ingreso activas, monedas y cuentas bancarias activas.</summary>
     public async Task<Resultado> Contexto(int residenteId)
     {
         var r = await db.Residentes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == residenteId);
@@ -75,9 +75,7 @@ public class CobranzaService(RupiDbContext db)
                             join c in db.Camas.AsNoTracking() on a.BedId equals c.Id
                             join h in db.Habitaciones.AsNoTracking() on c.RoomId equals h.Id
                             select (int?)h.BusinessUnitId).FirstOrDefaultAsync();
-        var asientos = db.AsientosCuentaResidente.AsNoTracking().Where(a => a.ResidentId == residenteId);
-        var cargos = await asientos.Where(a => a.EntryType == "cargo").SumAsync(a => (decimal?)a.Amount) ?? 0m;
-        var pagos = await asientos.Where(a => a.EntryType == "pago").SumAsync(a => (decimal?)a.Amount) ?? 0m;
+        var saldo = await cuenta.Saldo(residenteId);
         var unidades = await db.Unidades.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.Name).ThenBy(u => u.Id).Select(u => new { u.Id, u.Name }).ToListAsync();
         var operaciones = await (from o in db.OperacionesCaja.AsNoTracking()
                                  join g in db.GruposOperacionCaja.AsNoTracking() on o.CashOperationGroupId equals g.Id
@@ -88,7 +86,7 @@ public class CobranzaService(RupiDbContext db)
         var cuentas = await db.CuentasBancarias.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).ThenBy(c => c.Id).Select(c => new { c.Id, c.Name }).ToListAsync();
         return new Resultado(200, new
         {
-            residentId = r.Id, residentName = $"{r.FirstName} {r.LastName}", isActive = r.IsActive, businessUnitId = unidad, balance = cargos - pagos,
+            residentId = r.Id, residentName = $"{r.FirstName} {r.LastName}", isActive = r.IsActive, businessUnitId = unidad, balance = saldo,
             units = unidades, operations = operaciones, currencies = monedas, bankAccounts = cuentas
         });
     }
@@ -106,7 +104,9 @@ public class CobranzaService(RupiDbContext db)
         if (!esIngreso || asiento is null) return new Resultado(409, new { mensaje = "El movimiento no es una cobranza de un residente: no se puede aplicar a cuotas" });
         var r = await db.Residentes.AsNoTracking().FirstAsync(x => x.Id == asiento.ResidentId);
         var aplicado = await db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).SumAsync(a => (decimal?)a.AppliedAmount) ?? 0m;
-        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(c => c.ResidentId == r.Id && c.Status == "pendiente").OrderBy(c => c.Period).ThenBy(c => c.Id).ToListAsync();
+        // No se ofrece una cuota a la que ESTA cobranza ya se aplicó (aplicarla otra vez daría 409); otra cobranza sí puede aplicarse a ella.
+        var yaDeEsta = db.AplicacionesPago.AsNoTracking().Where(a => a.CashMovementId == m.Id).Select(a => a.MonthlyFeeId);
+        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(c => c.ResidentId == r.Id && c.Status == "pendiente" && !yaDeEsta.Contains(c.Id)).OrderBy(c => c.Period).ThenBy(c => c.Id).ToListAsync();
         var ids = cuotas.Select(c => c.Id).ToArray();
         var enCuotas = await db.AplicacionesPago.AsNoTracking().Where(a => ids.Contains(a.MonthlyFeeId)).GroupBy(a => a.MonthlyFeeId)
             .Select(g => new { Id = g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Id, x => x.Total);

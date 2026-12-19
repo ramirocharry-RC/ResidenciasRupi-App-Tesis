@@ -257,4 +257,12 @@ describe('RegistrarCobranza (HU07b1)', () => {
     const f = await abrir(SOLO_VER);
     expect(el(f).querySelector('form')).toBeNull();
   });
+
+  it('el rótulo del mes es corto («Mes») para que no se corte a 390 px; el nombre accesible sigue diciendo «Mes del período»', async () => {
+    servidor();
+    const f = await abrir();
+    const rotulos = Array.from(el(f).querySelectorAll('.periodo mat-label')).map((l) => l.textContent?.trim());
+    expect(rotulos[0]).toBe('Mes *');
+    expect(el(f).querySelector('.periodo [aria-label="Mes del período"]')).toBeTruthy();
+  });
 });

@@ -10,6 +10,8 @@ interface RespuestaApi { ok: boolean; estado?: number; vencida?: boolean; datos:
 const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const IMPORTE = /^\d{1,10}([.,]\d{1,2})?$/;
 const aNumero = (v: string) => Number(v.trim().replace(',', '.'));
+/** «aaaa-mm-dd» a «dd/mm/aaaa». */
+const aFecha = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Motivo por el que un importe escrito no sirve, o null si sirve (mayor a 0, hasta 2 decimales y 10 enteros, como el servidor). */
 function motivoImporte(v: string): string | null {
@@ -56,7 +58,7 @@ function motivoImporte(v: string): string | null {
             <ul class="cuotas">
               @for (f of c.fees; track f.id) {
                 <li [attr.data-fila]="f.id">
-                  <div><strong>{{ f.concept }}</strong> · vence {{ f.dueDate }}</div>
+                  <div><strong>{{ f.concept }}</strong> · vence {{ aFecha(f.dueDate) }}</div>
                   <div class="importes">Importe {{ pesos(f.amount) }} · Saldo {{ pesos(f.balance) }}</div>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Importe a aplicar</mat-label>
@@ -79,7 +81,7 @@ function motivoImporte(v: string): string | null {
   `,
   styles: `
     .cuotas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
-    .importes { color: #555; }
+    .importes { color: #555; margin-bottom: 12px; }
     .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     .error { color: #b00020; }
     .aviso { color: #8a6d00; }
@@ -93,6 +95,7 @@ export class AplicarCobranza {
   private readonly movimientoId = Number(this.ruta.snapshot.paramMap.get('id'));
 
   readonly pesos = pesos;
+  readonly aFecha = aFecha;
   readonly contexto = signal<Contexto | null>(null);
   readonly errorCarga = signal<string | null>(null);
   readonly cargando = signal(true);
@@ -105,11 +108,16 @@ export class AplicarCobranza {
     return !!s && (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'cuotas' && m.canModify));
   });
   private readonly escritos = computed(() => Object.entries(this.valores()).filter(([, v]) => v.trim() !== '').map(([id, v]) => ({ id: Number(id), texto: v })));
-  private readonly suma = computed(() => this.escritos().reduce((s, e) => s + (motivoImporte(e.texto) ? 0 : aNumero(e.texto)), 0));
-  readonly porAplicar = computed(() => Math.round(((this.contexto()?.remaining ?? 0) - this.suma()) * 100) / 100);
+  /** Lo que se aplicará de verdad: de cada cuota, como mucho su saldo (el servidor hace lo mismo). */
+  private readonly suma = computed(() => {
+    const saldos = new Map((this.contexto()?.fees ?? []).map((f) => [f.id, f.balance]));
+    return this.escritos().reduce((s, e) => s + (motivoImporte(e.texto) ? 0 : Math.min(aNumero(e.texto), saldos.get(e.id) ?? 0)), 0);
+  });
+  readonly porAplicar = computed(() => Math.max(0, Math.round(((this.contexto()?.remaining ?? 0) - this.suma()) * 100) / 100));
+  /** El servidor compara lo PEDIDO (la suma de lo escrito) con lo que le queda a la cobranza, antes de acotar cada cuota a su saldo. */
   readonly excedido = computed(() => {
     const restante = this.contexto()?.remaining ?? 0;
-    const s = Math.round(this.suma() * 100) / 100;
+    const s = Math.round(this.escritos().reduce((t, e) => t + (motivoImporte(e.texto) ? 0 : aNumero(e.texto)), 0) * 100) / 100;
     return s > restante ? `Los importes suman ${pesos(s)} y a la cobranza le quedan ${pesos(restante)} por aplicar` : null;
   });
   readonly puedeAplicar = computed(() => this.escritos().length > 0 && this.escritos().every((e) => !motivoImporte(e.texto)) && !this.excedido());
