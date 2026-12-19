@@ -44,11 +44,11 @@ public class CuadroDeudaTests : IDisposable
     /// <summary>Ana debe 300 (marzo); Beto debe 500 (300 de marzo y 300 de abril menos 100 pagados); Carla debe 300 con una nota; Dani pagó todo; Eva (de baja) debe 300.</summary>
     private void Datos()
     {
-        Cuota(_ana, 300m, "2027-03-01");
-        Cuota(_beto, 300m, "2027-03-01"); Cuota(_beto, 300m, "2027-04-01"); Pago(_beto, 100m, "2027-04-05");
-        Cuota(_carla, 300m, "2027-03-01"); Nota(_carla, "Dice que paga el viernes", "2027-03-15");
-        Cuota(_dani, 300m, "2027-03-01", "pagada"); Pago(_dani, 300m, "2027-03-02");
-        Cuota(_eva, 300m, "2027-03-01");
+        Cuota(_ana, 300m, "2026-03-01");
+        Cuota(_beto, 300m, "2026-03-01"); Cuota(_beto, 300m, "2026-04-01"); Pago(_beto, 100m, "2026-04-05");
+        Cuota(_carla, 300m, "2026-03-01"); Nota(_carla, "Dice que paga el viernes", "2026-03-15");
+        Cuota(_dani, 300m, "2026-03-01", "pagada"); Pago(_dani, 300m, "2026-03-02");
+        Cuota(_eva, 300m, "2026-03-01");
     }
 
     private static JsonElement Fila(JsonElement j, string nombre) => j.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("residentName").GetString()!.StartsWith(nombre));
@@ -58,10 +58,10 @@ public class CuadroDeudaTests : IDisposable
     public async Task HU03a_Consulta_FechaElegida_VeDetalleDeudoresObservaciones()
     {
         Datos();
-        var r = await (await Admin()).GetAsync("/api/reports/debt?date=2027-04-30");
+        var r = await (await Admin()).GetAsync("/api/reports/debt?date=2026-04-30");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var j = await Json(r);
-        Assert.Equal("2027-04-30", j.GetProperty("date").GetString());
+        Assert.Equal("2026-04-30", j.GetProperty("date").GetString());
         Assert.Equal(300m, Fila(j, "Ana").GetProperty("balance").GetDecimal());
         Assert.Equal("debe", Fila(j, "Ana").GetProperty("status").GetString());
         Assert.Equal(500m, Fila(j, "Beto").GetProperty("balance").GetDecimal());
@@ -81,10 +81,10 @@ public class CuadroDeudaTests : IDisposable
     public async Task HU03a_Consulta_FechaAnterior_NoCuentaLoPosterior()
     {
         Datos();
-        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2027-03-31"));
+        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2026-03-31"));
         Assert.Equal(300m, Fila(j, "Beto").GetProperty("balance").GetDecimal());  // la cuota de abril y el pago de abril son posteriores
         Assert.Equal(1200m, j.GetProperty("totalDebt").GetDecimal());
-        var antes = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2027-03-10"));
+        var antes = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2026-03-10"));
         Assert.Empty(Fila(antes, "Carla").GetProperty("observations").EnumerateArray()); // la nota es del 15/03
     }
 
@@ -94,7 +94,7 @@ public class CuadroDeudaTests : IDisposable
     {
         Datos();
         var admin = await Admin();
-        var j = await Json(await admin.GetAsync("/api/reports/debt?date=2027-12-31"));
+        var j = await Json(await admin.GetAsync("/api/reports/debt?date=2026-12-18"));
         foreach (var id in new[] { _ana, _beto, _carla, _dani, _eva })
         {
             var cuenta = await Json(await admin.GetAsync($"/api/residents/{id}/account"));
@@ -110,7 +110,7 @@ public class CuadroDeudaTests : IDisposable
     public async Task HU03a_Consulta_ResidenteSaldo0_FiguraComoDia()
     {
         Datos();
-        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2027-04-30"));
+        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2026-04-30"));
         var dani = Fila(j, "Dani");
         Assert.Equal(0m, dani.GetProperty("balance").GetDecimal());
         Assert.Equal("al_dia", dani.GetProperty("status").GetString());
@@ -123,9 +123,9 @@ public class CuadroDeudaTests : IDisposable
     {
         Datos();
         var otra = Residente("Gina", false);
-        Cuota(otra, 300m, "2027-03-01", "pagada"); Pago(otra, 300m, "2027-03-02");
-        Pago(_ana, 500m, "2027-04-01");   // Ana queda con 200 a favor
-        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2027-04-30"));
+        Cuota(otra, 300m, "2026-03-01", "pagada"); Pago(otra, 300m, "2026-03-02");
+        Pago(_ana, 500m, "2026-04-01");   // Ana queda con 200 a favor
+        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2026-04-30"));
         Assert.DoesNotContain(j.GetProperty("items").EnumerateArray(), i => i.GetProperty("residentId").GetInt32() == otra);
         var ana = Fila(j, "Ana");
         Assert.Equal(-200m, ana.GetProperty("balance").GetDecimal());
@@ -143,7 +143,7 @@ public class CuadroDeudaTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal("La fecha no puede ser futura", (await Json(r)).GetProperty("mensaje").GetString());
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/reports/debt?date={Rupi.Api.Servicios.ReservaService.Hoy():yyyy-MM-dd}")).StatusCode);
-        foreach (var mala in new[] { "", "?date=", "?date=hoy", "?date=2027-02-30", "?date=1999-12-31", "?date=2101-01-01" })
+        foreach (var mala in new[] { "", "?date=", "?date=hoy", "?date=2026-02-30", "?date=1999-12-31", "?date=2101-01-01" })
             Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/reports/debt{mala}")).StatusCode);
     }
 
@@ -156,8 +156,8 @@ public class CuadroDeudaTests : IDisposable
         // Marzo de 2027: Dani pagó (300 aplicados a su cuota) y Ana, Beto, Carla y Eva no.
         RupiFactory.Escalar<int>("INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) SELECT m.id, f.id, 300 FROM monthly_fees f, (SELECT " +
             $"{Movimiento(300m)} AS id) m WHERE f.resident_id={_dani} RETURNING id");
-        var j = await Json(await admin.GetAsync("/api/reports/fee-compliance?date=2027-03-31"));
-        Assert.Equal("2027-03", j.GetProperty("period").GetString());
+        var j = await Json(await admin.GetAsync("/api/reports/fee-compliance?date=2026-03-31"));
+        Assert.Equal("2026-03", j.GetProperty("period").GetString());
         Assert.True(Fila(j, "Dani").GetProperty("paid").GetBoolean());
         Assert.False(Fila(j, "Ana").GetProperty("paid").GetBoolean());
         Assert.Equal(300m, Fila(j, "Ana").GetProperty("amount").GetDecimal());
@@ -170,11 +170,12 @@ public class CuadroDeudaTests : IDisposable
     [Fact]
     public async Task HU03a_Cumplimiento_UnCobroAnuladoNoCuentaComoPago()
     {
-        Cuota(_ana, 300m, "2027-03-01");
+        await Admin();   // crea al administrador (el cobro anulado lo referencia)
+        Cuota(_ana, 300m, "2026-03-01");
         var mov = Movimiento(300m, anulado: true);
         var cuota = RupiFactory.Escalar<int>($"SELECT id FROM monthly_fees WHERE resident_id={_ana}");
         RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},300) RETURNING id");
-        var j = await Json(await (await Admin()).GetAsync("/api/reports/fee-compliance?date=2027-03-31"));
+        var j = await Json(await (await Admin()).GetAsync("/api/reports/fee-compliance?date=2026-03-31"));
         Assert.False(Fila(j, "Ana").GetProperty("paid").GetBoolean());
     }
 
@@ -183,11 +184,11 @@ public class CuadroDeudaTests : IDisposable
     public async Task HU03a_Consulta_Paginada_LosTotalesSonDeTodoElInforme()
     {
         Datos();
-        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2027-04-30&tamano=2&pagina=2"));
+        var j = await Json(await (await Admin()).GetAsync("/api/reports/debt?date=2026-04-30&tamano=2&pagina=2"));
         Assert.Equal(2, j.GetProperty("items").GetArrayLength());
         Assert.Equal(5, j.GetProperty("total").GetInt32());
         Assert.Equal(1400m, j.GetProperty("totalDebt").GetDecimal());
-        Assert.Equal(HttpStatusCode.BadRequest, (await (await Admin()).GetAsync("/api/reports/debt?date=2027-04-30&pagina=x")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await (await Admin()).GetAsync("/api/reports/debt?date=2026-04-30&pagina=x")).StatusCode);
     }
 
     [Fact]
@@ -200,12 +201,12 @@ public class CuadroDeudaTests : IDisposable
             await _f.Permisos(admin, id, modulo, ver, mod);
             return await _f.ClienteConSesion(u, "ClaveDePrueba-2026");
         }
-        foreach (var ruta in new[] { "/api/reports/debt?date=2027-03-31", "/api/reports/fee-compliance?date=2027-03-31" })
+        foreach (var ruta in new[] { "/api/reports/debt?date=2026-03-31", "/api/reports/fee-compliance?date=2026-03-31" })
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await (await Con("d_cuotas" + ruta.Length, "cuotas", true, true)).GetAsync(ruta)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync(ruta)).StatusCode);
         }
-        Assert.Equal(HttpStatusCode.OK, (await (await Con("d_inf", "informes", true, false)).GetAsync("/api/reports/debt?date=2027-03-31")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await Con("d_inf", "informes", true, false)).GetAsync("/api/reports/debt?date=2026-03-31")).StatusCode);
     }
 
     private int Movimiento(decimal importe, bool anulado = false)
@@ -213,7 +214,7 @@ public class CuadroDeudaTests : IDisposable
         var g = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Ingresos deuda',false,true,true) RETURNING id");
         var op = RupiFactory.Escalar<int>($"INSERT INTO cash_operations(cash_operation_group_id,name,is_active,is_cash) VALUES ({g},'Cobro deuda',true,true) RETURNING id");
         var mon = RupiFactory.Escalar<int>("INSERT INTO currencies(code,name) VALUES ('ARS','Peso argentino') ON CONFLICT DO NOTHING RETURNING id");
-        var voided = anulado ? ",'2027-03-09 10:00',1" : ",NULL,NULL";
-        return RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,is_voided,voided_at,voided_by) VALUES ({_unidad},{op},{mon},'2027-03-02','efectivo',{N(importe)},{(anulado ? "true" : "false")}{voided}) RETURNING id");
+        var voided = anulado ? ",'2026-03-09 10:00',1" : ",NULL,NULL";
+        return RupiFactory.Escalar<int>($"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,amount,is_voided,voided_at,voided_by) VALUES ({_unidad},{op},{mon},'2026-03-02','efectivo',{N(importe)},{(anulado ? "true" : "false")}{voided}) RETURNING id");
     }
 }
