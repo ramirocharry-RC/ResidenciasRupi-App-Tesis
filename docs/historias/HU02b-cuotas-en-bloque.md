@@ -16,7 +16,7 @@
 - CA5 [normal, agregado]: Dada una acción que agrega, quita, reemplaza, edita, anula o inactiva datos, cuando se completa, entonces se muestra el cartel con la acción realizada y se guarda un registro en el historial con usuario, fecha y detalle.
 
 ## Cómo quedó
-- `GET /api/residents/fee-bulk-update/preview?currentAmount=300` (pagina, tamano): residentes **activos** con esa cuota en la ficha (`id`, `residentName` «Apellido, Nombre», `monthlyFeeAmount`), ordenados sin tildes. `currentAmount` obligatorio, 0 o más, hasta 2 decimales (400 si no).
+- `GET /api/residents/fee-bulk-update/preview?currentAmount=300` (pagina, tamano): residentes **activos** con esa cuota en la ficha (`id`, `residentName` «Apellido, Nombre», `monthlyFeeAmount`), ordenados sin tildes. `currentAmount` obligatorio, mayor a 0 (la cuota no puede ser 0, decidido 18/12), hasta 2 decimales (400 si no).
 - `POST /api/residents/fee-bulk-update` con `{ currentAmount, newAmount, expectedIds }`:
   - `newAmount` mayor a 0, hasta 2 decimales y distinto del actual (CA3, 400 con el campo `newAmount`).
   - `expectedIds` es la confirmación por identidad: los ids del listado previo (el `GET .../preview` devuelve `ids` con todos los del conjunto, aunque la lista esté paginada). Falta → 400. Si, bajo el bloqueo, el conjunto de residentes activos con ese valor no es exactamente ese (aunque la cantidad coincida) → 409 «La lista cambió…» y no se actualiza nada. Sin residentes con ese valor → 409.

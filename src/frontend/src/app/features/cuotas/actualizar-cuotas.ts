@@ -11,6 +11,9 @@ interface ErrorCampo { campo: string; mensaje: string; }
 interface RespuestaApi { ok: boolean; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; items?: unknown[] }; }
 interface Previo { items: FilaPrevia[]; total: number; tamano: number; ids: number[]; }
 
+/** El valor actual es la cuota de la ficha de los residentes: mayor a 0 (decidido 18/12; ya no hay residentes con cuota 0). */
+const actualPositivo = (c: AbstractControl): ValidationErrors | null => (IMPORTE.test(String(c.value ?? '').trim()) && aNumero(c.value) <= 0 ? { cero: true } : null);
+
 /** El valor nuevo debe ser mayor a 0 y distinto del valor actual (CA3). */
 function nuevoValido(c: AbstractControl): ValidationErrors | null {
   const nuevo = String(c.value ?? '').trim();
@@ -34,7 +37,7 @@ function nuevoValido(c: AbstractControl): ValidationErrors | null {
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Cuota actual *</mat-label>
             <input matInput formControlName="currentAmount" inputmode="decimal" maxlength="16" placeholder="300,00" />
-            @if (form.controls.currentAmount.invalid && form.controls.currentAmount.touched) { <mat-error>Ingresá un importe válido (hasta 2 decimales)</mat-error> }
+            @if (form.controls.currentAmount.invalid && form.controls.currentAmount.touched) { <mat-error>Ingresá un importe mayor a 0 (hasta 2 decimales)</mat-error> }
           </mat-form-field>
           <button mat-flat-button color="primary" type="submit" [disabled]="form.controls.currentAmount.invalid || cargando()">Ver residentes</button>
         </form>
@@ -94,7 +97,7 @@ export class ActualizarCuotas {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   readonly form = this.fb.group({
-    currentAmount: ['', [Validators.required, Validators.pattern(IMPORTE)]],
+    currentAmount: ['', [Validators.required, Validators.pattern(IMPORTE), actualPositivo]],
     newAmount: ['', [Validators.required, Validators.pattern(IMPORTE), nuevoValido]],
   });
   readonly previo = signal<Previo | null>(null);

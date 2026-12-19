@@ -15,8 +15,13 @@ const noEnBlanco = (c: AbstractControl): ValidationErrors | null =>
 const seisNumeros = (c: AbstractControl): ValidationErrors | null =>
   typeof c.value === 'string' && c.value.trim().length > 0 && (c.value.match(/\d/g)?.length ?? 0) < 6 ? { pocosNumeros: true } : null;
 
-/** Cuota: 0 o más, hasta 2 decimales (coma o punto) y dentro de numeric(12,2). Sin separador de miles. */
+/** Cuota: mayor a 0, hasta 2 decimales (coma o punto) y dentro de numeric(12,2). Sin separador de miles. */
 const CUOTA = /^\d{1,10}([.,]\d{1,2})?$/;
+/** La cuota mensual es mayor a 0 (decidido 18/12): "0", "0,00" y similares no valen. El formato lo controla CUOTA. */
+const mayorACero = (c: AbstractControl): ValidationErrors | null => {
+  const v = String(c.value ?? '').trim();
+  return CUOTA.test(v) && Number(v.replace(',', '.')) <= 0 ? { cero: true } : null;
+};
 
 /**
  * P-03 Alta de residente (HU06b, CU11). Visible para el Administrador o con permiso "modificar" en residentes
@@ -85,7 +90,7 @@ const CUOTA = /^\d{1,10}([.,]\d{1,2})?$/;
                   @if (form.controls.monthlyFeeAmount.hasError('servidor')) {
                     <mat-error>{{ form.controls.monthlyFeeAmount.getError('servidor') }}</mat-error>
                   } @else if (form.controls.monthlyFeeAmount.invalid) {
-                    <mat-error>Obligatorio: 0 o más, hasta 2 decimales (por ejemplo 300,00)</mat-error>
+                    <mat-error>Obligatorio: mayor a 0, hasta 2 decimales (por ejemplo 300,00)</mat-error>
                   }
                 </mat-form-field>
               </div>
@@ -179,7 +184,7 @@ export class AltaResidente {
     documentNumber: ['', [Validators.maxLength(20), Validators.pattern(/^\s*[A-Za-z0-9.-]*\s*$/)]],
     phone: ['', [Validators.maxLength(30), Validators.pattern(/^[0-9+()\- ]+$/), seisNumeros]],
     email: ['', [Validators.maxLength(120), Validators.pattern(/^\s*([^@\s]+@[^@\s]+\.[^@\s]+)?\s*$/)]],
-    monthlyFeeAmount: ['', [Validators.required, Validators.pattern(CUOTA)]],
+    monthlyFeeAmount: ['', [Validators.required, Validators.pattern(CUOTA), mayorACero]],
     unitId: [null as number | null, Validators.required],
     roomId: [null as number | null, Validators.required],
     bedId: [null as number | null, Validators.required],

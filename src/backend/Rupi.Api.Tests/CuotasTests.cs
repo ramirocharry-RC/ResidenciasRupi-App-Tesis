@@ -55,6 +55,28 @@ public class CuotasTests : IDisposable
         Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE due_date='2027-03-10' AND status='pendiente' AND concept_type='cuota'"));
     }
 
+    // Decidido 18/12: la cuota mensual no puede valer 0. La base lo impide; si de todos modos hubiera un residente con 0 (por ejemplo, de una base vieja),
+    // generar el mes no le crea una cuota de 0 y lo avisa.
+    [Fact]
+    public async Task HU07a_Genera_ResidenteConCuotaCero_NoCreaCuotaDeCero()
+    {
+        var admin = await Admin();
+        using (var cn = new Npgsql.NpgsqlConnection(RupiFactory.Conexion))
+        {
+            cn.Open();
+            new Npgsql.NpgsqlCommand("ALTER TABLE residents DROP CONSTRAINT IF EXISTS ck_resident_fee_pos; ALTER TABLE residents DROP CONSTRAINT IF EXISTS ck_resident_fee_nonneg", cn).ExecuteNonQuery();
+        }
+        var a = Residente("Ana", 300m);
+        var cero = Residente("Cero", 0m);
+        var r = await admin.PostAsJsonAsync("/api/fees/generate", Periodo("2027-03-01"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var j = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, j.GetProperty("creadas").GetInt32());
+        Assert.Equal(0, RupiFactory.Escalar<int>($"SELECT count(*) FROM monthly_fees WHERE resident_id={cero}"));
+        Assert.Equal(1, RupiFactory.Escalar<int>($"SELECT count(*) FROM monthly_fees WHERE resident_id={a}"));
+        Assert.Contains("cuota 0", j.GetProperty("mensaje").GetString());
+    }
+
     // HU07a CA2
     [Fact]
     public async Task HU07a_Genera_ResidenteSinCama_NoCreaCuota()

@@ -63,6 +63,10 @@ describe('ActualizarCuotas (HU02b)', () => {
     expect(boton(f, 'Ver residentes')!.disabled).toBe(false);
     escribir(f, 'currentAmount', '10000000000');
     expect(boton(f, 'Ver residentes')!.disabled).toBe(true);
+    escribir(f, 'currentAmount', '0'); // ya no hay residentes con cuota 0 (decidido 18/12)
+    expect(boton(f, 'Ver residentes')!.disabled).toBe(true);
+    escribir(f, 'currentAmount', '0,00');
+    expect(boton(f, 'Ver residentes')!.disabled).toBe(true);
     escribir(f, 'currentAmount', '1,555');
     expect(boton(f, 'Ver residentes')!.disabled).toBe(true);
   });

@@ -68,7 +68,7 @@ public partial class AltaResidenteValidator : AbstractValidator<AltaResidenteReq
             .Must(s => s is null || s.Trim().Length <= 60).WithMessage("El apellido admite hasta 60 caracteres")
             .Must(SinControl).WithMessage("El apellido tiene caracteres no permitidos");
         RuleFor(x => x.MonthlyFeeAmount).NotNull().WithMessage("El valor de la cuota es obligatorio")
-            .GreaterThanOrEqualTo(0).WithMessage("El valor de la cuota no puede ser negativo")
+            .GreaterThan(0).WithMessage("El valor de la cuota debe ser mayor a 0")
             .LessThanOrEqualTo(CuotaMaxima).WithMessage("El valor de la cuota es demasiado grande")
             .Must(c => c is null || decimal.Round(c.Value, 2) == c.Value).WithMessage("El valor de la cuota admite hasta 2 decimales");
         RuleFor(x => x.BedId).NotNull().WithMessage("Elegí la cama");

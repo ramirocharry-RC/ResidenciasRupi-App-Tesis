@@ -160,9 +160,9 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 | Test | Criterio | Tipo | Nivel | Nombre sugerido |
 |---|---|---|---|---|
-| T-HU05-1 | CA1 | normal | Integración | HU05_FiltraCuentaBancariaEfectivo_RangoFechas_VenSoloEsosMovimientos |
+| T-HU05-1 | CA1 | normal | Integración | HU05_FiltraEfectivo_RangoDeFechas_VenSoloEsosMovimientosYSuTotal |
 | T-HU05-2 | CA2 | borde | Unidad | HU05_Filtra_RangoSinMovimientos_TotalesSonCero |
-| T-HU05-3 | CA3 | error | Unidad | HU05_Filtra_RangoInvertido_Rechaza |
+| T-HU05-3 | CA3 | error | Unidad | HU05_Filtra_RangoInvertidoOParametroInvalido_Rechaza |
 
 **4. Notas de desarrollo**
 - Tablas: cash_movements, bank_accounts.

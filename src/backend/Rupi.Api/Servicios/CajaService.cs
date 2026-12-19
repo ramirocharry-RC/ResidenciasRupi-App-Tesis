@@ -8,6 +8,20 @@ public record ComprobanteDto(int Id, string Unidad, DateOnly Fecha, string Opera
     string? CuentaBancaria, string Moneda, decimal Importe, decimal ImporteQueSuma, bool Anulado, DateTime? AnuladoEl, string? Planilla,
     string? PagarA, string Concepto, string? Residente);
 
+/// <summary>Parámetros del flujo de caja (HU05), todos como texto para poder rechazar con el nombre del campo.</summary>
+public class FlujoCajaConsulta
+{
+    public string? From { get; set; }
+    public string? To { get; set; }
+    public string? Channel { get; set; }
+    public string? BankAccountId { get; set; }
+    public string? BusinessUnitId { get; set; }
+    public string? CashOperationId { get; set; }
+    public string? CurrencyId { get; set; }
+    public string? Pagina { get; set; }
+    public string? Tamano { get; set; }
+}
+
 /// <summary>HU04: registrar, editar, anular y consultar el comprobante de movimientos de caja. Nada se borra; cada alta, edición y
 /// anulación deja su registro en audit_log. La seña es un ingreso que además acredita al residente (decisión del 13/12).</summary>
 public class CajaService(RupiDbContext db)
@@ -163,6 +177,76 @@ public class CajaService(RupiDbContext db)
         await Auditar(actorId, "anular", m, new { m.Amount });
         await tx.CommitAsync();
         return new Resultado(200, new { id = m.Id, mensaje = "Se anuló el movimiento" });
+    }
+
+    private static DateOnly? Fecha(string? t) =>
+        DateOnly.TryParseExact(t, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) && d.Year is >= 2000 and <= 2100 ? d : null;
+
+    /// <summary>HU05: movimientos del rango [from, to] con totales de todo el filtro (no de la página). Un anulado se muestra y suma 0.
+    /// Con más de una moneda no se suman entre sí: los totales generales quedan en null y `totales` trae uno por moneda.</summary>
+    public async Task<Resultado> Flujo(FlujoCajaConsulta c)
+    {
+        if (string.IsNullOrWhiteSpace(c.From)) return Invalido("from", "La fecha desde es obligatoria");
+        if (Fecha(c.From) is not { } desde) return Invalido("from", "La fecha desde no es válida (aaaa-mm-dd, años 2000 a 2100)");
+        if (string.IsNullOrWhiteSpace(c.To)) return Invalido("to", "La fecha hasta es obligatoria");
+        if (Fecha(c.To) is not { } hasta) return Invalido("to", "La fecha hasta no es válida (aaaa-mm-dd, años 2000 a 2100)");
+        if (desde > hasta) return Invalido("from", "La fecha desde no puede ser posterior a la fecha hasta");
+        string? canal = null;
+        if (!string.IsNullOrWhiteSpace(c.Channel))
+        {
+            canal = c.Channel.Trim().ToLowerInvariant();
+            if (canal is not ("efectivo" or "banco")) return Invalido("channel", "El canal debe ser efectivo o banco");
+        }
+        static bool Id(string? t, out int? v)
+        {
+            v = null;
+            if (string.IsNullOrWhiteSpace(t)) return true;
+            if (!int.TryParse(t, out var n) || n < 1) return false;
+            v = n; return true;
+        }
+        if (!Id(c.BankAccountId, out var cuenta)) return Invalido("bankAccountId", "La cuenta bancaria no es válida");
+        if (!Id(c.BusinessUnitId, out var unidad)) return Invalido("businessUnitId", "La unidad de gestión no es válida");
+        if (!Id(c.CashOperationId, out var operacion)) return Invalido("cashOperationId", "La operación no es válida");
+        if (!Id(c.CurrencyId, out var moneda)) return Invalido("currencyId", "La moneda no es válida");
+        if (cuenta is not null && canal == "efectivo") return Invalido("bankAccountId", "Una cuenta bancaria no se combina con el canal efectivo");
+        var (pagina, tamano, error) = Paginacion.Leer(c.Pagina, c.Tamano);
+        if (error is not null) return new Resultado(400, new { mensaje = error });
+
+        var q = from m in db.MovimientosCaja.AsNoTracking()
+                where m.MovementDate >= desde && m.MovementDate <= hasta
+                join u in db.Unidades on m.BusinessUnitId equals u.Id
+                join o in db.OperacionesCaja on m.CashOperationId equals o.Id
+                join g in db.GruposOperacionCaja on o.CashOperationGroupId equals g.Id
+                join mo in db.Monedas on m.CurrencyId equals mo.Id
+                join cb in db.CuentasBancarias on m.BankAccountId equals cb.Id into cuentas
+                from cb in cuentas.DefaultIfEmpty()
+                select new { m, Unidad = u.Name, Operacion = o.Name, Grupo = g.Name, EsIngreso = g.IsIncome, Moneda = mo.Code, Cuenta = cb == null ? null : cb.Name };
+        if (canal is not null) q = q.Where(x => x.m.Channel == canal);
+        if (cuenta is not null) q = q.Where(x => x.m.BankAccountId == cuenta);
+        if (unidad is not null) q = q.Where(x => x.m.BusinessUnitId == unidad);
+        if (operacion is not null) q = q.Where(x => x.m.CashOperationId == operacion);
+        if (moneda is not null) q = q.Where(x => x.m.CurrencyId == moneda);
+
+        var porMoneda = await q.Where(x => !x.m.IsVoided).GroupBy(x => x.Moneda)
+            .Select(g => new { Moneda = g.Key, Ingresos = g.Where(x => x.EsIngreso).Sum(x => x.m.Amount), Egresos = g.Where(x => !x.EsIngreso).Sum(x => x.m.Amount) })
+            .OrderBy(x => x.Moneda).ToListAsync();
+        var totales = porMoneda.Select(x => new { currency = x.Moneda, ingresos = x.Ingresos, egresos = x.Egresos, neto = x.Ingresos - x.Egresos }).ToList();
+        var unica = porMoneda.Count <= 1;
+        var lista = await Paginacion.Paginar(q.OrderBy(x => x.m.MovementDate).ThenBy(x => x.m.Id),
+            x => (object)new
+            {
+                id = x.m.Id, date = x.m.MovementDate, businessUnitId = x.m.BusinessUnitId, unit = x.Unidad, operation = x.Operacion, group = x.Grupo, isIncome = x.EsIngreso,
+                channel = x.m.Channel, bankAccount = x.Cuenta, currency = x.Moneda, amount = x.m.Amount, countedAmount = x.m.IsVoided ? 0m : x.m.Amount,
+                isVoided = x.m.IsVoided, receiptNumber = x.m.ReceiptNumber, paidTo = x.m.PaidTo, concept = x.m.Observations
+            }, pagina, tamano);
+        return new Resultado(200, new
+        {
+            items = lista.Items, total = lista.Total, pagina = lista.Pagina, tamano = lista.Tamano,
+            ingresos = unica ? porMoneda.FirstOrDefault()?.Ingresos ?? 0m : (decimal?)null,
+            egresos = unica ? porMoneda.FirstOrDefault()?.Egresos ?? 0m : (decimal?)null,
+            neto = unica ? (porMoneda.FirstOrDefault()?.Ingresos ?? 0m) - (porMoneda.FirstOrDefault()?.Egresos ?? 0m) : (decimal?)null,
+            totales
+        });
     }
 
     public async Task<Resultado> Comprobante(int id)

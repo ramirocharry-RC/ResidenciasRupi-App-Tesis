@@ -77,6 +77,7 @@ public class CuotasEnBloqueTests : IDisposable
     [InlineData("")]
     [InlineData("?currentAmount=")]
     [InlineData("?currentAmount=abc")]
+    [InlineData("?currentAmount=0")]
     [InlineData("?currentAmount=-1")]
     [InlineData("?currentAmount=10000000000")]
     [InlineData("?currentAmount=1.555")]

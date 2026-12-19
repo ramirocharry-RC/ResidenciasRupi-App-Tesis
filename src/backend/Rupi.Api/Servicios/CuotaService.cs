@@ -103,7 +103,9 @@ public class CuotaService(RupiDbContext db)
         var sinCama = await db.Residentes.AsNoTracking().CountAsync(r => r.IsActive && !db.AsignacionesDeCama.Any(a => a.ResidentId == r.Id && a.EndDate == null));
         var yaTienen = (await db.CuotasMensuales.AsNoTracking().Where(f => f.Period == periodo && f.ConceptType == "cuota").Select(f => f.ResidentId).ToListAsync()).ToHashSet();
 
-        var nuevas = conCama.Where(x => !yaTienen.Contains(x.Id)).ToList();
+        // La cuota mensual es mayor a 0 (la base lo exige); si de todos modos hubiera un residente con 0, no se le genera una cuota de 0.
+        var conCuotaCero = conCama.Count(x => x.MonthlyFeeAmount <= 0);
+        var nuevas = conCama.Where(x => !yaTienen.Contains(x.Id) && x.MonthlyFeeAmount > 0).ToList();
         var vence = new DateOnly(periodo.Year, periodo.Month, DiaDeVencimiento);
         var cuotas = nuevas.Select(x => new CuotaMensual
         {
@@ -121,11 +123,12 @@ public class CuotaService(RupiDbContext db)
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        var yaExistian = conCama.Count - nuevas.Count;
+        var yaExistian = conCama.Count(x => yaTienen.Contains(x.Id));
         var mensaje = cuotas.Count == 0
             ? $"No se creó ninguna cuota de {Mes(periodo)}: " + (conCama.Count == 0 ? "no hay residentes con cama" : "ya estaban generadas")
             : $"Se generaron {cuotas.Count} cuotas de {Mes(periodo)}" + (yaExistian > 0 ? $" ({yaExistian} ya existían)" : "")
               + (sinCama > 0 ? $"; {sinCama} residentes sin cama no tienen cuota" : "");
+        if (conCuotaCero > 0) mensaje += (cuotas.Count == 0 ? "" : "; ") + $"{conCuotaCero} {(conCuotaCero == 1 ? "residente con cuota 0 no tiene cuota" : "residentes con cuota 0 no tienen cuota")}: cargales su valor";
         return new Resultado(200, new { creadas = cuotas.Count, yaExistian, sinCama, periodo = periodo.ToString("yyyy-MM-dd"), mensaje });
     }
 
