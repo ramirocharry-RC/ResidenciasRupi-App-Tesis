@@ -17,6 +17,16 @@ export interface Comprobante {
   cuentaBancaria: string | null; moneda: string; importe: number; importeQueSuma: number; anulado: boolean; anuladoEl: string | null;
   planilla: string | null; pagarA: string | null; concepto: string; residente: string | null;
 }
+/** Fila de GET /api/cash-movements (HU05). */
+export interface FilaFlujo {
+  id: number; date: string; unit: string; operation: string; group: string; isIncome: boolean; channel: string; bankAccount: string | null;
+  currency: string; amount: number; countedAmount: number; isVoided: boolean; receiptNumber: string | null; paidTo: string | null; concept: string | null;
+}
+export interface TotalMoneda { currency: string; ingresos: number; egresos: number; neto: number; }
+export interface FlujoRespuesta {
+  items: FilaFlujo[]; total: number; pagina: number; tamano: number;
+  ingresos: number | null; egresos: number | null; neto: number | null; totales: TotalMoneda[];
+}
 export interface Catalogos { unidades: Unidad[]; operaciones: Operacion[]; monedas: Moneda[]; cuentas: CuentaBancaria[]; }
 export interface ResultadoCaja { ok: boolean; estado: number; id: number | null; mensaje: string; errores: ErrorCampo[]; }
 
@@ -77,5 +87,13 @@ export class CajaService {
     if (r.vencida) return null;
     if (!r.ok) { this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudo cargar el comprobante' }); return null; }
     return r.datos as Comprobante;
+  }
+
+  /** HU05: flujo de caja de un rango. Si falla, muestra el cartel rojo con el mensaje del backend y devuelve null. */
+  async flujo(consulta: string): Promise<FlujoRespuesta | null> {
+    const r = await this.llamar('GET', `/api/cash-movements?${consulta}`);
+    if (r.vencida) return null;
+    if (!r.ok || !Array.isArray(r.datos?.items)) { this.auth.mostrar({ tipo: 'error', texto: r.datos?.mensaje ?? 'No se pudo cargar el flujo de caja' }); return null; }
+    return r.datos as FlujoRespuesta;
   }
 }

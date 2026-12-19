@@ -31,7 +31,7 @@ const ESTADOS_CAMPO = ['businessUnitId', 'cashOperationId', 'currencyId', 'movem
 /**
  * Caja (HU04, CU24 a CU26 y CU42): registrar un ingreso o egreso, corregirlo, anularlo e imprimir el comprobante.
  * Ver: módulo caja con "ver" (o Administrador). Registrar, corregir y anular: "modificar". El backend vuelve a validar todo.
- * No lista movimientos viejos (la consulta con filtros es HU05): muestra los de esta sesión.
+ * No lista movimientos viejos: muestra los de esta sesión; la consulta por rango y filtros es el flujo de caja (HU05, /caja/flujo).
  */
 @Component({
   selector: 'app-caja',
@@ -41,6 +41,7 @@ const ESTADOS_CAMPO = ['businessUnitId', 'cashOperationId', 'currencyId', 'movem
       <mat-card class="caja">
         <mat-card-header><mat-card-title>Caja</mat-card-title></mat-card-header>
         <mat-card-content class="no-imprimir">
+          <p><a mat-button routerLink="/caja/flujo">Ver flujo de caja</a></p>
           @if (puedeModificar()) {
             <form [formGroup]="form" (ngSubmit)="guardar()" class="formulario">
               <h3>{{ editando() ? 'Corregir movimiento Nº ' + editando()!.id : 'Nuevo movimiento' }}</h3>
