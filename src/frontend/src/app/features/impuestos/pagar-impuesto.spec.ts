@@ -72,7 +72,7 @@ describe('PagarImpuesto (HU09c)', () => {
     expect(texto(f)).toContain('Pagar impuesto o servicio');
     expect(texto(f)).toContain('Luz');
     expect(texto(f)).toContain('Residencia demo 1');
-    expect(texto(f)).toContain('Marzo 2027');
+    expect(texto(f)).toContain('03/2027');
     expect(texto(f)).toContain('20/03/2027');
     expect(texto(f)).toContain('$ 120,00');
     expect(pedidos.some((p) => p.url.startsWith('/api/charges/to-pay'))).toBe(true);
@@ -200,6 +200,25 @@ describe('PagarImpuesto (HU09c)', () => {
     expect(texto(f)).toContain('El cargo no está pendiente de pago');
     expect(el(f).querySelector('form')).toBeNull();
     expect(texto(f)).toContain('Volver a Impuestos y servicios');
+  });
+
+  it('si el cargo no está en la primera página de «Para pagar», lo busca en las siguientes', async () => {
+    servidor();
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/charges/to-pay')) {
+        pedidos.push({ metodo: 'GET', url });
+        const pagina = Number(new URL(url, 'http://x').searchParams.get('pagina') ?? '1');
+        const items = pagina === 1 ? Array.from({ length: 100 }, (_, i) => ({ ...OTRO, id: 500 + i })) : [CARGO];
+        return new Response(JSON.stringify({ items, total: 101, pagina, tamano: 100 }), { status: 200 });
+      }
+      return base(url, init);
+    });
+    const f = await abrir();
+    expect(texto(f)).not.toContain('El cargo no está pendiente de pago');
+    expect(f.componentInstance.cargo()?.id).toBe(100);
+    expect(pedidos.filter((p) => p.url.startsWith('/api/charges/to-pay')).map((p) => p.url)).toEqual(
+      expect.arrayContaining([expect.stringContaining('pagina=2')]));
   });
 
   it('un id inválido no pide nada y dice que el cargo no está pendiente', async () => {

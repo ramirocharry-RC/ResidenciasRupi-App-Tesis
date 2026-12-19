@@ -6,7 +6,7 @@
 | Casos de uso | CU28 (HU09a), CU29 (HU09b), CU31 (HU09d) |
 | Spec | [Spec-E4-Caja.md](../specs/Spec-E4-Caja.md), secciones HU09a, HU09b y HU09d |
 | Módulo / permiso | impuestos · ver para consultar ("Para pagar", cuenta corriente, lista), modificar para agregar, quitar y cargar |
-| Estado | Backend y pantalla implementados con tests en verde (rama feat/hu09-impuestos, apilada sobre feat/hu12-residencias). HU09c (registrar pago): backend hecho (`PagarImpuestoTests`), la pantalla va en otro PR. Falta revisión (QA y código) y aprobación de Ramiro |
+| Estado | Backend y pantalla implementados con tests en verde (rama feat/hu09-impuestos, apilada sobre feat/hu12-residencias). HU09c (registrar pago): backend (`PagarImpuestoTests`) y pantalla de pago hechos. Falta revisión (QA y código) y aprobación de Ramiro |
 
 **1. Historia.** Como Administrador (o usuario con permiso modificar en Impuestos y servicios) quiero dar de alta los impuestos y servicios de cada residencia, cargar el importe de cada período y ver qué hay para pagar y la cuenta corriente de cada uno, para no olvidar vencimientos y saber cuánto se debe.
 
@@ -94,3 +94,10 @@ Los tests se vieron en rojo (404, sin endpoint) en un commit previo al de la imp
 - Auditoría: `pagar` en `tax_service_charges` (cargo, movimiento, importe, interés, fecha) y `crear` en `cash_movements`, con la unidad del pago. Cartel: «Se pagó Luz 03/2027 por $ 130,00 (incluye $ 10,00 de interés)».
 - Un cargo de importe cero se puede pagar solo con un importe mayor que cero (el egreso de caja no admite cero); todo el pago es interés. Se anota acá y no se resuelve en el código.
 - Catálogos del pago (decidido 19/12 por el ingeniero jefe): quien tiene «ver» en Impuestos también lee las operaciones disponibles, las monedas, las cuentas bancarias disponibles y la lista de residencias (solo lectura de catálogos no sensibles, como ya pasa con Caja), para poder armar el formulario de pago sin tener Configuración, Caja ni Residencias. No puede modificar ningún catálogo; sin ninguno de esos módulos sigue el 403. La cobranza del módulo Cuotas no tiene este problema: trae sus catálogos por `GET /api/residents/{id}/collections/context`.
+
+## HU09c · Pantalla de pago
+- Ruta `/impuestos/pagar/:id` (guarda impuestos, modificar), componente `PagarImpuesto` (`features/impuestos/pagar-impuesto.ts`). En «Para pagar» cada fila tiene el enlace «Pagar» (solo con permiso de modificar).
+- Muestra el cargo (ítem, residencia, período, vencimiento, importe) y el formulario: unidad de gestión (la del servicio, editable), operación (solo egresos), moneda (ARS por omisión), fecha de pago (hoy en Córdoba, hasta un año adelante), importe (el del cargo por omisión), planilla si la operación es en efectivo o cuenta bancaria (y planilla opcional) si es por banco, «pagar a» y concepto opcionales. Datos de `GET /api/charges/to-pay` (el cargo se busca página por página), `business-units`, `cash-operations/disponibles`, `currencies` y `bank-accounts/disponibles`.
+- Validación en la pantalla: el importe no puede ser menor al del cargo (no hay pago parcial) y avisa «La diferencia de $ X se registra como interés de este cargo» si es mayor; «Pagar» queda deshabilitado con el formulario inválido y mientras hay un envío en curso. El servidor vuelve a validar y sus errores se muestran junto al campo.
+- Cartel con el `mensaje` del servidor; si salió bien vuelve a Impuestos y el cargo ya no está en «Para pagar». Cargo que no está pendiente (ya pagado, inexistente o id inválido): «El cargo no está pendiente de pago» sin formulario.
+- Pruebas: `pagar-impuesto.spec.ts` (16), dos casos nuevos en `impuestos.spec.ts` y el e2e `pagar-impuesto.e2e.ts` (pago con interés, sale de la lista, un egreso en caja y la cuenta del servicio en cero).
