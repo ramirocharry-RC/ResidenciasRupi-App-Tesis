@@ -40,21 +40,34 @@ jobs:
           nohup dotnet src/backend/Rupi.Api/bin/Release/net10.0/Rupi.Api.dll > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf "$URL_API/openapi/v1.json" -o openapi.json && break; sleep 2; done
           test -s openapi.json
-      - name: Iniciar sesión una vez (el login admite 5 intentos por minuto)
+      - name: Iniciar sesión (el login admite 5 intentos por minuto, por eso se hace antes del fuzzing)
         run: |
           # El token ya no viaja en el cuerpo sino en la cookie HttpOnly rupi_token (encabezado Set-Cookie).
-          TOKEN=$(curl -sf -i -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
-            -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" \
-            | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: rupi_token=\([^;]*\).*/\1/p' | head -n1)
-          test -n "$TOKEN"
-          echo "::add-mask::$TOKEN"
-          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          # Dos sesiones: TOKEN para todo el fuzzing y el escaneo, y TOKEN_LOGOUT solo para probar /api/auth/logout, que revoca el token con el que se llama.
+          sesion() {
+            curl -sf -i -X POST "$URL_API/api/auth/login" -H 'content-type: application/json' \
+              -d "{\"userName\":\"$Rupi__AdminUser\",\"password\":\"$Rupi__AdminPassword\"}" \
+              | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: rupi_token=\([^;]*\).*/\1/p' | head -n1
+          }
+          TOKEN=$(sesion); TOKEN_LOGOUT=$(sesion)
+          test -n "$TOKEN" && test -n "$TOKEN_LOGOUT"
+          echo "::add-mask::$TOKEN"; echo "::add-mask::$TOKEN_LOGOUT"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"; echo "TOKEN_LOGOUT=$TOKEN_LOGOUT" >> "$GITHUB_ENV"
       - name: Fuzzing con Schemathesis (sin errores 5xx)
+        shell: bash
         run: |
           pip install schemathesis==4.35.3
-          # Con sesión de administrador (alcanza todo el API) y sin sesión (debe dar 401, nunca 5xx).
-          schemathesis run openapi.json --url "$URL_API" -H "Authorization: Bearer $TOKEN" --checks not_a_server_error --max-examples 200
+          # Con sesión de administrador (alcanza todo el API), sin /api/auth/logout: esa operación revoca el token con el que se llama y el resto de la corrida
+          # daba 401 (68 de 69 operaciones, hallazgo del jefe 19/12). El cierre de sesión se prueba aparte, con su propio token.
+          schemathesis run openapi.json --url "$URL_API" -H "Authorization: Bearer $TOKEN" --exclude-path /api/auth/logout --checks not_a_server_error --max-examples 200 2>&1 | tee fuzz-con-sesion.log
+          schemathesis run openapi.json --url "$URL_API" -H "Authorization: Bearer $TOKEN_LOGOUT" --include-path /api/auth/logout --checks not_a_server_error --max-examples 50
+          # Sin sesión (debe dar 401, nunca 5xx).
           schemathesis run openapi.json --url "$URL_API" --checks not_a_server_error --max-examples 100
+      - name: Comprobar que el fuzzing con sesión probó la lógica autenticada
+        run: |
+          # Falla si Schemathesis avisa que casi todas las operaciones respondieron solo 401/403 con el token (sesión perdida) y si el token ya no sirve.
+          bash scripts/check-fuzz-auth.sh fuzz-con-sesion.log 2
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL_API/api/menu" -H "Authorization: Bearer $TOKEN")" = "200" || { echo "La sesión del fuzzing quedó revocada o vencida"; exit 1; }
       - name: Escaneo OWASP ZAP de la API con sesión de administrador
         run: |
           mkdir -p zap && chmod 777 zap
@@ -62,7 +75,11 @@ jobs:
           docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-api-scan.py -t "$URL_API/openapi/v1.json" -f openapi -J zap.json -r zap.html -I \
-            -z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Authorization -config replacer.full_list(0).replacement=Bearer\ $TOKEN"
+            -z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstring=Authorization -config replacer.full_list(0).replacement=Bearer\ $TOKEN -config globalexcludeurl.url_list.url(0).regex=.*/api/auth/logout.* -config globalexcludeurl.url_list.url(0).description=logout -config globalexcludeurl.url_list.url(0).enabled=true"
+      - name: Comprobar que ZAP escaneó con la sesión vigente
+        run: |
+          # ZAP no debe llamar a /api/auth/logout (revocaría el token y el resto del escaneo daría 401).
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL_API/api/menu" -H "Authorization: Bearer $TOKEN")" = "200" || { echo "La sesión del escaneo quedó revocada o vencida"; exit 1; }
       - name: Fallar si ZAP encontró alertas de riesgo alto
         run: |
           python - <<'PY'
@@ -81,4 +98,5 @@ jobs:
           path: |
             zap/zap.html
             zap/zap.json
+            fuzz-con-sesion.log
             api.log

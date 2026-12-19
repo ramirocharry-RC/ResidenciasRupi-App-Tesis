@@ -16,6 +16,8 @@ jobs:
         run: bash scripts/check-inputs.sh
       - name: Prueba del control de límites (un campo sin límite tiene que fallar)
         run: bash scripts/test-check-inputs.sh
+      - name: Prueba del control del fuzzing con sesión (una corrida sin sesión tiene que fallar)
+        run: bash scripts/test-check-fuzz-auth.sh
       - name: Specs con criterios de error y borde
         run: bash scripts/check-specs.sh
   base-de-datos:
