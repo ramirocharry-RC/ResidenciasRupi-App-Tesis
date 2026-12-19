@@ -12,19 +12,31 @@ namespace Rupi.Api.Servicios;
 /// </summary>
 public class CuentaCorrienteService(RupiDbContext db)
 {
-    /// <summary>Cargos y pagos del residente. Es la fórmula del saldo: no se repite en ningún otro lado.</summary>
-    public async Task<(decimal Cargos, decimal Pagos)> Totales(int residenteId)
+    /// <summary>Cargos y pagos de los residentes hasta una fecha (sin fecha: todos). Es la fórmula del saldo: no se repite en ningún otro lado. Las cuotas se fechan el
+    /// primer día de su período; los asientos, en su fecha. Solo aparecen los residentes con algún movimiento.</summary>
+    public async Task<Dictionary<int, (decimal Cargos, decimal Pagos)>> TotalesPorResidente(DateOnly? hasta = null, int? residenteId = null)
     {
-        var cuotas = await db.CuotasMensuales.AsNoTracking().Where(f => f.ResidentId == residenteId).SumAsync(f => (decimal?)f.Amount) ?? 0m;
-        var asientos = db.AsientosCuentaResidente.AsNoTracking().Where(a => a.ResidentId == residenteId);
-        var cargos = await asientos.Where(a => a.EntryType == "cargo").SumAsync(a => (decimal?)a.Amount) ?? 0m;
-        var pagos = await asientos.Where(a => a.EntryType == "pago").SumAsync(a => (decimal?)a.Amount) ?? 0m;
-        return (cuotas + cargos, pagos);
+        var cuotas = db.CuotasMensuales.AsNoTracking().Where(f => (residenteId == null || f.ResidentId == residenteId) && (hasta == null || f.Period <= hasta));
+        var asientos = db.AsientosCuentaResidente.AsNoTracking().Where(a => (residenteId == null || a.ResidentId == residenteId) && (hasta == null || a.EntryDate <= hasta));
+        var deCuotas = await cuotas.GroupBy(f => f.ResidentId).Select(g => new { Id = g.Key, Total = g.Sum(f => f.Amount) }).ToListAsync();
+        var deAsientos = await asientos.GroupBy(a => new { a.ResidentId, a.EntryType }).Select(g => new { Id = g.Key.ResidentId, Tipo = g.Key.EntryType, Total = g.Sum(a => a.Amount) }).ToListAsync();
+        var r = new Dictionary<int, (decimal Cargos, decimal Pagos)>();
+        foreach (var c in deCuotas) r[c.Id] = (c.Total, 0m);
+        foreach (var a in deAsientos)
+        {
+            var (cargos, pagos) = r.GetValueOrDefault(a.Id);
+            r[a.Id] = a.Tipo == "cargo" ? (cargos + a.Total, pagos) : (cargos, pagos + a.Total);
+        }
+        return r;
     }
 
-    public async Task<decimal> Saldo(int residenteId)
+    /// <summary>Cargos y pagos del residente. Misma fórmula (TotalesPorResidente).</summary>
+    public async Task<(decimal Cargos, decimal Pagos)> Totales(int residenteId, DateOnly? hasta = null)
+        => (await TotalesPorResidente(hasta, residenteId)).GetValueOrDefault(residenteId);
+
+    public async Task<decimal> Saldo(int residenteId, DateOnly? hasta = null)
     {
-        var (cargos, pagos) = await Totales(residenteId);
+        var (cargos, pagos) = await Totales(residenteId, hasta);
         return cargos - pagos;
     }
 
