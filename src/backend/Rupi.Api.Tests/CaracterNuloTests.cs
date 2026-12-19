@@ -21,6 +21,8 @@ public class CaracterNuloTests : IDisposable
     [InlineData("/api/business-units?buscar=%00")]
     [InlineData("/api/fees?period=2027-03&buscar=%00")]
     [InlineData("/api/reports/debt?date=%00")]
+    [InlineData("/api/reports/monthly?period=2026-03&type=%00")]
+    [InlineData("/api/reports/monthly?period=%00")]
     [InlineData("/api/cash-movements?from=%00&to=%00")]
     public async Task Consulta_ConCaracterNulo_Rechaza400YNuncaDa500(string ruta)
     {
