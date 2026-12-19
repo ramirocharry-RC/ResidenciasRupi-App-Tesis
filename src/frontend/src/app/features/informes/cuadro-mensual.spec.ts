@@ -68,7 +68,7 @@ describe('CuadroMensual (HU03b)', () => {
     expect(informes()[0]).toContain(`period=${PERIODO}`);
     expect(informes()[0]).not.toContain('unitId');
     expect(informes()[0]).not.toContain('type=');
-    const filas = Array.from(el(f).querySelectorAll('table.lista tbody tr')).map((r) => r.textContent ?? '');
+    const filas = Array.from(el(f).querySelectorAll('table.lista:not(.totales) tbody tr')).map((r) => r.textContent ?? '');
     expect(filas).toHaveLength(3);
     expect(filas[0]).toContain('Ingreso');
     expect(filas[0]).toContain('Ingresos mensual');
