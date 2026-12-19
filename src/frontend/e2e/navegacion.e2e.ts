@@ -21,6 +21,7 @@ const PANTALLAS: [string, string, string][] = [
   ['Cuotas', '/cuotas', 'Cuotas'],
   ['Caja', '/caja', 'Caja'],
   ['Impuestos', '/impuestos', 'Impuestos y servicios'],
+  ['Informes', '/informes', 'Informes'],
   ['Empleados', '/empleados', 'Empleados'],
   ['Configuración', '/configuracion', 'Configuración'],
   ['Historial', '/historial', 'Historial'],

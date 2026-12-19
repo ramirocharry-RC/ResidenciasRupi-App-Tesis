@@ -29,6 +29,8 @@ export const RUTAS: Routes = [
     loadChildren: () => import('./features/caja/caja.module').then((m) => m.CajaModule) },
   { path: 'impuestos', canActivate: [guardaModulo('impuestos', 'ver')], title: 'Impuestos y servicios',
     loadChildren: () => import('./features/impuestos/impuestos.module').then((m) => m.ImpuestosModule) },
+  { path: 'informes', canActivate: [guardaModulo('informes', 'ver')], title: 'Informes',
+    loadChildren: () => import('./features/informes/informes.module').then((m) => m.InformesModule) },
   { path: 'empleados', canActivate: [guardaModulo('empleados', 'ver')], title: 'Empleados',
     loadChildren: () => import('./features/empleados/empleados.module').then((m) => m.EmpleadosModule) },
   { path: 'configuracion', canActivate: [guardaModulo('configuracion', 'ver')], title: 'Configuración',
