@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
+import { mensajeDeCuota } from '../../shared/mensaje-cuota';
 import { AltaResidentePedido, AltaResidenteService, CamaLibre } from './alta-residente.service';
 import { ResidenciasService, Unidad } from '../residencias/residencias.service';
 
@@ -90,7 +91,7 @@ const mayorACero = (c: AbstractControl): ValidationErrors | null => {
                   @if (form.controls.monthlyFeeAmount.hasError('servidor')) {
                     <mat-error>{{ form.controls.monthlyFeeAmount.getError('servidor') }}</mat-error>
                   } @else if (form.controls.monthlyFeeAmount.invalid) {
-                    <mat-error>Obligatorio: mayor a 0, hasta 2 decimales (por ejemplo 300,00)</mat-error>
+                    <mat-error>{{ mensajeCuota() }}</mat-error>
                   }
                 </mat-form-field>
               </div>
@@ -147,6 +148,9 @@ const mayorACero = (c: AbstractControl): ValidationErrors | null => {
   `,
 })
 export class AltaResidente {
+  /** Mensaje específico de la cuota según lo escrito (formato, decimales, tope o mayor a 0). */
+  mensajeCuota(): string { return mensajeDeCuota(this.form.controls.monthlyFeeAmount.value) ?? 'El valor de la cuota no es válido'; }
+
   private readonly auth = inject(AuthService);
   private readonly residenciasService = inject(ResidenciasService);
   readonly servicio = inject(AltaResidenteService);
