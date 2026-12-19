@@ -97,3 +97,5 @@ Los tests se vieron en rojo (404, sin endpoint) en el commit `test(residentes)` 
 ## Adaptación a main (13/12)
 - Pedidos por `AuthService.llamar` (cookie HttpOnly + `X-Rupi-Csrf`; un 401 cierra la sesión); sin Bearer.
 - `GET /api/residents/available-beds` no se pagina a propósito: es el selector de camas libres de UNA residencia (acotado por sus camas). Las residencias salen de `ResidenciasService.listar`, que hoy lee la primera página; se corrige en el PR de paginación real con filtro en el servidor.
+
+- Mensaje de la cuota (19/12): específico según lo escrito (obligatorio, solo números, hasta 2 decimales, tope 9.999.999.999,99 o mayor a 0), igual que «Cuota nueva» de las cuotas en bloque, en el alta y en la edición (`shared/mensaje-cuota.ts`).

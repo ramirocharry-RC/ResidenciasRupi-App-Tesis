@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Injectable, Input, OnChanges, Output, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
+import { mensajeDeCuota } from '../../shared/mensaje-cuota';
 import { ResidenciasService, Unidad } from '../residencias/residencias.service';
 
 /** Ficha como la devuelve GET /api/residents/{id}: con la cama vigente (nula si no tiene). */
@@ -108,7 +109,7 @@ export class EditarResidenteService {
             <mat-form-field appearance="outline">
               <mat-label>Valor de la cuota *</mat-label>
               <input matInput formControlName="monthlyFeeAmount" inputmode="decimal" maxlength="16" placeholder="300,00" />
-              @if (mensaje('monthlyFeeAmount', 'Obligatorio: mayor a 0, hasta 2 decimales y sin separador de miles (por ejemplo 300,00)'); as m) { <mat-error>{{ m }}</mat-error> }
+              @if (mensaje('monthlyFeeAmount', mensajeCuota()); as m) { <mat-error>{{ m }}</mat-error> }
             </mat-form-field>
             <small>* obligatorio</small>
             <div class="acciones">
@@ -153,6 +154,9 @@ export class EditarResidenteService {
   `,
 })
 export class EditarResidente implements OnChanges {
+  /** Mensaje específico de la cuota según lo escrito (formato, decimales, tope o mayor a 0). */
+  mensajeCuota(): string { return mensajeDeCuota(this.form.controls.monthlyFeeAmount.value) ?? 'El valor de la cuota no es válido'; }
+
   readonly servicio = inject(EditarResidenteService);
   private readonly residenciasService = inject(ResidenciasService);
   private readonly fb = inject(FormBuilder).nonNullable;
