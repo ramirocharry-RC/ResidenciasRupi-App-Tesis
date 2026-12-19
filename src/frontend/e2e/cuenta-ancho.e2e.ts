@@ -84,7 +84,8 @@ test.describe('Cuenta corriente en pantallas angostas', () => {
           expect(await celda.evaluate((c) => c.scrollWidth <= c.clientWidth), `celda ${columna}/${i} sin texto recortado a ${ancho} px`).toBe(true);
         }
       }
-      await expect(cuenta.locator('tbody tr td:nth-child(4)').nth(2)).toContainText('765.432,11');
+      // Por fecha: la cuota (+1.234.567,89), el pago de 2.000.000,00 (saldo negativo) y el interés.
+      await expect(cuenta.locator('tbody tr td:nth-child(4)').nth(1)).toContainText('- $ 765.432,11');
     }
   });
 });

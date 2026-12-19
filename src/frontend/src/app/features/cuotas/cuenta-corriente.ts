@@ -45,8 +45,8 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
             <tbody>
               @for (m of c.items; track $index) {
                 <tr>
-                  <td>{{ aFecha(m.date) }}</td><td>{{ m.concept }}<small class="tipo">{{ tipo(m) }}</small></td>
-                  <td>{{ m.kind === 'pago' ? '- ' : '' }}{{ pesos(m.amount) }}</td><td>{{ m.balance < 0 ? '- ' : '' }}{{ pesos(m.balance) }}</td>
+                  <td data-label="Fecha">{{ aFecha(m.date) }}</td><td>{{ m.concept }}<small class="tipo">{{ tipo(m) }}</small></td>
+                  <td data-label="Importe">{{ m.kind === 'pago' ? '- ' : '' }}{{ pesos(m.amount) }}</td><td data-label="Saldo">{{ m.balance < 0 ? '- ' : '' }}{{ pesos(m.balance) }}</td>
                 </tr>
               }
             </tbody>
@@ -70,6 +70,14 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
     .lista td:nth-child(3), .lista td:nth-child(4), .lista th:nth-child(3), .lista th:nth-child(4) { text-align: right; white-space: nowrap; }
     .lista td:nth-child(2) { overflow-wrap: anywhere; }
     .tipo { display: block; color: #666; }
+    /* Hasta 640 px cada movimiento es una tarjeta: fecha y concepto arriba, importe y saldo abajo con su rótulo, así ninguna cifra se corta (tester 19/12). */
+    @media (max-width: 640px) {
+      .lista thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .lista, .lista tbody, .lista tr, .lista td { display: block; width: 100%; box-sizing: border-box; }
+      .lista tr { border-bottom: 1px solid #ddd; padding: 6px 0; }
+      .lista td, .lista td:nth-child(3), .lista td:nth-child(4) { text-align: left; white-space: normal; overflow-wrap: anywhere; padding: 1px 6px; }
+      .lista td[data-label]::before { content: attr(data-label) ': '; font-weight: 600; }
+    }
     .error { color: #b00020; }
     .baja { color: #666; font-weight: normal; }
     .barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
