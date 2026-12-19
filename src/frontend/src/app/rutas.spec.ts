@@ -17,7 +17,7 @@ describe('Rutas de la aplicación', () => {
 
   it('hay una ruta por pantalla del mapa de navegación, cada una con su guarda', () => {
     const paths = RUTAS.filter((r) => r.path !== '**').map((r) => r.path);
-    expect(paths).toEqual(['', 'usuarios', 'residencias', 'habitaciones', 'residentes', 'residentes/alta', 'reservas', 'cuotas', 'caja', 'impuestos', 'empleados', 'configuracion', 'historial']);
+    expect(paths).toEqual(['', 'usuarios', 'residencias', 'habitaciones', 'residentes', 'residentes/alta', 'reservas', 'cuotas', 'caja', 'impuestos', 'informes', 'empleados', 'configuracion', 'historial']);
     for (const r of RUTAS.filter((x) => x.path && x.path !== '**')) expect(r.canActivate?.length, r.path).toBe(1);
     expect(RUTAS.every((r) => !r.title || typeof r.title === 'string')).toBe(true);
   });
@@ -57,7 +57,7 @@ describe('Rutas de la aplicación', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/caja');
     expect(router.url).toBe('/caja');
-    for (const ruta of ['/usuarios', '/residencias', '/habitaciones', '/reservas', '/cuotas', '/impuestos', '/empleados', '/configuracion', '/historial', '/residentes/alta']) {
+    for (const ruta of ['/usuarios', '/residencias', '/habitaciones', '/reservas', '/cuotas', '/impuestos', '/informes', '/empleados', '/configuracion', '/historial', '/residentes/alta']) {
       await router.navigateByUrl(ruta);
       expect(router.url, ruta).toBe('/');
     }
