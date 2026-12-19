@@ -44,17 +44,17 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 **1. Historia.** Como/quiero/para: ver Borrador-historias-de-usuario.md (base HU01-HU18) y la descripción de CU34 en Borrador-descripciones-de-casos-de-uso.md. Módulo: informes. Permiso requerido: V.
 
 **2. Criterios de aceptación (Dado / Cuando / Entonces)**
-- CA1 [normal]: Dado un mes, cuando se consulta, entonces se ven cuotas, cobros y saldos por residente.
-- CA2 [borde]: Dado un mes sin cuotas, cuando se consulta, entonces vacío con mensaje.
-- CA3 [error]: Dado un mes inválido, cuando se consulta, entonces se rechaza.
+- CA1 [normal]: Dados una residencia (o todas), un tipo (ingreso, egreso o ambos) y un mes, cuando se consulta, entonces se ve el resumen de los movimientos de caja con el detalle de cada concepto y los totales por moneda.
+- CA2 [borde]: Dado un período sin movimientos, cuando se consulta, entonces vacío con mensaje.
+- CA3 [error]: Dado un período inválido, cuando se consulta, entonces se rechaza.
 
 **3. Tabla de tests** (nivel = propuesta; nombre Acción_Escenario_Resultado)
 
 | Test | Criterio | Tipo | Nivel | Nombre sugerido |
 |---|---|---|---|---|
-| T-HU03b-1 | CA1 | normal | Integración | HU03b_Consulta_Mes_VenCuotasCobrosSaldos |
-| T-HU03b-2 | CA2 | borde | Unidad | HU03b_Consulta_MesSinCuotas_VacioMensaje |
-| T-HU03b-3 | CA3 | error | Unidad | HU03b_Consulta_MesInvalido_Rechaza |
+| T-HU03b-1 | CA1 | normal | Integración | HU03b_Consulta_Mes_VeResumenIngresosEgresosConDetallePorConcepto |
+| T-HU03b-2 | CA2 | borde | Unidad | HU03b_Consulta_PeriodoSinMovimientos_VacioConMensaje |
+| T-HU03b-3 | CA3 | error | Unidad | HU03b_Consulta_PeriodoInvalido_Rechaza |
 
 **4. Notas de desarrollo**
 - Tablas: cash_movements.
@@ -67,7 +67,7 @@ Base: backlog reestructurado (PR 2 del repo, 53 historias) y diccionario de dato
 
 **6. Datos de prueba (inventados).** Mes con 4 ingresos y 3 egresos.
 
-**7. Decisiones y preguntas abiertas.** Ninguna conocida; si aparece una, se anota acá y no se resuelve en el código.
+**7. Decisiones y preguntas abiertas.** Decidido 19/12 por el ingeniero jefe, por CU34 y el catálogo de reportes (fila 3, «control mensual de ingresos y egresos»): el cuadro mensual es el resumen de movimientos de caja, no de cuotas por residente (eso ya lo cubren HU03a y la cuenta corriente). Un movimiento anulado no suma. Si aparece otra duda, se anota acá y no se resuelve en el código.
 
 **Definition of Ready:** criterios con error y borde (ver arriba), datos de prueba definidos y permiso identificado. Pendiente de aprobar por Ramiro antes de codificar.
 

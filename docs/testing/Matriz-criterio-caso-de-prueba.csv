@@ -160,9 +160,9 @@ HU03a,CA1,T-HU03a-1,normal,Integración,HU03a_Consulta_FechaElegida_VeDetalleDeu
 HU03a,CA2,T-HU03a-2,borde,Unidad,HU03a_Consulta_ResidenteSaldo0_FiguraComoDia
 HU03a,CA3,T-HU03a-3,error,Unidad,HU03a_Consulta_FechaFutura_Rechaza
 HU03a,CA4,T-HU03a-4,normal,Integración,HU03a_ConsultaCumplimientoMensualidadesReporte_Fecha_VeResidenteSiPago
-HU03b,CA1,T-HU03b-1,normal,Integración,HU03b_Consulta_Mes_VenCuotasCobrosSaldos
-HU03b,CA2,T-HU03b-2,borde,Unidad,HU03b_Consulta_MesSinCuotas_VacioMensaje
-HU03b,CA3,T-HU03b-3,error,Unidad,HU03b_Consulta_MesInvalido_Rechaza
+HU03b,CA1,T-HU03b-1,normal,Integración,HU03b_Consulta_Mes_VeResumenIngresosEgresosConDetallePorConcepto
+HU03b,CA2,T-HU03b-2,borde,Unidad,HU03b_Consulta_PeriodoSinMovimientos_VacioConMensaje
+HU03b,CA3,T-HU03b-3,error,Unidad,HU03b_Consulta_PeriodoInvalido_Rechaza
 HU03e,CA1,T-HU03e-1,normal,Integración,HU03e_Consulta_ResidenteDeuda_AgrupaAntiguedad
 HU03e,CA2,T-HU03e-2,borde,Unidad,HU03e_Consulta_ResidenteSinDeuda_NoAparece
 HU03e,CA3,T-HU03e-3,error,Integración,HU03e_Consulta_UsuarioSinPermiso_Rechaza
