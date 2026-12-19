@@ -36,11 +36,11 @@ public class FlujoCajaTests : IDisposable
 
     public void Dispose() => _f.Dispose();
 
-    private int Mov(string fecha, decimal importe, bool efectivo, int? banco = null, int? unidad = null, int? moneda = null, bool anulado = false)
+    private int Mov(string fecha, decimal importe, bool efectivo, int? banco = null, int? unidad = null, int? moneda = null)
     {
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         return RupiFactory.Escalar<int>($@"INSERT INTO cash_movements(business_unit_id,cash_operation_id,currency_id,movement_date,channel,bank_account_id,amount,receipt_number,is_voided,observations)
-            VALUES ({unidad ?? _unidad},{(efectivo ? _cobro : _pago)},{moneda ?? _moneda},'{fecha}','{(efectivo ? "efectivo" : "banco")}',{(banco is null ? "NULL" : banco.ToString())},{importe.ToString(inv)},{(efectivo ? "'1'" : "NULL")},{(anulado ? "true" : "false")},'Concepto de prueba') RETURNING id");
+            VALUES ({unidad ?? _unidad},{(efectivo ? _cobro : _pago)},{moneda ?? _moneda},'{fecha}','{(efectivo ? "efectivo" : "banco")}',{(banco is null ? "NULL" : banco.ToString())},{importe.ToString(inv)},{(efectivo ? "'1'" : "NULL")},false,'Concepto de prueba') RETURNING id");
     }
 
     private Task<HttpClient> Admin() => _f.ClienteConSesion(RupiFactory.AdminUser, RupiFactory.AdminPass);
@@ -147,7 +147,8 @@ public class FlujoCajaTests : IDisposable
     public async Task HU05_MovimientoAnulado_SeMuestraYSumaCero()
     {
         var admin = await Admin();
-        var id = Mov("2027-03-05", 999m, efectivo: true, anulado: true);
+        var id = Mov("2027-03-05", 999m, efectivo: true);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"{Url}/{id}/void", null)).StatusCode);
         var j = await Json(await admin.GetAsync(Rango("&channel=efectivo")));
         Assert.Equal(4, j.GetProperty("total").GetInt32());
         Assert.Equal(600m, j.GetProperty("ingresos").GetDecimal()); // el anulado no suma
