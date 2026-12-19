@@ -10,6 +10,7 @@ import { Component } from '@angular/core';
       <mat-card-content>
         <ul>
           <li><a routerLink="/informes/deuda">Cuadro de deuda</a></li>
+          <li><a routerLink="/informes/mensual">Cuadro mensual</a></li>
         </ul>
       </mat-card-content>
     </mat-card>

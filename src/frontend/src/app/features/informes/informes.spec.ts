@@ -12,25 +12,26 @@ describe('Informes', () => {
     await TestBed.configureTestingModule({ imports: [AppModule] }).compileComponents();
   });
 
-  it('ofrece el cuadro de deuda', async () => {
+  it('ofrece el cuadro de deuda y el cuadro mensual', async () => {
     TestBed.inject(AuthService).sesion.set(solo('informes'));
     const f = TestBed.createComponent(Informes);
     f.detectChanges();
-    const enlace = Array.from((f.nativeElement as HTMLElement).querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Cuadro de deuda');
-    expect(enlace?.getAttribute('href')).toBe('/informes/deuda');
+    const enlaces = Array.from((f.nativeElement as HTMLElement).querySelectorAll('a'));
+    expect(enlaces.find((a) => a.textContent?.trim() === 'Cuadro de deuda')?.getAttribute('href')).toBe('/informes/deuda');
+    expect(enlaces.find((a) => a.textContent?.trim() === 'Cuadro mensual')?.getAttribute('href')).toBe('/informes/mensual');
   });
 
   it('con el módulo informes entra a /informes y /informes/deuda; sin él, vuelve al inicio', async () => {
     const auth = TestBed.inject(AuthService);
     const router = TestBed.inject(Router);
     auth.sesion.set(solo('informes'));
-    for (const ruta of ['/informes', '/informes/deuda']) {
+    for (const ruta of ['/informes', '/informes/deuda', '/informes/mensual']) {
       await router.navigateByUrl(ruta);
       expect(router.url).toBe(ruta);
     }
     auth.sesion.set(solo('caja'));
     await router.navigateByUrl('/');
-    for (const ruta of ['/informes', '/informes/deuda']) {
+    for (const ruta of ['/informes', '/informes/deuda', '/informes/mensual']) {
       await router.navigateByUrl(ruta);
       expect(router.url, ruta).toBe('/');
     }
