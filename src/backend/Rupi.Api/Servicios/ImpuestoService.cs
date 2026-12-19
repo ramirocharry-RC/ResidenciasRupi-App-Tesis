@@ -13,8 +13,8 @@ public record CuentaCorrienteDto(int Id, string Name, string ServiceType, int Bu
     decimal Saldo, List<MovimientoCuentaDto> Movimientos);
 
 /// <summary>HU09a (alta e inactivación de impuestos y servicios), HU09b (carga de un período) y HU09d ("Para pagar" y
-/// cuenta corriente). El pago (HU09c) no está acá: un cargo está pendiente mientras paid_date sea nulo.</summary>
-public class ImpuestoService(RupiDbContext db)
+/// cuenta corriente) y HU09c (pagar un cargo). Un cargo está pendiente mientras paid_date sea nulo.</summary>
+public class ImpuestoService(RupiDbContext db, CajaService caja)
 {
     private static readonly NumberFormatInfo FormatoPesos = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
 
@@ -122,6 +122,37 @@ public class ImpuestoService(RupiDbContext db)
             new { tax_service_id = servicioId, period = periodo, due_date = vence, amount = importe });
         await tx.CommitAsync();
         return new Resultado(201, new { id = c.Id, mensaje = $"Se cargó {s.Name} {Mes(periodo)} por {Pesos(importe)} (vence {Fecha(vence)})" });
+    }
+
+    /// <summary>HU09c: paga un cargo. En una sola transacción crea el egreso de caja por el total pagado y cierra el cargo (cash_movement_id, paid_amount, paid_date).
+    /// No hay pago parcial; lo que excede el importe es interés y queda en el propio cargo (paid_amount − amount): un gasto de la empresa, no de un residente.</summary>
+    public async Task<Resultado> Pagar(int actorId, int cargoId, PagarCargoRequest p)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // FOR UPDATE: dos pagos simultáneos del mismo cargo no crean dos egresos.
+        var c = await db.CargosImpuestos.FromSqlInterpolated($"SELECT * FROM tax_service_charges WHERE id = {cargoId} FOR UPDATE").FirstOrDefaultAsync();
+        if (c is null) return new Resultado(404, new { mensaje = "El cargo no existe" });
+        var s = await db.ImpuestosServicios.AsNoTracking().FirstAsync(x => x.Id == c.TaxServiceId);
+        if (c.PaidDate is not null) return new Resultado(409, new { mensaje = $"El período {Mes(c.Period)} de {s.Name} ya está pagado" });
+        var importe = p.Amount!.Value;
+        if (importe < c.Amount)
+            return new Resultado(409, new { mensaje = $"El pago no puede ser menor al importe del cargo ({Pesos(c.Amount)}): no se admite pago parcial" });
+
+        var concepto = string.IsNullOrWhiteSpace(p.Observations) ? $"Pago {s.Name} {Mes(c.Period)}" : p.Observations.Trim();
+        var (error, mov) = await caja.RegistrarEgresoDeImpuesto(actorId, new MovimientoCajaRequest(
+            p.BusinessUnitId, p.CashOperationId, p.CurrencyId, p.PaymentDate, importe, p.BankAccountId, p.ReceiptNumber, p.PaidTo, concepto, null));
+        if (error is not null) return error;   // sin confirmar: la transacción se deshace y no queda nada a medias
+
+        var interes = importe - c.Amount;
+        c.CashMovementId = mov!.Id;
+        c.PaidAmount = importe;
+        c.PaidDate = p.PaymentDate;
+        await db.SaveChangesAsync();
+        await Auditar(actorId, "pagar", "tax_service_charges", c.Id, mov.BusinessUnitId,
+            new { cash_movement_id = mov.Id, amount = c.Amount, paid_amount = importe, interest = interes, paid_date = p.PaymentDate });
+        await tx.CommitAsync();
+        var mensaje = $"Se pagó {s.Name} {Mes(c.Period)} por {Pesos(importe)}" + (interes > 0 ? $" (incluye {Pesos(interes)} de interés)" : "");
+        return new Resultado(200, new { id = mov.Id, chargeId = c.Id, interest = interes, mensaje });
     }
 
     /// <summary>HU09d CA1: cargos pendientes (sin pago) ordenados por vencimiento.</summary>
