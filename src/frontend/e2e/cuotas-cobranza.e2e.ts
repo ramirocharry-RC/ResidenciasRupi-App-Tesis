@@ -142,6 +142,20 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     const cuenta = await (await page.request.get(`/api/residents/${residenteId}/account`)).json();
     expect(cuenta.balance).toBeCloseTo(1300, 2);
     expect(cuenta.items.map((i: { kind: string }) => i.kind)).toEqual(['pago', 'cargo']); // por fecha: el pago es de hoy y la cuota de marzo de 2027
+    // Pantalla de la cuenta corriente (HU07c1): se abre desde la lista de cuotas y muestra lo mismo que la API.
+    const lista2 = page.locator('app-cuotas');
+    await lista2.getByLabel('Mes').fill('2027-03');
+    await lista2.getByLabel('Buscar por residente').fill(apellido);
+    await lista2.getByRole('row').filter({ hasText: apellido }).getByRole('link', { name: 'Cuenta corriente' }).click();
+    await expect(page).toHaveURL(new RegExp(`/cuotas/cuenta/${residenteId}$`));
+    const pantallaCuenta = page.locator('app-cuenta-corriente');
+    await expect(pantallaCuenta).toContainText(`Ana ${apellido}`);
+    await expect(pantallaCuenta).toContainText('Cuotas y cargos $ 1.500,50');
+    await expect(pantallaCuenta).toContainText('Pagos $ 200,50');
+    await expect(pantallaCuenta).toContainText('Debe $ 1.300,00');
+    await expect(pantallaCuenta.locator('tbody tr')).toHaveCount(2);
+    await pantallaCuenta.getByRole('link', { name: 'Volver a Cuotas' }).click();
+    await expect(page).toHaveURL(/\/cuotas$/);
   });
 
   test('un id de residente inválido o inexistente muestra el aviso en vez de una pantalla vacía', async ({ page }) => {

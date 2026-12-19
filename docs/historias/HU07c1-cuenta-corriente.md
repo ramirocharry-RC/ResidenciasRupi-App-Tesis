@@ -6,7 +6,7 @@
 | Casos de uso | CU23 |
 | Spec | [Spec-E3-Cobranzas-y-cuentas-corrientes.md](../specs/Spec-E3-Cobranzas-y-cuentas-corrientes.md) (HU07c1) |
 | Módulo y permiso | `cuotas`, ver. La spec dice «cuentas»: en el sistema es el mismo módulo |
-| Estado | Backend hecho con tests (`CuentaCorrienteTests`); la pantalla va en otro PR |
+| Estado | Backend y pantalla hechos con tests (`CuentaCorrienteTests`, `cuenta-corriente.spec.ts`) |
 
 ## Criterios de aceptación (de la spec)
 - CA1 [normal]: Dado un residente, cuando se abre su cuenta corriente, entonces se ven cuotas, pagos y saldo.
@@ -19,8 +19,11 @@
 - Saldo derivado, una sola definición (`CuentaCorrienteService`, [ADR-012](../adr/ADR-012-saldo-derivado-de-cuotas.md)): cuotas y anulaciones suman, pagos restan. El contexto de la cobranza (HU07b1) usa la misma, así que ya no muestra «a favor» a quien debe.
 - Residente inexistente: 404. Paginación como el resto de las listas.
 
+## Pantalla
+Ruta `/cuotas/cuenta/:id` (módulo cuotas, ver; con guardia y enlace «Cuenta corriente» en cada fila de la lista de cuotas). Muestra residente (con «Dado de baja» si corresponde), «Cuotas y cargos», «Pagos» y «Debe» / «A favor» / «Saldo $ 0,00 (al día)»; la tabla lleva fecha, tipo (Cuota, Cargo o Pago), concepto, importe y saldo acumulado, con paginación. Si el residente no existe o no hay permiso, muestra el mensaje del servidor y ningún dato. Solo lectura.
+
 ## No incluye
-Impresión y la pantalla. Crédito o débito manual (HU07c2) y conceptos adicionales (HU07c3).
+Impresión. Crédito o débito manual (HU07c2) y conceptos adicionales (HU07c3).
 
 ## Preguntas abiertas
 Ninguna nueva.
