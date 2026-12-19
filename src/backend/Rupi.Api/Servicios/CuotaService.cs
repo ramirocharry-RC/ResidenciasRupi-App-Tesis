@@ -77,7 +77,7 @@ public class CuotaService(RupiDbContext db)
             .Select(g => new { g.Key, Total = g.Sum(a => a.AppliedAmount) }).ToDictionaryAsync(x => x.Key, x => x.Total);
         var pasadas = cuotasDelMes.Count(f => aplicado.GetValueOrDefault(f.Id) > nuevo);
         if (pasadas > 0)
-            return new Resultado(409, new { mensaje = $"No se actualizó nada: {pasadas} cuota(s) de {Mes(periodo)} tienen cobranza aplicada por más que el valor nuevo de $ {Pesos(nuevo)}. Revisalas antes de actualizar" });
+            return new Resultado(409, new { mensaje = $"No se actualizó nada: {pasadas} {(pasadas == 1 ? "cuota" : "cuotas")} de {Mes(periodo)} {(pasadas == 1 ? "tiene" : "tienen")} cobranza aplicada por más que el valor nuevo de $ {Pesos(nuevo)}. Revisalas antes de actualizar" });
         foreach (var f in cuotasDelMes)
         {
             var antes = f.Amount;
@@ -107,7 +107,7 @@ public class CuotaService(RupiDbContext db)
         {
             actualizados = afectados.Count,
             cuotasActualizadas = cuotasDelMes.Count,
-            mensaje = $"Se actualizó la cuota de {afectados.Count} residentes de $ {Pesos(actual)} a $ {Pesos(nuevo)} y {cuotasDelMes.Count} cuotas pendientes de {Mes(periodo)}. Rige también para las cuotas que se generen desde ahora"
+            mensaje = $"Se actualizó la cuota de {afectados.Count} {(afectados.Count == 1 ? "residente" : "residentes")} de $ {Pesos(actual)} a $ {Pesos(nuevo)} y {cuotasDelMes.Count} {(cuotasDelMes.Count == 1 ? "cuota pendiente" : "cuotas pendientes")} de {Mes(periodo)}. Rige también para las cuotas que se generen desde ahora"
         });
     }
 

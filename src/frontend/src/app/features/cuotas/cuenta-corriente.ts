@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 interface Movimiento {
-  date: string; kind: 'cargo' | 'pago'; concept: string; amount: number; balance: number;
+  date: string; kind: 'cargo' | 'pago'; origin?: string; concept: string; amount: number; balance: number;
   monthlyFeeId: number | null; entryId: number | null; cashMovementId: number | null;
   dueDate: string | null; status: string | null; conceptType: string | null;
 }
@@ -14,6 +14,7 @@ interface Cuenta {
 interface RespuestaApi { ok: boolean; vencida?: boolean; datos: Partial<Cuenta> & { mensaje?: string }; }
 
 const pesos = (n: number) => `$ ${Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const ORIGENES: Record<string, string> = { cuota: 'Cuota', cobranza: 'Cobranza', anulacion: 'Anulación', descuento: 'Descuento', interes: 'Interés' };
 /** «aaaa-mm-dd» a «dd/mm/aaaa». */
 const aFecha = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -40,12 +41,12 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
             <strong>{{ saldo() }}</strong>
           </p>
           <table class="lista">
-            <thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Importe</th><th>Saldo</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Concepto</th><th>Importe</th><th>Saldo</th></tr></thead>
             <tbody>
               @for (m of c.items; track $index) {
                 <tr>
-                  <td>{{ aFecha(m.date) }}</td><td>{{ tipo(m) }}</td><td>{{ m.concept }}</td>
-                  <td>{{ m.kind === 'pago' ? '- ' : '' }}{{ pesos(m.amount) }}</td><td>{{ m.balance < 0 ? '- ' : '' }}{{ pesos(m.balance) }}</td>
+                  <td data-label="Fecha">{{ aFecha(m.date) }}</td><td>{{ m.concept }}<small class="tipo">{{ tipo(m) }}</small></td>
+                  <td data-label="Importe">{{ m.kind === 'pago' ? '- ' : '' }}{{ pesos(m.amount) }}</td><td data-label="Saldo">{{ m.balance < 0 ? '- ' : '' }}{{ pesos(m.balance) }}</td>
                 </tr>
               }
             </tbody>
@@ -65,6 +66,18 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
   `,
   styles: `
     .lista { width: 100%; margin: 12px 0; }
+    .lista th, .lista td { text-align: left; padding: 4px 6px; vertical-align: top; }
+    .lista td:nth-child(3), .lista td:nth-child(4), .lista th:nth-child(3), .lista th:nth-child(4) { text-align: right; white-space: nowrap; }
+    .lista td:nth-child(2) { overflow-wrap: anywhere; }
+    .tipo { display: block; color: #666; }
+    /* Hasta 640 px cada movimiento es una tarjeta: fecha y concepto arriba, importe y saldo abajo con su rótulo, así ninguna cifra se corta (tester 19/12). */
+    @media (max-width: 640px) {
+      .lista thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .lista, .lista tbody, .lista tr, .lista td { display: block; width: 100%; box-sizing: border-box; }
+      .lista tr { border-bottom: 1px solid #ddd; padding: 6px 0; }
+      .lista td, .lista td:nth-child(3), .lista td:nth-child(4) { text-align: left; white-space: normal; overflow-wrap: anywhere; padding: 1px 6px; }
+      .lista td[data-label]::before { content: attr(data-label) ': '; font-weight: 600; }
+    }
     .error { color: #b00020; }
     .baja { color: #666; font-weight: normal; }
     .barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -72,7 +85,8 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
 })
 export class CuentaCorriente implements OnInit {
   private readonly auth = inject(AuthService);
-  private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  private readonly idTexto = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly id = Number(this.idTexto);
 
   readonly cuenta = signal<Cuenta | null>(null);
   readonly cargando = signal(true);
@@ -87,9 +101,16 @@ export class CuentaCorriente implements OnInit {
 
   pesos = pesos;
   aFecha = aFecha;
-  tipo(m: Movimiento) { return m.kind === 'pago' ? 'Pago' : m.monthlyFeeId !== null ? 'Cuota' : 'Cargo'; }
+  /** Rótulo del origen de la fila (cuota, cobranza, anulación, descuento o interés); sin origen, el del tipo. */
+  tipo(m: Movimiento) {
+    return ORIGENES[m.origin ?? ''] ?? (m.kind === 'pago' ? 'Pago' : m.monthlyFeeId !== null ? 'Cuota' : 'Cargo');
+  }
 
-  ngOnInit() { void this.cargar(1); }
+  ngOnInit() {
+    // Un id que no es un entero positivo no existe: se dice igual que en cobranza y no se pide nada al servidor.
+    if (!/^[1-9]\d{0,8}$/.test(this.idTexto)) { this.cargando.set(false); this.error.set('El residente no existe'); return; }
+    void this.cargar(1);
+  }
 
   async cargar(pagina: number) {
     const mio = ++this.pedido;

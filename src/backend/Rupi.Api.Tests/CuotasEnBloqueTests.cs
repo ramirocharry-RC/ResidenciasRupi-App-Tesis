@@ -375,4 +375,30 @@ public class CuotasEnBloqueTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await ver.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300")).StatusCode);
     }
+
+    // Plural (tester 19/12): con un solo residente y una sola cuota el cartel dice «1 residente» y «1 cuota pendiente», y el rechazo «1 cuota ... tiene».
+    [Fact]
+    public async Task HU02b_UnSoloResidenteYUnaCuota_ElMensajeVaEnSingular()
+    {
+        var admin = await Admin();
+        Residente(400m);
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        var cuota = RupiFactory.Escalar<int>("SELECT min(id) FROM monthly_fees WHERE period='2027-03-01' AND amount=400");
+        var baja = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 400m, nuevo: 380m));
+        Assert.Equal(HttpStatusCode.OK, baja.StatusCode); // sin cobranza aplicada todavía: la cuota baja a 380
+        var mov = Movimiento(390m);
+        RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},370) RETURNING id");
+        var r409 = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 380m, nuevo: 360m));
+        Assert.Equal(HttpStatusCode.Conflict, r409.StatusCode);
+        var m409 = (await Json(r409)).GetProperty("mensaje").GetString()!;
+        Assert.Contains("1 cuota de 03/2027 tiene cobranza aplicada", m409);
+        Assert.DoesNotContain("(s)", m409);
+        var ok = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido(actual: 380m, nuevo: 390m));
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var m = (await Json(ok)).GetProperty("mensaje").GetString()!;
+        Assert.Contains("de 1 residente de $", m);
+        Assert.Contains("y 1 cuota pendiente de 03/2027", m);
+        Assert.DoesNotContain("1 residentes", m);
+        Assert.DoesNotContain("1 cuotas", m);
+    }
 }
