@@ -266,4 +266,40 @@ public class CuentaCorrienteTests : IDisposable
         // Y el saldo ya cuenta la cuota generada: cuota 300 + anulación 50 − pagos 150 = 200.
         Assert.Equal(200m, await Saldo(_residente));
     }
+
+    // ADR-012 también para la semilla de pruebas: src/db/seed-test.sql no puede traer un asiento 'cargo' ligado a una cuota (esa cuota se contaría dos veces).
+    [Fact]
+    public void HU07c1_LaSemillaDePruebas_NoTraeAsientosCargoConCuota()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "db", "seed-test.sql"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var lineas = File.ReadAllLines(Path.Combine(dir!.FullName, "src", "db", "seed-test.sql")).Where(l => l.Contains("INSERT INTO resident_account_entries"));
+        // Cada fila es (residente, cuota, movimiento, fecha, concepto, tipo, importe): un cargo con cuota sería «(n,m,...,'cargo',...)».
+        var cargoConCuota = new System.Text.RegularExpressions.Regex(@"\(\s*\d+\s*,\s*\d+\s*,[^()]*'cargo'");
+        Assert.DoesNotContain(lineas, l => cargoConCuota.IsMatch(l));
+    }
+
+    // Origen de cada fila de la cuenta (derivado, sin columna nueva): para que un descuento o un interés no se confunda con plata cobrada ni con una anulación.
+    // cuota (monthly_fees) · cobranza (pago con movimiento de caja) · anulacion (cargo con movimiento) · descuento (pago sin movimiento) · interes (cargo sin cuota ni movimiento).
+    [Fact]
+    public async Task HU07c1_CadaFila_TraeSuOrigen_CuotaCobranzaAnulacionDescuentoInteres()
+    {
+        var admin = await Admin();
+        Cuota(300m);
+        await Cobranza(100m, "2027-01-15");
+        var anulada = await Cobranza(40m, "2027-01-16");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/cash-movements/{anulada}/void", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/residents/{_residente}/entries", new { kind = "descuento", amount = 10m, concept = "Descuento", date = "2027-01-17" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/residents/{_residente}/entries", new { kind = "interes", amount = 5m, concept = "Interés", date = "2027-01-18" })).StatusCode);
+        var items = (await Json(await admin.GetAsync(Ruta(_residente)))).GetProperty("items").EnumerateArray().ToList();
+        string Origen(string concepto) => items.Single(i => i.GetProperty("concept").GetString()!.StartsWith(concepto)).GetProperty("origin").GetString()!;
+        Assert.Equal("cuota", Origen("Cuota 2027-01"));
+        Assert.Equal("descuento", Origen("Descuento"));
+        Assert.Equal("interes", Origen("Interés"));
+        var origenes = items.Select(i => i.GetProperty("origin").GetString()).ToList();
+        Assert.Equal(2, origenes.Count(o => o == "cobranza"));      // la cobranza de 100 y la de 40 (después anulada)
+        Assert.Equal(1, origenes.Count(o => o == "anulacion"));
+        Assert.Equal(6, origenes.Count);
+    }
 }
