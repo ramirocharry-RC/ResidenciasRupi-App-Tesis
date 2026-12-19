@@ -148,6 +148,19 @@ app.Use(async (ctx, next) =>
         eventos.LogWarning("evento_seguridad estado={Estado} metodo={Metodo} ruta={Ruta} ip={Ip}",
             ctx.Response.StatusCode, ctx.Request.Method, ctx.Request.Path.Value, ctx.Connection.RemoteIpAddress);
 });
+// PostgreSQL no guarda el carácter nulo (U+0000) en un texto: llegaba a la base y daba 500 (hallazgo del fuzzing con sesión, GET /api/empleados?buscar=%00).
+// Una consulta o una ruta que lo traiga se rechaza acá con 400, para todos los endpoints.
+app.Use(async (ctx, next) =>
+{
+    static bool ConNulo(string? t) => t is not null && t.Contains('\0');
+    if (ConNulo(ctx.Request.Path.Value) || ctx.Request.Query.Any(q => ConNulo(q.Key) || q.Value.Any(ConNulo)))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ctx.Response.WriteAsJsonAsync(new { mensaje = "La consulta tiene caracteres no permitidos" });
+        return;
+    }
+    await next();
+});
 app.UseRateLimiter();
 // Contrato OpenAPI para pruebas automáticas (Schemathesis, OWASP ZAP). Solo fuera de producción.
 if (!app.Environment.IsProduction()) app.UseSwagger(o => o.RouteTemplate = "openapi/{documentName}.json");
