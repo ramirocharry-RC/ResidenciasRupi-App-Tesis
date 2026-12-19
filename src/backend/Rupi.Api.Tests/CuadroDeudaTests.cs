@@ -209,6 +209,45 @@ public class CuadroDeudaTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await (await Con("d_inf", "informes", true, false)).GetAsync("/api/reports/debt?date=2026-03-31")).StatusCode);
     }
 
+    private int Unidad(string nombre) => RupiFactory.Escalar<int>($"INSERT INTO business_units(name,unit_type,is_active) VALUES ('{nombre}','residencia',true) RETURNING id");
+    private void Cama(int residente, int unidad, string desde, string? hasta = null)
+    {
+        var hab = RupiFactory.Escalar<int>($"INSERT INTO rooms(business_unit_id,number,room_type,gender) VALUES ({unidad},'H{residente}','doble','femenino') RETURNING id");
+        var cama = RupiFactory.Escalar<int>($"INSERT INTO beds(room_id,number,is_active) VALUES ({hab},'C{residente}',true) RETURNING id");
+        RupiFactory.Escalar<int>($"INSERT INTO bed_assignments(resident_id,bed_id,start_date,end_date) VALUES ({residente},{cama},'{desde}',{(hasta is null ? "NULL" : $"'{hasta}'")}) RETURNING id");
+    }
+
+    // Prototipo P-08: el cuadro lleva la residencia de cada residente (la de su cama a esa fecha) y se puede filtrar por residencia; el total es el del filtro.
+    [Fact]
+    public async Task HU03a_Consulta_LlevaLaResidenciaDeCadaResidente_YFiltraPorResidencia()
+    {
+        Datos();
+        var uno = Unidad("Residencia demo 1"); var dos = Unidad("Residencia demo 2");
+        Cama(_ana, uno, "2026-01-01");
+        Cama(_beto, dos, "2026-01-01");
+        Cama(_carla, uno, "2026-01-01", "2026-03-20");   // se fue antes de la fecha consultada: sin residencia vigente
+        var admin = await Admin();
+        var j = await Json(await admin.GetAsync("/api/reports/debt?date=2026-04-30"));
+        Assert.Equal(uno, Fila(j, "Ana").GetProperty("unitId").GetInt32());
+        Assert.Equal("Residencia demo 1", Fila(j, "Ana").GetProperty("unitName").GetString());
+        Assert.Equal("Residencia demo 2", Fila(j, "Beto").GetProperty("unitName").GetString());
+        Assert.Equal(JsonValueKind.Null, Fila(j, "Carla").GetProperty("unitId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, Fila(j, "Carla").GetProperty("unitName").ValueKind);
+        // En marzo (antes de la salida de Carla el 20/03 no: el 31/03 ya no está) y en una fecha en que sí estaba:
+        var antes = await Json(await admin.GetAsync("/api/reports/debt?date=2026-03-15"));
+        Assert.Equal("Residencia demo 1", Fila(antes, "Carla").GetProperty("unitName").GetString());
+        // Filtro por residencia: solo esa residencia, con su total, su cantidad de deudores y sin los residentes sin residencia.
+        var f = await Json(await admin.GetAsync($"/api/reports/debt?date=2026-04-30&unitId={uno}"));
+        Assert.Equal(1, f.GetProperty("total").GetInt32());
+        Assert.Equal(300m, f.GetProperty("totalDebt").GetDecimal());
+        Assert.Equal("Ana", f.GetProperty("items")[0].GetProperty("residentName").GetString()![..3]);
+        var g = await Json(await admin.GetAsync($"/api/reports/debt?date=2026-04-30&unitId={dos}"));
+        Assert.Equal(500m, g.GetProperty("totalDebt").GetDecimal());
+        foreach (var mala in new[] { "x", "0", "-1" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/reports/debt?date=2026-04-30&unitId={mala}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/reports/debt?date=2026-04-30&unitId=999999")).StatusCode);
+    }
+
     private int Movimiento(decimal importe, bool anulado = false)
     {
         var g = RupiFactory.Escalar<int>("INSERT INTO cash_operation_groups(name,is_header,is_active,is_income) VALUES ('Ingresos deuda',false,true,true) RETURNING id");
