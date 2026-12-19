@@ -79,8 +79,9 @@ export class Fecha implements ControlValueAccessor, DoCheck {
     const c = this.control;
     if (!c) return;
     const ver = !!c.invalid && !!(c.touched || c.dirty);
-    if (ver && !this.interno.errors) { this.interno.setErrors({ externo: true }); this.interno.markAsTouched(); }
+    if (ver && !this.interno.errors) this.interno.setErrors({ externo: true });
     else if (!ver && this.interno.errors) this.interno.setErrors(null);
+    if (ver && !this.interno.touched) this.interno.markAsTouched();
   }
 
   writeValue(v: string | null): void { this.interno.setValue(deIso(v), { emitEvent: false }); }
