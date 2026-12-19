@@ -59,6 +59,12 @@ test.describe('Actualizar cuotas en bloque (HU02b) de punta a punta', () => {
       ids.push((await alta.json()).id as number);
     }
 
+    // Cuotas ya generadas de marzo y abril de 2027: solo las pendientes del mes elegido (marzo) tienen que cambiar.
+    for (const periodo of ['2027-03-01', '2027-04-01']) {
+      const g = await page.request.post('/api/fees/generate', { headers: auth, data: { period: periodo } });
+      expect(g.status(), await g.text()).toBe(200);
+    }
+
     await ingresar(page);
     await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Cuotas', exact: true }).click();
     await page.locator('app-cuotas').getByRole('link', { name: 'Actualizar cuotas en bloque' }).click();
@@ -66,6 +72,10 @@ test.describe('Actualizar cuotas en bloque (HU02b) de punta a punta', () => {
     await expect(pantalla.getByText('Actualizar cuotas en bloque').first()).toBeVisible();
 
     await pantalla.getByLabel('Cuota actual').fill(String(actual).replace('.', ','));
+    await pantalla.getByRole('combobox', { name: 'Mes del período' }).click();
+    await page.getByRole('option', { name: 'Marzo' }).click();
+    await pantalla.getByRole('combobox', { name: 'Año del período' }).click();
+    await page.getByRole('option', { name: '2027' }).click();
     await pantalla.getByRole('button', { name: 'Ver residentes' }).click();
     await expect(pantalla).toContainText('2 residentes activos pagan');
     await expect(pantalla).toContainText(`Bloque${marca}`);
@@ -75,6 +85,7 @@ test.describe('Actualizar cuotas en bloque (HU02b) de punta a punta', () => {
     await pantalla.getByLabel('Cuota nueva').fill(String(nuevo).replace('.', ','));
     await pantalla.getByRole('button', { name: 'Actualizar', exact: true }).click();
     await expect(pantalla).toContainText('¿Actualizar la cuota de 2 residentes');
+    await expect(pantalla).toContainText('2 cuotas pendientes de Marzo de 2027');
     await pantalla.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.locator('mat-snack-bar-container').filter({ hasText: 'Se actualizó la cuota de 2 residentes' })).toBeVisible();
 
@@ -82,6 +93,12 @@ test.describe('Actualizar cuotas en bloque (HU02b) de punta a punta', () => {
       const r = await page.request.get(`/api/residents/${id}`);
       expect(r.status()).toBe(200);
       expect(Number((await r.json()).monthlyFeeAmount)).toBeCloseTo(nuevo, 2);
+    }
+    // La cuota de marzo cambió con la ficha; la de abril sigue con el valor anterior.
+    for (const [periodo, esperado] of [['2027-03-01', nuevo], ['2027-04-01', actual]] as const) {
+      const lista = await (await page.request.get(`/api/fees?period=${periodo}&buscar=Bloque${marca}&tamano=10`)).json();
+      expect(lista.items.length).toBe(2);
+      for (const c of lista.items) expect(Number(c.amount)).toBeCloseTo(esperado, 2);
     }
     // El listado con el valor viejo ya no tiene a nadie.
     await pantalla.getByLabel('Cuota actual').fill(String(actual).replace('.', ','));
