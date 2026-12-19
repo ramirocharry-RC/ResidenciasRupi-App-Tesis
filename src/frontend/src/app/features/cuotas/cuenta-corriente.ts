@@ -60,6 +60,7 @@ const aFecha = (iso: string) => iso.split('-').reverse().join('/');
             </div>
           }
         }
+        @if (puedeModificar()) { <a mat-button [routerLink]="['/cuotas/ajuste', idResidente]">Cargar descuento o interés</a> }
         <a mat-button routerLink="/cuotas">Volver a Cuotas</a>
       </mat-card-content>
     </mat-card>
@@ -89,6 +90,11 @@ export class CuentaCorriente implements OnInit {
   private readonly id = Number(this.idTexto);
 
   readonly cuenta = signal<Cuenta | null>(null);
+  readonly idResidente = this.id;
+  readonly puedeModificar = computed(() => {
+    const s = this.auth.sesion();
+    return !!s && (s.esAdministrador || s.modulos.some((m) => m.moduleCode === 'cuotas' && m.canModify));
+  });
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly pagina = signal(1);
