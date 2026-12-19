@@ -29,6 +29,7 @@ describe('Informes', () => {
       expect(router.url).toBe(ruta);
     }
     auth.sesion.set(solo('caja'));
+    await router.navigateByUrl('/');
     for (const ruta of ['/informes', '/informes/deuda']) {
       await router.navigateByUrl(ruta);
       expect(router.url, ruta).toBe('/');
