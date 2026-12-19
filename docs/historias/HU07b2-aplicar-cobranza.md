@@ -37,3 +37,6 @@ Ninguna nueva.
 
 ## Regla única de «Aplicar» (19/12)
 La pantalla y la API comparan lo **aplicable** con lo que queda de la cobranza: la suma, cuota por cuota, de min(importe pedido, saldo de la cuota). Lo tipeado de más sobre el saldo de una cuota no cuenta (se aplica solo el saldo y se avisa), así que no deshabilita «Aplicar» ni da 409 si lo aplicable cabe. El mensaje de rechazo informa lo aplicable.
+
+## Una sola cifra de «sin aplicar» (19/12)
+El aviso de recorte dice solo «se aplicó solo el saldo de la cuota», sin monto, y la pantalla avisa lo mismo antes de aplicar. «Sin aplicar» es únicamente lo que queda de la cobranza (importe menos todo lo aplicado), en el cartel y en `sinAplicar`.
