@@ -39,7 +39,7 @@ const pesos = (n: number) => `${n < 0 ? '- ' : ''}$ ${Math.abs(n).toLocaleString
           <mat-form-field appearance="outline">
             <mat-label>Residencia</mat-label>
             <mat-select formControlName="unitId">
-              <mat-option [value]="null">Todas</mat-option>
+              <mat-option [value]="0">Todas</mat-option>
               @for (u of residencias(); track u.id) { <mat-option [value]="u.id">{{ u.name }}</mat-option> }
             </mat-select>
           </mat-form-field>
@@ -51,7 +51,7 @@ const pesos = (n: number) => `${n < 0 ? '- ' : ''}$ ${Math.abs(n).toLocaleString
               <mat-option value="egreso">Egreso</mat-option>
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="cargando()">Consultar</button>
+          <button mat-flat-button type="submit" [disabled]="cargando() || form.invalid">Consultar</button>
         </form>
         @if (cargando()) {
           <p>Cargando…</p>
@@ -125,7 +125,8 @@ export class CuadroMensual implements OnInit {
   readonly form = new FormGroup({
     month: new FormControl<string>(String(this.hoy.getMonth() + 1).padStart(2, '0'), { nonNullable: true, validators: [Validators.required] }),
     year: new FormControl<number | null>(this.hoy.getFullYear(), { validators: [Validators.required, Validators.min(2000), Validators.max(2100), Validators.pattern(/^\d{4}$/)] }),
-    unitId: new FormControl<number | null>(null),
+    /** 0 = todas las residencias (una opción con valor nulo no se ve elegida en el selector). */
+    unitId: new FormControl<number>(0, { nonNullable: true }),
     type: new FormControl<string>('', { nonNullable: true }),
   });
   readonly residencias = signal<Residencia[]>([]);
@@ -147,7 +148,7 @@ export class CuadroMensual implements OnInit {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.cargando()) return;
     const { month, year, unitId, type } = this.form.getRawValue();
-    const filtros = (unitId !== null ? `&unitId=${unitId}` : '') + (type ? `&type=${type}` : '');
+    const filtros = (unitId ? `&unitId=${unitId}` : '') + (type ? `&type=${type}` : '');
     const mio = ++this.pedido;
     this.cargando.set(true);
     const r = await this.auth.llamar('GET', `/api/reports/monthly?period=${year}-${month}${filtros}`) as unknown as RespuestaApi;
