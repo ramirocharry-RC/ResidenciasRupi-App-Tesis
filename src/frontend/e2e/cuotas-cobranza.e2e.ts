@@ -154,6 +154,15 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
     await expect(pantallaCuenta).toContainText('Pagos $ 200,50');
     await expect(pantallaCuenta).toContainText('Debe $ 1.300,00');
     await expect(pantallaCuenta.locator('tbody tr')).toHaveCount(2);
+    // Celular (390 px): la columna «Saldo» se ve entera, sin desborde horizontal (tester 19/12).
+    await page.setViewportSize({ width: 390, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sin desborde horizontal a 390 px').toBe(true);
+    for (const celda of await pantallaCuenta.locator('tbody tr td').all()) {
+      const caja = (await celda.boundingBox())!;
+      expect(caja.x + caja.width, 'cada celda de la cuenta entra en la pantalla').toBeLessThanOrEqual(390);
+    }
+    expect(await pantallaCuenta.locator('tbody tr').first().locator('td[data-label=Saldo]').evaluate((c) => getComputedStyle(c, '::before').content), 'a 390 px el saldo lleva su rótulo').toContain('Saldo');
+    await page.setViewportSize({ width: 1280, height: 800 });
     await pantallaCuenta.getByRole('link', { name: 'Volver a Cuotas' }).click();
     await expect(page).toHaveURL(/\/cuotas$/);
   });
@@ -165,6 +174,11 @@ test.describe('Registrar cobranza (HU07b1) de punta a punta', () => {
       await page.goto(`/cuotas/cobranza/${id}`);
       await expect(page.locator('app-registrar-cobranza')).toContainText('El residente no existe');
       await expect(page.locator('app-registrar-cobranza form')).toHaveCount(0);
+    }
+    for (const id of ['abc', '0', '99999999']) {
+      await page.goto(`/cuotas/cuenta/${id}`);
+      await expect(page.locator('app-cuenta-corriente')).toContainText('El residente no existe');
+      await expect(page.locator('app-cuenta-corriente table')).toHaveCount(0);
     }
   });
 });
