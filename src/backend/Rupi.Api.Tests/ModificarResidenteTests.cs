@@ -90,6 +90,7 @@ public class ModificarResidenteTests : IDisposable
     }
 
     [Theory]
+    [InlineData("cuota", "0")]
     [InlineData("cuota", "-1")]
     [InlineData("cuota", "10000000000")]
     [InlineData("cuota", "10.555")]

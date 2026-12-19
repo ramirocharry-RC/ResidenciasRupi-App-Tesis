@@ -135,6 +135,16 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(f.componentInstance.habitaciones()).toEqual([]);
   });
 
+  it('la cuota mensual no puede ser 0: el mensaje dice que tiene que ser mayor a 0 (decidido 18/12)', async () => {
+    const f = await pantalla();
+    const c = f.componentInstance.form.controls;
+    c.monthlyFeeAmount.setValue('0');
+    c.monthlyFeeAmount.markAsTouched();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('mayor a 0');
+    expect(f.nativeElement.textContent).not.toContain('0 o más');
+  });
+
   it('valida el formulario: obligatorios y formatos de cuota, documento, teléfono y email', async () => {
     backend();
     const f = await pantalla();
@@ -152,9 +162,9 @@ describe('Pantalla P-03 Alta de residente (HU06b)', () => {
     expect(c.firstName.invalid).toBe(true);
     c.lastName.setValue('a'.repeat(61));
     expect(c.lastName.invalid).toBe(true);
-    for (const malo of ['-1', 'abc', '300,505', '12345678901', '1.000,00'])
+    for (const malo of ['0', '0,00', '-1', 'abc', '300,505', '12345678901', '1.000,00'])
       { c.monthlyFeeAmount.setValue(malo); expect(c.monthlyFeeAmount.invalid, malo).toBe(true); }
-    for (const bueno of ['0', '300', '300,5', '300,50', '300.50', '9999999999,99'])
+    for (const bueno of ['0,01', '300', '300,5', '300,50', '300.50', '9999999999,99'])
       { c.monthlyFeeAmount.setValue(bueno); expect(c.monthlyFeeAmount.valid, bueno).toBe(true); }
     c.documentNumber.setValue('12#34');
     expect(c.documentNumber.invalid).toBe(true);

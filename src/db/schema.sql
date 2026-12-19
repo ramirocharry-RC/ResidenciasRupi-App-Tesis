@@ -223,7 +223,7 @@ CREATE INDEX ix_audit_log_tabla ON audit_log(table_name, record_id);
 -- Restricciones de integridad (Deducido de las reglas del negocio y buenas prácticas; la base es la última defensa).
 ALTER TABLE cash_movements ADD CONSTRAINT ck_cash_amount_pos CHECK (amount > 0);
 ALTER TABLE cash_movements ADD CONSTRAINT ck_cash_voided CHECK (is_voided = (voided_at IS NOT NULL AND voided_by IS NOT NULL) AND (is_voided OR (voided_at IS NULL AND voided_by IS NULL)));
-ALTER TABLE residents ADD CONSTRAINT ck_resident_fee_nonneg CHECK (monthly_fee_amount >= 0);
+ALTER TABLE residents ADD CONSTRAINT ck_resident_fee_pos CHECK (monthly_fee_amount > 0);
 ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_amount_nonneg CHECK (amount >= 0);
 ALTER TABLE monthly_fees ADD CONSTRAINT ck_fee_due_after_period CHECK (due_date >= period);
 ALTER TABLE resident_account_entries ADD CONSTRAINT ck_entry_amount_pos CHECK (amount > 0);

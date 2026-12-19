@@ -36,8 +36,8 @@ public class ActualizarCuotasEnBloqueValidator : AbstractValidator<ActualizarCuo
     public ActualizarCuotasEnBloqueValidator()
     {
         RuleFor(x => x.CurrentAmount).NotNull().WithMessage("El valor actual de la cuota es obligatorio")
-            .Must(c => c is null || (c >= 0 && c <= AltaResidenteValidator.CuotaMaxima && decimal.Round(c.Value, 2) == c.Value))
-            .WithMessage("El valor actual de la cuota no es válido (0 o más, hasta 2 decimales)");
+            .Must(c => c is null || (c > 0 && c <= AltaResidenteValidator.CuotaMaxima && decimal.Round(c.Value, 2) == c.Value))
+            .WithMessage("El valor actual de la cuota no es válido (mayor a 0, hasta 2 decimales)");
         RuleFor(x => x.NewAmount).NotNull().WithMessage("El valor nuevo de la cuota es obligatorio")
             .GreaterThan(0).WithMessage("El valor nuevo de la cuota debe ser mayor a 0")
             .LessThanOrEqualTo(AltaResidenteValidator.CuotaMaxima).WithMessage("El valor nuevo de la cuota es demasiado grande")

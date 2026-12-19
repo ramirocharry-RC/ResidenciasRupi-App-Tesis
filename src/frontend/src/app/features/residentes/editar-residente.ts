@@ -13,8 +13,13 @@ interface CamaLibre { id: number; numero: string; habitacion: string; tipoHabita
 interface ErrorCampo { campo: string; mensaje: string; }
 interface RespuestaApi { ok: boolean; estado: number; vencida?: boolean; datos: { mensaje?: string; errores?: ErrorCampo[]; camas?: CamaLibre[]; vacio?: boolean } & Record<string, unknown>; }
 
-/** Cuota: 0 o más, hasta 2 decimales (coma o punto) y dentro de numeric(12,2). Sin separador de miles. */
+/** Cuota: mayor a 0, hasta 2 decimales (coma o punto) y dentro de numeric(12,2). Sin separador de miles. */
 const CUOTA = /^\d{1,10}([.,]\d{1,2})?$/;
+/** La cuota mensual es mayor a 0 (decidido 18/12): "0", "0,00" y similares no valen. El formato lo controla CUOTA. */
+const mayorACero = (c: AbstractControl): ValidationErrors | null => {
+  const v = String(c.value ?? '').trim();
+  return CUOTA.test(v) && Number(v.replace(',', '.')) <= 0 ? { cero: true } : null;
+};
 const noEnBlanco = (c: AbstractControl): ValidationErrors | null => String(c.value ?? '').trim() === '' ? { required: true } : null;
 const seisNumeros = (c: AbstractControl): ValidationErrors | null =>
   typeof c.value === 'string' && c.value.trim().length > 0 && (c.value.match(/\d/g)?.length ?? 0) < 6 ? { pocosNumeros: true } : null;
@@ -103,7 +108,7 @@ export class EditarResidenteService {
             <mat-form-field appearance="outline">
               <mat-label>Valor de la cuota *</mat-label>
               <input matInput formControlName="monthlyFeeAmount" inputmode="decimal" maxlength="16" placeholder="300,00" />
-              @if (mensaje('monthlyFeeAmount', 'Obligatorio: 0 o más, hasta 2 decimales y sin separador de miles (por ejemplo 300,00)'); as m) { <mat-error>{{ m }}</mat-error> }
+              @if (mensaje('monthlyFeeAmount', 'Obligatorio: mayor a 0, hasta 2 decimales y sin separador de miles (por ejemplo 300,00)'); as m) { <mat-error>{{ m }}</mat-error> }
             </mat-form-field>
             <small>* obligatorio</small>
             <div class="acciones">
@@ -170,7 +175,7 @@ export class EditarResidente implements OnChanges {
     documentNumber: ['', [Validators.maxLength(20), Validators.pattern(/^\s*[A-Za-z0-9.-]*\s*$/)]],
     phone: ['', [Validators.maxLength(30), Validators.pattern(/^[0-9+()\- ]*$/), seisNumeros]],
     email: ['', [Validators.maxLength(120), Validators.pattern(/^\s*([^@\s]+@[^@\s]+\.[^@\s]+)?\s*$/)]],
-    monthlyFeeAmount: ['', [Validators.required, Validators.pattern(CUOTA)]],
+    monthlyFeeAmount: ['', [Validators.required, Validators.pattern(CUOTA), mayorACero]],
   });
   readonly formCama = this.fb.group({
     unitId: [null as number | null, Validators.required],
