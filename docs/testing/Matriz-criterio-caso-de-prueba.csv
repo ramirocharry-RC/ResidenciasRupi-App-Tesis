@@ -137,9 +137,9 @@ HU04c,CA4,T-HU04c-4,normal,Integración,HU04c_Completa_AccionAgregaQuitaReemplaz
 HU04d,CA1,T-HU04d-1,normal,Integración,HU04d_UsuarioVerEligeImprimir_MovimientoRegistrado_GeneraComprobante
 HU04d,CA2,T-HU04d-2,borde,Unidad,HU04d_Imprime_MovimientoAnulado_ComprobanteIndica
 HU04d,CA3,T-HU04d-3,error,Integración,HU04d_IntentaImprimir_UsuarioSinPermiso_Rechaza
-HU05,CA1,T-HU05-1,normal,Integración,HU05_FiltraCuentaBancariaEfectivo_RangoFechas_VenSoloEsosMovimientos
-HU05,CA2,T-HU05-2,borde,Unidad,HU05_Filtra_RangoSinMovimientos_TotalesSonCero
-HU05,CA3,T-HU05-3,error,Unidad,HU05_Filtra_RangoInvertido_Rechaza
+HU05,CA1,T-HU05-1,normal,Integración,HU05_FiltraEfectivo_RangoDeFechas_VenSoloEsosMovimientosYSuTotal
+HU05,CA2,T-HU05-2,borde,Integración,HU05_Filtra_RangoSinMovimientos_TotalesSonCero
+HU05,CA3,T-HU05-3,error,Integración,HU05_Filtra_RangoInvertidoOParametroInvalido_Rechaza
 HU09a,CA1,T-HU09a-1,normal,Integración,HU09a_AgregaImpuestoServicioSu_Administrador_QuedaDisponible
 HU09a,CA2,T-HU09a-2,error,Unidad,HU09a_Agrega_ItemRepetido_Rechaza
 HU09a,CA3,T-HU09a-3,borde,Unidad,HU09a_IntentaBorrar_ItemMovimientos_Rechaza
