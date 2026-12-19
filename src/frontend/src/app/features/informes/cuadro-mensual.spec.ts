@@ -127,18 +127,37 @@ describe('CuadroMensual (HU03b)', () => {
     expect(texto(g)).toContain('1 movimiento anulado no se suma');
   });
 
-  it('un año fuera de 2000 a 2100 o vacío se rechaza en la pantalla y no consulta', async () => {
+  it('un año fuera de 2000 a 2100 o vacío se rechaza en la pantalla, deja «Consultar» deshabilitado y no consulta', async () => {
     servidor();
     const f = await abrir();
     const antes = informes().length;
     const anio = el(f).querySelector('input[formcontrolname="year"]') as HTMLInputElement;
+    expect(boton(f, 'Consultar')!.disabled).toBe(false);
     for (const malo of ['1999', '2101', '']) {
-      anio.value = malo; anio.dispatchEvent(new Event('input'));
-      boton(f, 'Consultar')!.click();
+      anio.value = malo; anio.dispatchEvent(new Event('input')); anio.dispatchEvent(new Event('blur'));
       await estabilizar(f);
       expect(texto(f), malo).toContain('Año obligatorio, entre 2000 y 2100');
+      expect(boton(f, 'Consultar')!.disabled, malo).toBe(true);
+      boton(f, 'Consultar')!.click();
+      await estabilizar(f);
     }
     expect(informes()).toHaveLength(antes);
+    anio.value = '2026'; anio.dispatchEvent(new Event('input'));
+    await estabilizar(f);
+    expect(boton(f, 'Consultar')!.disabled).toBe(false);
+  });
+
+  it('la residencia arranca con «Todas» elegida y visible, y sin unitId en el pedido', async () => {
+    servidor();
+    const f = await abrir();
+    const valor = el(f).querySelector('mat-select[formcontrolname="unitId"] .mat-mdc-select-value-text')?.textContent ?? '';
+    expect(valor).toContain('Todas');
+    expect(informes()[0]).not.toContain('unitId');
+    await elegir(f, 'Residencia', 'Residencia demo 1');
+    await elegir(f, 'Residencia', 'Todas');
+    boton(f, 'Consultar')!.click();
+    await estabilizar(f);
+    expect(informes().at(-1)!).not.toContain('unitId');
   });
 
   it('si el servidor rechaza el pedido muestra su mensaje, un cartel y no deja datos viejos', async () => {
