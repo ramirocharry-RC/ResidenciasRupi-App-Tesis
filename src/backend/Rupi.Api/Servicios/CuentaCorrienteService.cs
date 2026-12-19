@@ -47,7 +47,7 @@ public class CuentaCorrienteService(RupiDbContext db)
             if (m.Tipo == "cargo") { acumulado += m.Importe; cargos += m.Importe; } else { acumulado -= m.Importe; pagos += m.Importe; }
             filas.Add(new
             {
-                date = m.Fecha, kind = m.Tipo, concept = m.Concepto, amount = m.Importe, balance = acumulado,
+                date = m.Fecha, kind = m.Tipo, origin = Origen(m), concept = m.Concepto, amount = m.Importe, balance = acumulado,
                 monthlyFeeId = m.CuotaId, entryId = m.AsientoId, cashMovementId = m.MovimientoId, dueDate = m.DueDate, status = m.Estado, conceptType = m.TipoConcepto
             });
         }
@@ -59,6 +59,12 @@ public class CuentaCorrienteService(RupiDbContext db)
             items, total = filas.Count, pagina, tamano
         });
     }
+
+    /// <summary>De dónde viene la fila (derivado, sin columna nueva), para que un descuento o un interés no se confunda con plata cobrada ni con una anulación:
+    /// cuota (monthly_fees) · cobranza (pago con movimiento de caja) · anulacion (cargo con movimiento de caja) · descuento (pago sin movimiento) · interes (cargo sin cuota ni movimiento).</summary>
+    private static string Origen(Fila m) => m.DueDate is not null ? "cuota"
+        : m.Tipo == "pago" ? (m.MovimientoId is not null ? "cobranza" : "descuento")
+        : m.MovimientoId is not null ? "anulacion" : "interes";
 
     private sealed record Fila(DateOnly Fecha, int Orden, int Id, string Tipo, string Concepto, decimal Importe, int? CuotaId, int? AsientoId, int? MovimientoId,
         DateOnly? DueDate, string? Estado, string? TipoConcepto);
