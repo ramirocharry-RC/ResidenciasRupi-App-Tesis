@@ -174,7 +174,7 @@ public class CobranzaService(RupiDbContext db, CuentaCorrienteService cuenta)
         }
         await db.SaveChangesAsync();
         var sinAplicar = restante - aplicadoAhora;
-        string? aviso = recortado > 0 ? $"Alguna cuota tenía menos saldo que el importe pedido: se aplicó solo su saldo y {Pesos(recortado)} quedaron sin aplicar" : null;
+        string? aviso = recortado > 0 ? "Alguna cuota tenía menos saldo que el importe pedido: se aplicó solo el saldo de la cuota" : null;
         var mensaje = $"Se aplicaron {Pesos(aplicadoAhora)} de la cobranza a {nuevas.Count} {(nuevas.Count == 1 ? "cuota" : "cuotas")}"
             + (sinAplicar > 0 ? $". Quedan {Pesos(sinAplicar)} sin aplicar, a favor del residente" : "")
             + (aviso is null ? "" : $". {aviso}");
