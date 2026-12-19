@@ -141,6 +141,24 @@ public class CuotasEnBloqueTests : IDisposable
         Assert.Equal(2, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE amount=350 AND period='2027-03-01'"));
     }
 
+    // Regla del jefe (19/12): solo cambian las cuotas pendientes del mes que tienen el importe ACTUAL; una con otro importe (editada o generada antes de un cambio de la ficha) no se toca.
+    [Fact]
+    public async Task HU02b_CuotaPendienteDelMesConOtroImporte_NoCambia_YElPreviewNoLaCuenta()
+    {
+        var admin = await Admin();
+        DatosDeLaSpec();
+        await admin.PostAsJsonAsync("/api/fees/generate", new { period = "2027-03-01" });
+        var distinta = RupiFactory.Escalar<int>("UPDATE monthly_fees SET amount=305 WHERE id=(SELECT min(id) FROM monthly_fees WHERE period='2027-03-01' AND amount=300) RETURNING id");
+        var vista = await Json(await admin.GetAsync("/api/residents/fee-bulk-update/preview?currentAmount=300&period=2027-03-01"));
+        Assert.Equal(4, vista.GetProperty("cuotasPendientes").GetInt32()); // 5 cuotas de 300 menos la que tiene 305
+        var r = await admin.PostAsJsonAsync("/api/residents/fee-bulk-update", Pedido());
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(4, (await Json(r)).GetProperty("cuotasActualizadas").GetInt32());
+        Assert.Equal(305m, RupiFactory.Escalar<decimal>($"SELECT amount FROM monthly_fees WHERE id={distinta}"));
+        Assert.Equal(4, RupiFactory.Escalar<int>("SELECT count(*) FROM monthly_fees WHERE period='2027-03-01' AND amount=310"));
+        Assert.Equal(5, Con(310m)); // la ficha sí cambia para los 5 residentes
+    }
+
     // Un mes sin cuotas generadas: solo cambia la ficha y el cartel dice que no hubo cuotas.
     [Fact]
     public async Task HU02b_MesSinCuotasGeneradas_SoloCambiaLaFicha()
