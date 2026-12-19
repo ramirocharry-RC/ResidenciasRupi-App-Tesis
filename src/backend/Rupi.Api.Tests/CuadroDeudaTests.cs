@@ -153,7 +153,7 @@ public class CuadroDeudaTests : IDisposable
     {
         Datos();
         var admin = await Admin();
-        // Marzo de 2027: Dani pagó (300 aplicados a su cuota) y Ana, Beto, Carla y Eva no.
+        // Marzo de 2026: Dani pagó (300 aplicados a su cuota) y Ana, Beto, Carla y Eva no.
         RupiFactory.Escalar<int>("INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) SELECT m.id, f.id, 300 FROM monthly_fees f, (SELECT " +
             $"{Movimiento(300m)} AS id) m WHERE f.resident_id={_dani} RETURNING id");
         var j = await Json(await admin.GetAsync("/api/reports/fee-compliance?date=2026-03-31"));
@@ -177,6 +177,17 @@ public class CuadroDeudaTests : IDisposable
         RupiFactory.Escalar<int>($"INSERT INTO payment_applications(cash_movement_id,monthly_fee_id,applied_amount) VALUES ({mov},{cuota},300) RETURNING id");
         var j = await Json(await (await Admin()).GetAsync("/api/reports/fee-compliance?date=2026-03-31"));
         Assert.False(Fila(j, "Ana").GetProperty("paid").GetBoolean());
+    }
+
+    // Un descuento (o cualquier asiento de la cuenta) baja el saldo pero NO es un pago de la cuota: el cumplimiento solo cuenta lo aplicado con cobros no anulados.
+    [Fact]
+    public async Task HU03a_Cumplimiento_UnDescuentoNoCuentaComoPagoDeLaCuota()
+    {
+        Cuota(_ana, 300m, "2026-03-01");
+        RupiFactory.Escalar<int>($"INSERT INTO resident_account_entries(resident_id,entry_date,concept,entry_type,amount) VALUES ({_ana},'2026-03-05','Descuento','pago',300) RETURNING id");
+        var admin = await Admin();
+        Assert.False(Fila(await Json(await admin.GetAsync("/api/reports/fee-compliance?date=2026-03-31")), "Ana").GetProperty("paid").GetBoolean());
+        Assert.Equal(0m, Fila(await Json(await admin.GetAsync("/api/reports/debt?date=2026-03-31")), "Ana").GetProperty("balance").GetDecimal());   // el saldo sí quedó en cero
     }
 
     // Paginado como el resto de las listas; el total y la deuda son de todo el informe, no de la página.
